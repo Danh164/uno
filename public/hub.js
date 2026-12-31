@@ -130,10 +130,35 @@ function wolfFinale(restart,won){
    <div class="wolfUnmask"><h3>Sói lộ diện</h3><div>${pack}</div></div>
  </section>`
 }
+let shownRoleRound
+function showWolfRole(auto=false){
+ const role=g.players[g.me].role
+ const task={
+   wolf:'Ban đêm, chọn một người để tấn công. Ban ngày, giấu thân phận và đánh lạc hướng dân làng.',
+   guard:'Mỗi đêm, chọn một người để bảo vệ. Bạn có thể tự bảo vệ nhưng không được chọn cùng người hai đêm liền.',
+   seer:'Mỗi đêm, soi một người để biết họ có phải sói. Dùng kết quả để giúp làng bỏ phiếu.',
+   villager:'Ban đêm bạn ngủ. Ban ngày, thảo luận và bỏ phiếu loại người bạn nghi là sói.'
+ }[role]
+ const box=$('roleReveal')
+ const [icon,...name]=modes.roles[role].split(' ')
+ box.dataset.role=role
+ box.innerHTML=`<div>Ván ${g.round} · Vai bí mật của bạn</div>
+   <div class="roleSeal" aria-hidden="true">${role==='wolf'?document.querySelector('.gameTabs svg').outerHTML:icon}</div>
+   <h2 id="roleName">${name.join(' ')}</h2>
+   <strong>${role==='wolf'?'Phe sói':'Phe dân'}</strong>
+   <p>${task}</p>
+   <button class="gold" onclick="$('roleReveal').close()">Đã hiểu</button>`
+ box.showModal()
+ if(auto){
+   const timeout=setTimeout(()=>box.close(),5000)
+   box.addEventListener('close',()=>clearTimeout(timeout),{once:true})
+ }
+}
 function renderExtra(restart){
  if(g.mode==='cats')return renderCats(restart)
  const night=g.phase==='night',me=g.players[g.me],alive=g.players.filter(p=>!p.out).length
  const won=g.winner&&modes.wolfVictory(g,me)
+ if(g.winner||shownRoleRound!==g.round)$('roleReveal')?.close()
  const scene=[g.round,g.day,g.phase,g.winner].join('/')
  const changed=scene!==wolfScene
  // Keep the chat input mounted while messages and other players' votes arrive.
@@ -166,7 +191,7 @@ function renderExtra(restart){
  ${g.winner?(won?'🏆':'🌑'):'<strong id="timer"></strong>'}</div>
  <div class="valeNews" role="status">${escapeName(g.note)}</div></div>
  ${g.winner?wolfFinale(restart,won):`
- <div class="wolfMission ${canAct?'mustAct':''}"><b>${modes.roles[me.role]}</b>
+ <div class="wolfMission ${canAct?'mustAct':''}"><button class="myRole" aria-haspopup="dialog" onclick="showWolfRole()">${modes.roles[me.role]} ⓘ</button>
  <div role="status"><strong id="taskStep">${state}</strong><div id="taskHint">${hint}</div></div>
  </div>`}
  ${wolfStats()}
@@ -185,6 +210,10 @@ function renderExtra(restart){
  }
  if(draft&&$('chatText'))$('chatText').value=draft
  syncWolfChat()
+ if(!g.winner&&shownRoleRound!==g.round){
+   shownRoleRound=g.round
+   showWolfRole(true)
+ }
  globalThis.gameSound?.extra(g)
  updateClock()
 }

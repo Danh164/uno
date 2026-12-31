@@ -743,3 +743,20 @@ body:has(.village){background:radial-gradient(ellipse at top,#343265,#0b0c20 80%
  .roleCounts strong{grid-column:1/-1;font-size:11px}
  .roleCounts span{padding:3px 6px}
 }
+
+.wolfMission .myRole{padding:8px 10px;background:var(--light);color:#171332;font-size:14px;white-space:nowrap}
+#roleReveal{--seal:#ffe188;width:min(360px,92vw);max-height:92dvh;overflow:auto;padding:24px 20px;border:2px solid var(--seal);border-radius:26px;color:var(--seal);background:radial-gradient(ellipse at top,#4b376b,#16142d 73%);text-align:center;box-shadow:0 18px 80px #06051b99}
+#roleReveal[data-role=wolf]{--seal:#ff9988;background:radial-gradient(ellipse at top,#742e49,#191229 75%)}
+#roleReveal[data-role=seer]{--seal:#dab3ff}
+#roleReveal[data-role=guard]{--seal:#91ebff}
+#roleReveal::backdrop{background:#07091acc;backdrop-filter:blur(5px)}
+#roleReveal>div:first-child{font-weight:800;font-size:13px;letter-spacing:1px;text-transform:uppercase}
+.roleSeal{display:grid;place-items:center;width:106px;height:106px;border-radius:50%;border:2px solid var(--seal);font-size:58px;margin:21px auto 10px;background:#1a1239;box-shadow:0 0 32px color-mix(in srgb,var(--seal) 38%,transparent)}
+.roleSeal svg{width:108px}
+#roleReveal h2{margin:8px auto;font:1000 34px/1.2 system-ui;color:white}
+#roleReveal p{font:500 16px/1.5 system-ui;color:#f0eafa;margin:16px auto}
+#roleReveal button{padding:12px 24px}
+@media(prefers-reduced-motion:no-preference){
+ #roleReveal[open]{animation:dealRole .46s ease-out}
+ @keyframes dealRole{from{opacity:0;transform:perspective(650px) rotateY(-76deg) scale(.82)}}
+}
