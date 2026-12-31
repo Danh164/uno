@@ -469,7 +469,8 @@ body:has(.raceRoom){max-width:1230px;background:radial-gradient(ellipse at 25% 3
  .raceView{gap:3px;flex-direction:column-reverse;font-size:10px}
  #raceAngle{padding:6px 10px;font-size:13px}
 }
-.horseSculpt{display:block}
+.horseHeading,.horseSculpt{display:block}
+.angled .horseHeading{position:absolute;inset:0;transform-style:preserve-3d}
 .pony .horseLayer{display:none}
 .angled .raceMap{
  isolation:auto;transform-style:preserve-3d;
@@ -490,7 +491,7 @@ body:has(.raceRoom){max-width:1230px;background:radial-gradient(ellipse at 25% 3
 }
 .angled .horseSculpt{
  position:absolute;inset:0;transform-origin:50% 90%;transform-style:preserve-3d;
- transform:translateY(-32%) translateZ(1cqw) rotateX(-68deg) rotateY(-24deg) scale(.95)
+ transform:translateY(-32%) translateZ(1cqw) rotateX(-34deg) rotateY(0deg) scale(.95)
 }
 .angled .horseSculpt svg{position:absolute;inset:0;animation:none;transform:none;filter:none}
 .angled .horseSculpt .horseLayer{

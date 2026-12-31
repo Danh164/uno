@@ -471,6 +471,15 @@ function racePoint(i,j,x,park=true){
  const k=party.square(i,x,g.players.length)
  return rotateCell(quarter[k%quarter.length],Math.floor(k/quarter.length))
 }
+// The carved profile faces left. Turn only the model, keeping the number upright.
+function horseFacing(i,j,x){
+ const step=x===party.finish?0:x
+ const [u,v]=racePoint(i,j,step)
+ const [nextU,nextV]=racePoint(i,j,step+1,false)
+ const dx=nextU-u,dy=nextV-v
+ if(Math.abs(dx)>Math.abs(dy))return dx>0?'scaleX(-1)':'none'
+ return dy>0?'rotate(-90deg)':'rotate(-90deg) scaleX(-1)'
+}
 const diePips=value=>Array.from({length:9},(_,i)=>`<i class="${['','4','08','048','0268','02468','023568'][value].includes(String(i))?'pip':''}"></i>`).join('')
 function throwRaceDie(event){
  const layer=document.querySelector('.throwDice .raceDie')
@@ -527,7 +536,7 @@ function horsePage(restart){
  const tokens=g.players.map((p,i)=>p.pawns.map((x,j)=>{
    const can=i===g.me&&options.some(m=>m.j===j),done=x===party.finish
    return `<button id="pony-${i}-${j}" aria-label="Ngựa ${j+1}, ghế ${i+1}" class="pony ${x<0||done?'inStall':''} ${done?'parked':''}" style="${place(racePoint(i,j,x))};--silk:${color(i)}" ${can?`data-pony="${j}" onclick="playMove('move',${j})"`:'disabled'}>
-    <span class="horseSculpt">${carvedHorse(i,j)}</span>
+    <span class="horseHeading" style="transform:${horseFacing(i,j,x)}"><span class="horseSculpt">${carvedHorse(i,j)}</span></span>
     <b>${done?'✓':j+1}</b></button>`
  }).join('')).join('')
  // All horses in the stable share a gate. Clicking it releases the first eligible horse.
@@ -605,16 +614,41 @@ function horsePage(restart){
      frames.push({left:(u+.5)*100/16+'%',top:(v+.5)*100/16+'%'})
    }
    const el=$('pony-'+m.i+'-'+m.j)
-   const {duration,step,hops}=party.raceTiming(m)
+   const {duration,step,strides,strike}=party.raceTiming(m)
    // Each arc starts and lands exactly on a square, even around corners.
+   if(strike){
+     // Reach the target above the victim, then drop vertically onto it.
+     const delay=strides*step
+     frames.forEach((frame,k)=>frame.offset=k*step/duration)
+     frames.at(-1).offset=(delay+strike*.58)/duration
+     frames.push({...frames.at(-1),offset:1})
+     const high=angled?'translate3d(0,-3cqw,13cqw)':'translateY(-10cqw)'
+     el.animate([
+       {transform:'none'},
+       {offset:.12,transform:'scale(1.13,.8)',easing:'ease-out'},
+       {offset:.56,transform:high+' scale(1.35) rotate(-12deg)'},
+       {offset:.68,transform:high+' scale(1.32)',easing:'ease-in'},
+       {transform:'none'}
+     ],{delay,duration:strike})
+     el.animate([
+       {transform:'scale(1.24,.74)'},{transform:'scale(.94,1.1)'},{transform:'none'}
+     ],{delay:duration,duration:210})
+     el.animate([{zIndex:8},{zIndex:8}],{delay,duration:strike+80})
+   }
    el.animate(frames,{duration})
+   const headings=steps.map((x,k)=>({
+     transform:horseFacing(m.i,m.j,x),
+     offset:k===steps.length-1?1:k*step/duration,
+     easing:'steps(1,end)'
+   }))
+   el.querySelector('.horseHeading').animate(headings,{duration})
    const lift=angled?'translateZ(4cqw)':'translateY(-2.6cqw)'
-   el.animate([
+   if(strides)el.animate([
      {transform:'none',easing:'ease-out'},
      {offset:.45,transform:lift+' scale(1.1)',easing:'ease-in'},
      {offset:.87,transform:'scale(1.1,.87)'},
      {transform:'none'}
-   ],{duration:step,iterations:hops})
+   ],{duration:step,iterations:strides})
    return duration
  }
  const steps=Array.from({length:e.to-e.from+1},(_,k)=>e.from+k)
@@ -630,6 +664,9 @@ function kickHorse({i,j,from},delay,place){
  const lift=Math.min(start[1],end[1])<3? -3:3
  const flight=720
  horse.style.zIndex=6
+ horse.querySelector('.horseHeading').animate([
+   {transform:horseFacing(i,j,from)},{transform:horseFacing(i,j,-1)}
+ ],{delay,duration:flight,fill:'backwards',easing:'steps(1,end)'})
  const frames=Array.from({length:25},(_,k)=>{
    const t=k/24,arc=4*t*(1-t)
    const x=start[0]+(end[0]-start[0])*t

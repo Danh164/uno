@@ -198,15 +198,20 @@ window.gameSound=(()=>{
    if(e.j==null){
      for(let i=0;i<5;i++)ping(350+i*53,110,.045,i*.07,.075)
    }else{
-     const {hops,step,duration}=party.raceTiming(e)
-     for(let i=0;i<hops;i++){
+     const {strides,step,duration}=party.raceTiming(e)
+     for(let i=0;i<strides;i++){
        const at=(i+.87)*step/1000
        const pitch=i%2?510:585
        ping(pitch,pitch*.77,.078,at,.23)
        ping(pitch*2.8,pitch*2.3,.027,at,.095)
        ping(205,115,.09,at,.16)
      }
-     if(e.hit)ping(480,62,.38,duration/1000,.17)
+     if(e.hit){
+       const impact=duration/1000
+       ping(360,1050,.16,impact-.22,.07)
+       ping(480,62,.38,impact,.17)
+       ping(185,55,.19,impact,.32)
+     }
      if(e.to===party.finish)ping(390,1350,.6,duration/1000,.18)
    }
  }

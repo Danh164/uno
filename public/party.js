@@ -98,7 +98,9 @@ const party=(()=>{
  function raceTiming(e){
    const hops=e.to-e.from+(e.to===finish?1:0)
    const step=e.from<0?300:175
-   return {hops,step,duration:hops*step}
+   const strides=e.hit?hops-1:hops
+   const strike=e.hit?540:0
+   return {strides,step,strike,duration:strides*step+strike}
  }
  function clock(g,t,seconds=20){
    g.deadline=t+(g.players[g.turn].bot&&g.mode!=='paint'&&g.board.step!=='vote'?(g.mode==='spy'?2400:g.mode==='horse'?raceWait(g.board.event):750):seconds*1000)
