@@ -165,3 +165,59 @@ body:has(.arena) nav{pointer-events:auto}
 @media(max-width:360px){
  .badge{gap:2px;font-size:11px}.badge svg{width:24px}.badge span{font-size:10px}
 }
+
+/* Đồng hồ và thứ tự theo chiều kim đồng hồ */
+.trace,.order{position:absolute;left:50%;transform:translate(-50%,-50%);font-weight:700;text-shadow:0 1px 4px #18032f;line-height:1.25;max-width:60%;width:max-content;overflow-wrap:anywhere}
+.trace{top:30%;background:var(--glass);border-radius:20px;padding:5px 13px;font-size:14px;animation:announce .35s ease-out}
+.order{top:72%;font-size:14px}
+.status{top:65.5%;padding:6px 13px}
+#timer{border-radius:20px;background:#fff3b6;color:#452453;padding:4px 9px;font-variant-numeric:tabular-nums}
+#timer.urgent{background:#dc163f;color:white;animation:alarm .55s infinite alternate}
+.previous .badge{outline:2px solid #8afcff}
+.lit .badge{animation:glint .6s ease-out}
+.arena details[open]{max-height:45%;overflow:auto}
+@keyframes announce{from{opacity:0;transform:translate(-50%,-75%)}}
+@keyframes alarm{to{box-shadow:0 0 12px #ff5d72}}
+@keyframes glint{from{filter:brightness(1.8);transform:scale(1.09)}}
+.crowded .seat{gap:5px}
+.crowded .seat:not(.self) .badge svg{width:36px}
+.crowded .backs{--bw:min(3vw,4.8vh);-webkit-box-reflect:none}
+.crowded :is(.north,.nw,.ne){top:16%}
+.crowded .nw{left:27%}.crowded .ne{left:73%}
+:is(.left1,.left2,.left3){left:12%}
+:is(.right1,.right2,.right3){left:88%}
+:is(.left1,.right1){top:32%}
+:is(.left2,.right2){top:60%}
+:is([data-n="9"],[data-n="10"]) :is(.left1,.right1){top:25%}
+:is([data-n="9"],[data-n="10"]) :is(.left2,.right2){top:45%}
+:is(.left3,.right3){top:65%}
+@media(max-width:900px){
+ .trace,.order{font-size:12px}.status{font-size:13px}
+}
+@media(max-width:680px){
+ .trace{top:39%;max-width:93%;font-size:11px;padding:3px 8px}
+ .order{top:68%;font-size:12px;max-width:96%}
+ .status{top:63%;white-space:normal;gap:7px;width:max-content;max-width:96%;padding:4px 9px}
+ .status span,.status button{white-space:nowrap}
+ .crowded :is(.nw,.north,.ne){top:14%}
+ .crowded .nw{left:17%}.crowded .ne{left:83%}
+ .crowded .seat:not(.self) .badge svg{width:24px}
+ .crowded .backs{display:none}
+ .crowded .seat:not(.self) .badge{font-size:11px;gap:2px;padding:3px}
+ .crowded .seat:not(.self) .badge span{font-size:10px}
+ .crowded :is(.left1,.left2,.left3){left:16%}
+ .crowded :is(.right1,.right2,.right3){left:84%}
+ .crowded :is(.left1,.right1){top:23%}
+ .crowded :is(.left2,.right2){top:31%}
+ .crowded :is(.left3,.right3){top:39%}
+ .crowded .trace{top:30%;max-width:35%}
+ .crowded .orbit,.crowded .centerpile{top:50%}
+}
+@media(max-height:690px) and (min-width:681px){
+ .crowded .backs{display:none}
+ .crowded :is(.north,.nw,.ne){top:17%}
+ .trace{top:29%}
+ .order{top:72%;font-size:12px}
+ .status{font-size:13px;padding:4px 10px}
+}
+@media(prefers-reduced-motion:reduce){.trace,#timer.urgent,.lit .badge{animation:none}}

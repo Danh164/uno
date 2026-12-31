@@ -5,7 +5,7 @@
 <section class="panel">
 <label for="nick">Tên người chơi</label>
 <input id="nick" placeholder="Nhập tên của bạn" maxlength="18">
-<div class="row"><label for="bots">Đối thủ</label><select id="bots"><option value="1">1 máy</option><option value="2">2 máy</option><option value="3" selected>3 máy</option></select></div>
+<div class="row"><label for="bots">Đối thủ</label><select id="bots"><option value="1">1 máy</option><option value="2">2 máy</option><option value="3" selected>3 máy</option><option value="4">4 máy</option><option value="5">5 máy</option><option value="6">6 máy</option><option value="7">7 máy</option><option value="8">8 máy</option><option value="9">9 máy</option></select></div>
 <button class="gold" onclick="join('',true)">▶　Chơi với máy</button>
 <div class="divider">CHƠI CÙNG BẠN BÈ</div>
 <button class="create" onclick="join('',false)">＋ Tạo phòng</button>
@@ -13,5 +13,5 @@
 <div id="error" role="alert"></div></section></main>
 <dialog id="palette"><h2>Chọn màu tiếp theo</h2><div class="choices"><button data-c="0" onclick="choose(0)">● Đỏ</button><button data-c="1" onclick="choose(1)">● Lam</button><button data-c="2" onclick="choose(2)">● Vàng</button><button data-c="3" onclick="choose(3)">● Lục</button></div><button onclick="palette.close()">Hủy</button></dialog>
 <main id="table" hidden></main>
-<dialog id="rules"><h2>Luật Sắc Bài</h2>2–6 người, mỗi người 6 lá. Đánh một lá cùng màu hoặc cùng ký hiệu với lá giữa bàn. Bạn có thể rút một lá để kết thúc lượt. Ai hết bài trước được một sao.<br><br><b>0</b> được đánh tiếp<br><b>9 ✦</b> chọn màu cho lượt sau<br><b>⊘</b> bỏ lượt người kế tiếp<br><b>+2</b> người kế tiếp rút hai lá rồi chơi<br><br><button class="gold" onclick="rules.close()">Đã hiểu</button></dialog>
+<dialog id="rules"><h2>Luật Sắc Bài</h2>2–10 người, mỗi người 6 lá. Chơi theo chiều kim đồng hồ. Mỗi người có 20 giây, hết giờ tự rút 1 lá và chuyển lượt. Đánh một lá cùng màu hoặc cùng ký hiệu với lá giữa bàn. Bạn có thể rút một lá để kết thúc lượt. Ai hết bài trước được một sao.<br><br><b>0</b> được đánh tiếp<br><b>9 ✦</b> chọn màu cho lượt sau<br><b>⊘</b> bỏ lượt người kế tiếp<br><b>+2</b> người kế tiếp rút hai lá rồi chơi<br><br><button class="gold" onclick="rules.close()">Đã hiểu</button></dialog>
 <script src="/engine.js"></script><script src="/app.js"></script></html>

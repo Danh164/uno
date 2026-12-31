@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id)
 let g,soloGame,busy=false
 const id=sessionStorage.player ||= Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')
 const colors=['Đỏ','Lam','Vàng','Lục']
-let selected
+let selected,clockOffset=0
 function play(index){
  if(g.hand[index]%12===9&&g.hand.length>1){
    selected=index
@@ -41,7 +41,7 @@ async function send(action,data={}){
      gameEngine.action(soloGame,{action,id,...data})
      action='start'
    }
-   gameEngine.action(soloGame,{action,id,version:soloGame.version,...data})
+   if(!gameEngine.action(soloGame,{action,id,version:soloGame.version,...data}))return
    soloGame.version++
    g={...soloGame,me:0,hand:soloGame.players[0].cards,
       players:soloGame.players.map(p=>({name:p.name,count:p.cards.length,wins:p.wins||0}))}
@@ -49,15 +49,17 @@ async function send(action,data={}){
    render()
    return
  }
+ const sent=Date.now()
  const r=await fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,id,code:g?.code,version:g?.version,...data})})
  const result=await r.json()
  if(result.error)throw Error(result.error)
+ clockOffset=result.serverTime-(sent+Date.now())/2
  if(action!=='poll'||result.version!==g.version){
  g=result
  location.hash=g.code
  render()
  }
- if(action!=='poll')$('error').textContent=''
+ $('error').textContent=''
  }catch(e){$('error').textContent=e.message}
  finally{busy=false}
 }
@@ -70,7 +72,7 @@ setTheme(['ice','fire'].includes(localStorage.scene)?localStorage.scene:'violet'
 
 const escapeName=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;')
 function face(i){
- const fur=['#68c9ff','#ffb751','#ff734f','#eeeaff','#dc9cff','#62e9b8'][i]
+ const fur=['#68c9ff','#ffb751','#ff734f','#eeeaff','#dc9cff','#62e9b8','#ffa2cf','#ffdc66','#bc99fc','#78eddc'][i]
  const ears=['M15 33L13 5L38 23M65 33L67 5L42 23','M12 34L6 8L35 21M68 34L74 8L45 21','M16 42L3 4L39 26M64 42L77 4L41 26'][i%3]
  return `<svg viewBox="0 0 80 80" aria-hidden="true" style="background:linear-gradient(150deg,#fff9,${fur} 48%,#362472)">
  <g stroke="#281c49" stroke-width="2.8" stroke-linejoin="round" fill="${fur}">
@@ -84,7 +86,7 @@ function face(i){
 function seat(i,position){
  const p=g.players[i]
  const backs=Array.from({length:Math.min(10,p.count)},(_,j)=>`<i style="--r:${(j-(Math.min(10,p.count)-1)/2)*3}deg">✦</i>`).join('')
- return `<div class="seat ${position} ${g.turn===i?'lit':''}"><div class="badge">${face(i)}<div><b>${escapeName(p.name)}</b><span>${p.count} lá　★ ${p.wins||0}</span></div></div>${position==='self'?'':'<div class="backs" aria-hidden="true">'+backs+'</div>'}</div>`
+ return `<div class="seat ${position} ${g.turn===i?'lit':g.last===i?'previous':''}"><div class="badge" data-seat="${i}">${face(i)}<div><b>${escapeName(p.name)}</b><span>${p.count} lá　★ ${p.wins||0}</span></div></div>${position==='self'?'':'<div class="backs" aria-hidden="true">'+backs+'</div>'}</div>`
 }
 function scenery(){
  return '<div class="sky" aria-hidden="true">'+Array.from({length:42},(_,i)=>`<i style="left:${i*47%101}%;top:${i*73%99}%;--d:-${i%11}s;--size:${3+i%6*3}px"></i>`).join('')+
@@ -101,7 +103,15 @@ function render(){
    $('table').innerHTML=bar+'<h2>Mời bạn bè bằng mã '+g.code+'</h2><div class="players">'+g.players.map(p=>'<span>'+escapeName(p.name)+'</span>').join('')+'</div>'+restart
    return
  }
- const positions=[[],['north'],['west','east'],['west','north','east'],['west','nw','ne','east'],['west','nw','north','ne','east']][g.players.length-1]
+ const n=g.players.length
+ const positions=[[],['north'],['west','east'],['west','north','east'],['west','nw','ne','east'],['west','nw','north','ne','east'],
+ ['left2','left1','nw','ne','right1','right2'],
+ ['left2','left1','nw','north','ne','right1','right2'],
+ ['left3','left2','left1','nw','ne','right1','right2','right3'],
+ ['left3','left2','left1','nw','north','ne','right1','right2','right3']][n-1]
+ const historyOpen=$('table').querySelector?.('details')?.open
+ if($('palette').open)$('palette').close()
+ const next=escapeName(g.players[(g.turn+1)%n].name)
  const mine=g.turn===g.me
  const turn=mine?(g.hand.some(c=>gameEngine.valid(g,c))?'Đến lượt bạn':'Hãy rút bài'):'Lượt của '+escapeName(g.players[g.turn].name)
  const color=Math.floor(g.top/12)
@@ -109,16 +119,48 @@ function render(){
    const offset=(i-(g.hand.length-1)/2)/Math.max(1,g.hand.length-1)
    return card(c,i,offset*18).replace('style="','style="--lift:'+Math.round(offset*offset*50)+'px;')
  }).join('')
- $('table').innerHTML=`<div class="arena" data-n="${g.players.length}">
+ $('table').innerHTML=`<div class="arena ${n>6?'crowded':''}" data-n="${g.players.length}">
  ${scenery()}<div class="rink"></div>
  <svg class="orbit" viewBox="0 0 500 260" aria-hidden="true"><g fill="currentColor"><path id="arc" d="M28 117Q100 -24 395 38L399 18 452 62 386 75 391 54Q122 -9 28 117"/><use href="#arc" transform="rotate(180 250 130)"/></g></svg>
  ${bar}${positions.map((pos,j)=>seat((g.me+j+1)%g.players.length,pos)).join('')}
  <div class="centerpile"><div class="pile">${card(g.top)}</div>
  <button class="stock" onclick="send('play',{index:-1})" ${g.winner||!mine?'disabled':''}><i>✦</i>Rút bài</button></div>
+ <div class="trace">${escapeName(g.note)}${g.winner?'':' → '+escapeName(g.players[g.turn].name)}</div>
  <div class="status" aria-live="polite"><b>${g.winner?'🏆 '+escapeName(g.winner)+' thắng!':turn}</b>
- ${g.winner?restart:`<span data-c="${color}">● ${colors[color]}</span>`}</div>
+ ${g.winner?restart:`<span data-c="${color}">● ${colors[color]}</span><strong id="timer"></strong>`}</div>
+ ${g.winner?'':'<div class="order">↻ Chiều kim đồng hồ · Tiếp theo '+next+'</div>'}
  ${seat(g.me,'self')}
  <div id="hand" style="--count:${Math.max(1,g.hand.length-1)}">${cards}</div>
- <details><summary>Nhật ký</summary>${(g.events?.length?g.events:[g.note]).map(escapeName).join('<br>')}</details></div>`
+ <details ${historyOpen?'open':''}><summary>Nhật ký</summary>${(g.events?.length?g.events.slice().reverse():[g.note]).map(escapeName).join('<br>')}</details></div>`
+ animateMove()
+ updateClock()
 }
-setInterval(()=>{if(g&&!soloGame&&!document.hidden)send('poll')},1800)
+function animateMove(){
+ if(g.last==null||!document.querySelector||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ const source=document.querySelector('[data-seat="'+g.last+'"]')
+ const draw=g.lastCard==null
+ const target=document.querySelector(draw?'.stock':'.pile .card')
+ const from=source.getBoundingClientRect(),to=target.getBoundingClientRect()
+ const x=from.left+from.width/2-to.left-to.width/2
+ const y=from.top+from.height/2-to.top-to.height/2
+ const ghost=target.cloneNode(true)
+ ghost.setAttribute('aria-hidden','true')
+ ghost.removeAttribute('onclick')
+ Object.assign(ghost.style,{position:'fixed',left:to.left+'px',top:to.top+'px',width:to.width+'px',height:to.height+'px',fontSize:getComputedStyle(target).fontSize,pointerEvents:'none',zIndex:8,margin:0})
+ document.body.append(ghost)
+ const frames=[{transform:'translate('+x+'px,'+y+'px) scale(.3) rotate(-38deg)',opacity:0.5},{transform:'scale(1) rotate(8deg)',opacity:1}]
+ const flight=ghost.animate(draw?frames.reverse():frames,{duration:430,easing:'ease-in-out'})
+ flight.onfinish=()=>ghost.remove()
+}
+function updateClock(){
+ if(!g?.deadline||g.winner)return
+ const left=Math.max(0,g.deadline-Date.now()-clockOffset)
+ const timer=$('timer')
+ if(timer){
+   timer.textContent=Math.ceil(left/1000)+'s'
+   timer.className=left<=5000&&!(soloGame?.players[g.turn].bot)?'urgent':''
+ }
+ if(!left&&!busy&&!document.hidden)send('poll')
+}
+setInterval(updateClock,200)
+setInterval(()=>{if(g&&!soloGame&&!document.hidden)send('poll')},1200)
