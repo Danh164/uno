@@ -32,12 +32,13 @@ const modes=(()=>{
    for(const p of g.players)Object.assign(p,{out:false,cards:[],memo:[],fish:0,protected:null})
    if(g.mode==='cats'){
      g.catEvent=null
+     g.catDir=1
      const n=g.players.length
      const pile=shuffle(Array.from({length:n*5},(_,i)=>['fish','fish','fish','scan','swap'][i%5]))
      pile.push(...Array(n*2-1).fill('bomb'))
      shuffle(pile)
      g.piles=[pile.slice(0,n*3),pile.slice(n*3)]
-     for(const p of g.players)p.cards=['shield','scan','swap']
+     for(const p of g.players)Object.assign(p,{cards:['shield','scan','shuffle',n===2?'scan':'reverse','swap'],saves:0,toolsUsed:0})
      g.deadline=now+20000
      log(g,'Chọn một chồng bài để tìm cá.')
    }else{
@@ -54,10 +55,21 @@ const modes=(()=>{
    const lane=b.lane
    if(b.action==='tool'){
      const k=p.cards.indexOf(b.tool)
-     check(k>=0&&['scan','swap'].includes(b.tool))
+     check(k>=0&&['scan','swap','shuffle','reverse'].includes(b.tool))
      if(b.tool==='scan'){
+       check(!p.memo.length)
        p.memo=g.piles.map(a=>a.at(-1)||'empty')
        log(g,p.name+' soi hai chồng bài.')
+     }else if(b.tool==='shuffle'){
+       const split=g.piles[0].length
+       const mixed=shuffle(g.piles.flat())
+       g.piles=[mixed.slice(0,split),mixed.slice(split)]
+       p.memo=[]
+       log(g,p.name+' xáo lại cả hai chồng.')
+     }else if(b.tool==='reverse'){
+       check(alive(g).length>2)
+       g.catDir=-(g.catDir||1)
+       log(g,p.name+' đảo chiều lượt chơi.')
      }else{
        check(lanes.length===2,'Cần hai chồng còn bài')
        const [a,c]=g.piles
@@ -68,6 +80,7 @@ const modes=(()=>{
        log(g,p.name+' đổi hai lá trên cùng.')
      }
      g.catEvent={actor:g.turn,type:b.tool}
+     p.toolsUsed=(p.toolsUsed||0)+1
      p.cards.splice(k,1)
      return
    }
@@ -77,7 +90,7 @@ const modes=(()=>{
    let message=p.name+' rút '+(lane?'phải':'trái')+' · '
    if(card==='bomb'){
      const shield=p.cards.indexOf('shield')
-     if(shield>=0){p.cards.splice(shield,1);message+='🛡️ Khiên chặn bom!'}
+     if(shield>=0){p.saves=(p.saves||0)+1;p.cards.splice(shield,1);message+='🛡️ Khiên chặn bom!'}
      else{p.out=true;message+='💥 Trúng bom, bị loại!'}
    }else if(card==='fish'){
      p.fish++
@@ -92,7 +105,8 @@ const modes=(()=>{
      const winners=left.filter(i=>g.players[i].fish===score)
      return end(g,winners.map(i=>g.players[i].name).join(' & '),winners)
    }
-   g.turn=left.find(i=>i>g.turn)??left[0]
+   if(g.catDir===-1)left.reverse()
+   g.turn=left.find(i=>(i-g.turn)*(g.catDir||1)>0)??left[0]
    g.deadline=now+(g.players[g.turn].bot?1400:20000)
  }
  function phase(g,name,now){
@@ -177,6 +191,9 @@ const modes=(()=>{
        if(p.bot&&!p.memo.length&&p.cards.includes('scan')){
          catMove(g,{action:'tool',tool:'scan'},now)
          g.deadline=now+850
+       }else if(p.bot&&!safe.length&&p.cards.includes('shuffle')){
+         catMove(g,{action:'tool',tool:'shuffle'},now)
+         g.deadline=now+850
        }else catMove(g,{lane},now)
      }else resolve(g,now)
      return true
@@ -206,10 +223,11 @@ const modes=(()=>{
    const active=g.turn!=null&&!g.winner
    return {mode:g.mode,me,version:g.version,turn:g.turn,deadline:g.deadline,winner:g.winner,note:g.note,
      events:g.events,round:g.round,phase:g.phase,day:g.day,messages:g.messages,
-     catEvent:g.catEvent,bombs:g.piles?.reduce((sum,pile)=>sum+pile.filter(c=>c==='bomb').length,0),
+     catDir:g.catDir,catEvent:g.catEvent,bombs:g.piles?.reduce((sum,pile)=>sum+pile.filter(c=>c==='bomb').length,0),
      hand:p.cards,memo:p.memo,piles:g.piles?.map(a=>a.length),
      voted:g.votes?.[me],choices:wolves&&active?choices(g,me):[],
      players:g.players.map((q,i)=>({name:q.name,wins:q.wins||0,out:q.out,fish:q.fish,
+       ...(g.mode==='cats'?{count:q.cards?.length,saves:q.saves,toolsUsed:q.toolsUsed}:{}),
        role:i===me||g.winner||(p.role==='wolf'&&q.role==='wolf')?q.role:undefined}))}
  }
  return {action,view,names,roles,items,min}

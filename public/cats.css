@@ -167,3 +167,26 @@ body:has(.extra.cats){padding-block:12px}
  .cats .lanes{margin:18px auto 26px}
  .extra.cats{--deckSize:min(30vw,105px)}
 }
+
+.cats .catLine b{max-width:36%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cats .versus{width:clamp(44px,6vw,74px);height:auto;aspect-ratio:1;background:conic-gradient(#ff4563 var(--risk),#56efcd 0);transform:none;font:900 clamp(12px,1.6vw,19px) system-ui;pointer-events:none}
+.versus b{display:grid;place-items:center;background:#231139;color:white;width:79%;aspect-ratio:1;border-radius:50%}
+.cats .tools>*{flex:1;min-width:0;padding:6px 3px}
+.toolGlyph{display:grid;place-items:center;font:900 32px/1 system-ui;color:#ffec91}
+.catHonors{display:flex;justify-content:center;gap:6px;margin:12px auto}
+.catHonors div{flex:1;overflow-wrap:anywhere;background:#301749;border:1px solid #ad7fdd;border-radius:12px;padding:8px;font-size:13px}
+.catHonors b{display:block;color:#ffdf71;margin-bottom:5px}
+@media(max-width:850px){
+ .cats .tools button{flex-direction:column;gap:4px}
+ .cats .tools>*{font-size:clamp(10px,2.8vw,14px);padding:4px 0}
+ .cats .tools small{font-size:clamp(9px,2.4vw,12px)}
+ .cats .lanes{gap:58px}
+ .toolGlyph{font-size:28px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .lanes.shuffle .catPrint{animation:mixCards .55s ease-in-out}
+ .lanes.shuffle .catDeck:nth-child(2) .catPrint{animation-direction:reverse}
+ .lanes.reverse .versus{animation:turnGauge .65s ease-in-out}
+ @keyframes mixCards{30%{transform:translateX(40%) rotate(14deg)}70%{transform:translateX(-20%) rotate(-10deg)}}
+ @keyframes turnGauge{50%{scale:1.25}to{transform:rotate(-360deg)}}
+}

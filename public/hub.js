@@ -7,7 +7,9 @@ const games={
  <h3>Rút một lá bên trái hoặc phải</h3>
  <p>Ai sống sót cuối cùng sẽ thắng. Nếu hết bài, mèo còn sống có nhiều cá nhất thắng. Bằng điểm thì cùng thắng.</p>
  <p>🐟 Cứ 3 cá bạn nhận một khiên. Bom phá một khiên, nếu không còn khiên bạn bị loại.</p>
- <p>🔦 Soi hai lá trên cùng rồi quyết định. 🔀 Đổi vị trí hai lá trên cùng. Mỗi dụng cụ dùng một lần trước khi rút. Chỉ bạn thấy kết quả soi. Bộ đếm bom cho biết tổng số bom còn lại trong cả hai chồng. Hết giờ, máy tự rút.</p>`},
+ <p>Bắt đầu với 5 lá gồm Khiên tự động và 4 dụng cụ. Bạn có thể dùng nhiều dụng cụ rồi rút một lá để kết thúc lượt.</p>
+ <p>Xáo bài trộn chung rồi chia lại theo kích thước cũ và xóa kết quả soi. Đảo chiều đổi thứ tự từ lượt kế tiếp khi còn ít nhất 3 người. Ván 2 người nhận thêm Soi bài thay Đảo chiều. Mỗi lá dùng một lần.</p>
+ <p>🔦 Soi hai lá trên cùng rồi quyết định. 🔀 Đổi vị trí hai lá trên cùng. Mỗi dụng cụ dùng một lần trước khi rút. Chỉ bạn thấy kết quả soi. Đồng hồ báo tỉ lệ bom trên tổng số lá còn lại ở cả hai chồng. Hết giờ, máy tự rút.</p>`},
  wolves:{fan:'🐺',tag:'Giữ kín vai trò, tìm sói trước bình minh.',rules:`
  <h2>🌙 Ma Sói</h2><p>5–10 người · Từ 7 người có 2 sói.</p>
  <h3>Ban đêm · 25 giây</h3><p>🐺 Sói chọn nạn nhân. 🔮 Tiên tri soi một người. 🛡️ Bảo vệ cứu một người, không bảo vệ cùng người hai đêm liền. 🌾 Dân làng ngủ.</p>

@@ -1,4 +1,4 @@
-const catLabels={fish:'Cá ngon',bomb:'Bom!',scan:'Soi bài',swap:'Đổi lá',ginger:'Rút trái',midnight:'Rút phải',empty:'Đã hết'}
+const catLabels={shuffle:'Xáo bài',reverse:'Đảo chiều',fish:'Cá ngon',bomb:'Bom!',scan:'Soi bài',swap:'Đổi lá',ginger:'Rút trái',midnight:'Rút phải',empty:'Đã hết'}
 function catArt(item){
  return `<i class="catArt art-${item}" aria-hidden="true"></i>`
 }
@@ -9,7 +9,7 @@ function catPlayer(p,i){
  const active=i===g.turn&&!g.winner
  return `<div class="catPlayer ${active?'playing':''} ${p.out?'eliminated':''}" ${active?'aria-current="true"':''}>
  ${face(i)}<div><b>${i===g.me?'Bạn':escapeName(p.name)}</b>
- <span>${p.out?'Đã loại':`🐟 ${p.fish}　★ ${p.wins}`}</span></div></div>`
+ <span>${p.out?'Đã loại':`🐟 ${p.fish}　🃏 ${p.count}`}</span></div></div>`
 }
 function catLane(count,i,mine){
  const known=g.memo[i]
@@ -22,16 +22,24 @@ function catLane(count,i,mine){
 }
 function catTool(key,mine){
  const qty=g.hand.filter(c=>c===key).length
- const can=mine&&qty&&(key==='scan'?!g.memo.length:g.piles.every(Boolean))
+ const hints={scan:'Soi hai đỉnh',swap:'Đổi hai đỉnh',reverse:'Đổi hướng',shuffle:'Trộn hai bộ'}
+ const allowed={scan:!g.memo.length,swap:g.piles.every(Boolean),reverse:g.players.filter(p=>!p.out).length>2,shuffle:true}
+ const can=mine&&qty&&allowed[key]
+ const icon={shuffle:'🔀',reverse:'↶'}[key]
  return `<button onclick="send('tool',{tool:'${key}'})" ${can?'':'disabled'}>
- ${catArt(key)}<span><b>${catLabels[key]} ×${qty}</b><small>${key==='scan'?'Xem hai lá đầu':'Đổi hai lá đầu'}</small></span></button>`
+ ${icon?'<i class="toolGlyph">'+icon+'</i>':catArt(key)}<span><b>${catLabels[key]} ×${qty}</b><small>${hints[key]}</small></span></button>`
 }
 function catResult(restart){
+ const awards=[['saves','🛡️ Gỡ bom'],['toolsUsed','⚡ Dùng dụng cụ'],['fish','🐟 Săn cá']].map(([key,label])=>{
+   const best=Math.max(...g.players.map(p=>p[key]||0))
+   if(!best)return ''
+   return '<div><b>'+label+' ×'+best+'</b>'+g.players.filter(p=>p[key]===best).map(p=>escapeName(p.name)).join(', ')+'</div>'
+ }).join('')
  const rows=[...g.players].sort((a,b)=>Number(a.out)-Number(b.out)||b.fish-a.fish)
  return `<section class="catResult"><div class="catAward">${catArt('ginger')}</div>
  <h2>${escapeName(g.winner)} thắng!</h2>
- <p>${escapeName(g.note)}</p>
- <div class="scores">${rows.map(p=>`<div>${escapeName(p.name)}${p.out?' · Đã loại':''}<span>🐟 ${p.fish}　★ ${p.wins}</span></div>`).join('')}</div>
+ <p>${escapeName(g.note)}</p><div class="catHonors">${awards}</div>
+ <div class="scores">${rows.map(p=>`<div>${escapeName(p.name)}${p.out?' · Đã loại':''}<span>🐟 ${p.fish}　🃏 ${p.count}</span></div>`).join('')}</div>
  ${restart} <button onclick="location.href=location.pathname">Về sảnh</button></section>`
 }
 function renderCats(restart){
@@ -41,28 +49,32 @@ function renderCats(restart){
  const shields=g.hand.filter(c=>c==='shield').length
  const total=g.piles[0]+g.piles[1]
  const alive=g.players.filter(p=>!p.out).length
+ const risk=Math.round(100*g.bombs/total)
+ const order=g.players.map((_,i)=>i).filter(i=>!g.players[i].out)
+ if(g.catDir===-1)order.reverse()
+ const next=order[(order.indexOf(g.turn)+1)%order.length]
  const open=$('table').querySelector('details')?.open
  const title=mine?(g.memo.length?'Chọn lá để rút':'Đến lượt bạn!'):'Lượt của '+current
  const players=g.players.map(catPlayer)
  const active=g.catEvent
- const deckAction=active?.actor===g.me?active.type:''
+ const deckAction=active?.type||''
  const guide=me.out?'Bạn đã bị loại · Đang theo dõi':g.memo.length?'Chỉ bạn thấy hai lá này':mine?'Chọn một chồng hoặc dùng dụng cụ':'Chờ người chơi rút bài'
  $('table').innerHTML=`<article class="extra cats ${mine?'myPaw':''}">
  <section class="catBar"><button onclick="location.href=location.pathname">‹ Về sảnh</button>
  <h2>MÈO NỔ</h2><details ${open?'open':''}><summary>Nhật ký</summary><div>${g.events.map(e=>'<p>'+escapeName(e)+'</p>').join('')}</div></details></section>
  ${g.winner?catResult(restart):`
- <div class="catLine"><b>Ván ${g.round}</b><span>${alive}/${g.players.length} còn chơi</span><span>💣 ${g.bombs??'?'}/${total} lá</span></div>
+ <div class="catLine"><b title="Tiếp theo: ${escapeName(g.players[next].name).replaceAll('"','&quot;')}">${g.catDir===-1?'↺':'↻'} Tiếp: ${next===g.me?'Bạn':escapeName(g.players[next].name)}</b><span>${alive}/${g.players.length} còn chơi</span><span>💣 ${g.bombs??'?'}/${total} lá</span></div>
  <div class="catSeats ${players.length>4?'full':'compact'}">${players.join('')}</div>
  <div class="catStage">
  <div class="catTurn"><div><h3>${title}</h3><p>${guide}</p></div>
  <div id="catClock"><strong id="timer"></strong></div></div>
- <div class="lanes ${deckAction}">${g.piles.map((n,i)=>catLane(n,i,mine)).join('')}<span class="versus">?</span></div>
+ <div class="lanes ${deckAction}">${g.piles.map((n,i)=>catLane(n,i,mine)).join('')}<span class="versus" style="--risk:${risk}%" title="Tỉ lệ bom trong hai chồng"><b>${risk}%</b></span></div>
  <div class="story" role="status">${escapeName(g.note)}</div>
  </div>
  <section class="catDock">
  <div class="catStats"><b>🐟 ${me.fish} cá</b><span class="fishMeter">${[0,1,2].map(i=>'<i class="'+(me.fish%3>i?'filled':'')+'"></i>').join('')}</span><span>Thêm ${3-me.fish%3} cá nhận khiên</span></div>
  <div class="tools"><div class="guard ${shields?'':'danger'}"><b>🛡️ ×${shields}</b><small>${shields?'Tự bảo vệ':'Coi chừng bom!'}</small></div>
- ${catTool('scan',mine)}${catTool('swap',mine)}</div></section>
+ ${catTool('scan',mine)}${catTool('shuffle',mine)}${g.players.length>2?catTool('reverse',mine):''}${catTool('swap',mine)}</div></section>
  `}</article>`
  const focused=$('table').querySelector('.catPlayer.playing')
  if(focused){
