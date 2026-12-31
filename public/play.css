@@ -7,8 +7,6 @@
 .cover i{position:absolute;right:-5%;top:0;font:normal 50cqw/1.15 system-ui;transform:rotate(10deg);filter:drop-shadow(1px 5px 3px #11053188);transition:transform .3s}
 .cover[aria-pressed=true] i,.cover:hover i{transform:scale(1.1) rotate(-6deg)}
 .cover b{position:absolute;left:6%;top:14%;font:1000 italic 11cqw/1.1 system-ui;text-shadow:0 3px #120929,0 0 6px #170921}
-[data-game=paint] .practice :is(.row,#botChoices){display:none!important}
-[data-game=paint] .practice:before{content:'Luyện đoán 5 tranh mẫu';font-size:14px}
 [data-game=horse] #home #botChoices{grid-template-columns:repeat(3,1fr)}
 [data-game=city] #home #botChoices{grid-template-columns:repeat(7,1fr)}
 :is([data-game=horse],[data-game=city]) #botChoices button{height:46px;aspect-ratio:auto}
@@ -248,3 +246,4 @@ body[data-game=paint]:has(.studio){background:radial-gradient(circle at 20% 20%,
  .artRanks [data-art-seat]>em{animation:placeDelta 2.2s both}
  @keyframes placeDelta{0%{opacity:0;transform:scale(.6)}22%{opacity:1;transform:scale(1.12)}32%,82%{opacity:1;transform:none}100%{opacity:0}}
 }
+#artistPay:not(:empty){font-size:14px;font-weight:750;color:#ffe188;margin-bottom:12px}

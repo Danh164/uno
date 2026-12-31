@@ -275,8 +275,8 @@ function updateClock(){
    }
    timer.className=left<=5000&&!(soloGame?.players[g.turn].bot)?'urgent':''
  }
- const hintDue=soloGame&&mode==='paint'&&g.board.revealed<2&&left<=40000-20000*g.board.revealed
- if((hintDue||!left||(g.uno?.botAt&&Date.now()+clockOffset>=g.uno.botAt))&&!busy&&!document.hidden)send('poll')
+ const paintDue=soloGame&&mode==='paint'&&!g.board.choosing&&((g.board.revealed<2&&left<=40000-20000*g.board.revealed)||soloGame.guessers.some(b=>b.at<=Date.now()))
+ if((paintDue||!left||(g.uno?.botAt&&Date.now()+clockOffset>=g.uno.botAt))&&!busy&&!document.hidden)send('poll')
 }
 setInterval(updateClock,200)
 setInterval(()=>{if(g&&!soloGame&&!document.hidden)send('poll')},1200)
@@ -296,7 +296,6 @@ function selectBots(n){
  if(teams)n=Math.max(3,n%2?n:n+1)
  if($('botLabel'))$('botLabel').textContent=teams?'Số máy':'Số đối thủ'
  if(mode!=='uno')n=Math.max(modes.min(mode)-1,Math.min(n,modes.max(mode)-1))
- if(mode==='paint')n=1
  $('bots').value=n
  $('botText').textContent=teams?((n+1)/2)+'v'+((n+1)/2)+' · '+n+' máy':n+' máy'
  $('botChoices').innerHTML=Array.from({length:mode==='uno'?9:modes.max(mode)-1},(_,i)=>`<button ${(teams&&(i<2||i%2)||mode!=='uno'&&i<modes.min(mode)-2)?'disabled':''} aria-pressed="${n===i+1}" onclick="selectBots(${i+1})">${i+1}</button>`).join('')

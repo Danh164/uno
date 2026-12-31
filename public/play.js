@@ -9,6 +9,7 @@ function partyForm(e){
  const el=$('partyInput'),text=el.value.trim()
  if(text)send('guess',{text,round:g.round,page:g.board.page})
  el.value=''
+ el.focus()
 }
 function replyBox(prompt){
  return `<form class="reply" onsubmit="partyForm(event)"><input id="partyInput" placeholder="${prompt}" maxlength="100" autocomplete="off" required><button class="gold">Gửi</button></form>`
@@ -194,25 +195,25 @@ function studio(restart){
  const previous=a.history.at(-1)
  const bonus=previous?.artist===g.me?25*previous.solved.length:previous?.solved.find(r=>r.i===g.me)?.points
  const key=[g.round,a.page,a.choosing,!!solved].join('-')
- const ranking=g.players.map((p,i)=>({i,score:p.score})).filter(r=>!a.practice||!r.i).sort((x,y)=>y.score-x.score)
+ const ranking=g.players.map((p,i)=>({i,score:p.score})).sort((x,y)=>y.score-x.score)
  // Equal scores share a rank, with seat order keeping tied rows stable.
  for(const entry of ranking)entry.rank=1+ranking.findIndex(r=>r.score===entry.score)
  const ranks=ranking.map(({i,score,rank})=>`<div data-art-seat="${i}" data-rank="${rank}"><strong class="artPlace">#${rank}</strong>${face(i)}<span>${name(i)}${i===g.me?' (Bạn)':''}</span><b>${!g.winner?(i===g.turn?'✎ ':a.solved.some(r=>r.i===i)?'✓ ':''):''}${score}</b></div>`).join('')
  if(g.winner){
    $('table').innerHTML=`<article class="studio studioEnd"><button onclick="returnToLobby()">‹ Về sảnh</button>
-   <h2>${a.practice?'Bạn đạt '+g.players[0].score+'/500 điểm':'🏆 '+escapeName(g.winner)+' thắng!'}</h2>
+   <h2>🏆 ${escapeName(g.winner)} thắng!</h2>
    <div class="artRanks">${ranks}</div><h3>Nhật ký tranh</h3>
-   ${a.history.map((r,i)=>`<div class="artResult"><strong>${i+1}. ${r.word}</strong> · ${a.practice?'Tranh mẫu':name(r.artist)}<div>${r.solved.map(s=>name(s.i)+' +'+s.points).join(' · ')||'Chưa ai đoán đúng'}</div></div>`).join('')}
+   ${a.history.map((r,i)=>`<div class="artResult"><strong>${i+1}. ${r.word}</strong> · ${name(r.artist)+' +'+25*r.solved.length+' điểm'}<div>${r.solved.map(s=>name(s.i)+' +'+s.points).join(' · ')||'Chưa ai đoán đúng'}</div></div>`).join('')}
    ${g.me===0?restart:'Chờ chủ phòng chơi lại'}</article>`
    $('table').scrollIntoView({block:'start'})
    return
  }
  const fresh=$('artStudio')?.dataset.key!==key
  if(fresh){
-   const subject=a.practice?'Đoán tranh mẫu':artist?'Bạn là họa sĩ':name(g.turn)+(a.choosing?' đang chọn từ':' đang vẽ')
+   const subject=artist?'Bạn là họa sĩ':name(g.turn)+(a.choosing?' đang chọn từ':' đang vẽ')
    const select=artist?`<h2>Chọn từ để vẽ</h2>${g.options?.map((word,i)=>`<button onclick="playMove('chooseWord',${i})">${word}</button>`).join('')}<p>Hết giờ tự chọn từ đầu tiên</p>`:'<h2>Chuẩn bị đoán…</h2>'
    $('table').innerHTML=`<article id="artStudio" class="studio" data-key="${key}">
-   <div class="artHead"><button onclick="returnToLobby()">‹ Về sảnh</button><b>Tranh ${a.page+1} / ${a.total}</b><time id="timer"></time></div>
+   <div class="artHead"><button onclick="returnToLobby()">‹ Về sảnh</button><b>${a.practice?'Vòng '+(1+Math.floor(a.page/g.players.length))+'/2 · ':''}Tranh ${a.page+1} / ${a.total}</b><time id="timer"></time></div>
    <div class="artLayout"><section>
    <div class="artTask"><b>${subject}</b><strong id="puzzle"></strong></div>
    ${a.choosing?`<div class="artPick">${select}</div>`:`<canvas id="paper" width="600" height="360" aria-label="Bảng vẽ"></canvas>
@@ -221,15 +222,17 @@ function studio(restart){
    <label>Cỡ nét <input id="artSize" type="range" min="2" max="30" value="5"></label>
    <button id="artUndo">↶ Hoàn tác</button><button id="artRedo">↷ Làm lại</button><button id="artClear">Xóa hết</button></div>`:solved?`<div class="artCorrect">✓ Bạn đoán đúng! +${solved.points} điểm</div>`:replyBox('Đoán từ ở đây…')}`}
    ${g.note?`<div class="artNote" role="status">${escapeName(g.note)}${bonus?' · Bạn +'+bonus:''}</div>`:''}</section>
-   <aside><b>Bảng điểm</b><div class="artRanks" id="artRanks"></div><b>Phòng đoán</b><div id="partyLog" role="log"></div></aside></div></article>`
+   <aside><div id="artistPay"></div><b>Bảng điểm</b><div class="artRanks" id="artRanks"></div><b>Phòng đoán</b><div id="partyLog" role="log"></div></aside></div></article>`
    if(!a.choosing)bindPaper()
+   $('partyInput')?.focus()
  }
  if($('artRanks').lastRanks!==ranks){
    $('artRanks').innerHTML=ranks
    $('artRanks').lastRanks=ranks
  }
+ $('artistPay').textContent=a.choosing?'':a.solved.length+'/'+(g.players.length-1)+' đoán đúng · Họa sĩ +'+25*a.solved.length
  $('puzzle').textContent=a.choosing?'':artist?g.keyword:a.hint
- if(!fresh&&!artist&&!a.choosing&&!a.practice)redraw(a.strokes)
+ if(!fresh&&!artist&&!a.choosing&&!a.autoDraw)redraw(a.strokes)
  partyLog()
  updateClock()
 }
@@ -246,7 +249,7 @@ function redraw(strokes){
 }
 function practiceSketch(el,strokes){
  const count=strokes.reduce((n,s)=>n+s.length/2-1,0)
- const started=performance.now()
+ const started=performance.now()-Math.max(0,60000-(g.deadline-Date.now()))
  function frame(){
    if(!el.isConnected)return
    const progress=Math.min(1,(performance.now()-started)/9500)
@@ -269,7 +272,7 @@ function practiceSketch(el,strokes){
 }
 function bindPaper(){
  const el=$('paper'),strokes=g.board.strokes.slice()
- if(g.board.practice)return practiceSketch(el,strokes)
+ if(g.board.autoDraw)return practiceSketch(el,strokes)
  redraw(strokes)
  if(g.turn!==g.me)return
  const {round,board:{page}}=g

@@ -773,3 +773,46 @@ test('Vẽ hình · nhiều người đoán đúng, gợi ý và điểm theo th
  assert.equal(g.board.history[0].word,word)
  assert.equal(g.board.page,1)
 })
+
+function paintRoom(bots){
+ const g={mode:'paint',version:0,players:[]}
+ modes.action(g,{action:'join',id:'0',solo:true,bots})
+ modes.action(g,{action:'start',id:'0'},0)
+ return g
+}
+test('Vẽ với máy · 1–9 máy đổi lượt, hai vòng, không trùng tranh',()=>{
+ for(let count=1;count<=9;count++){
+   const g=paintRoom(count)
+   assert.equal(g.players.length,count+1)
+   for(let round=0;round<3;round++){
+     if(round)modes.action(g,{action:'start',id:'0'},0)
+     while(!g.winner){
+       if(g.board.choosing)assert.equal(new Set(g.options).size,3)
+       modes.action(g,{action:'poll',id:'0'},g.deadline)
+     }
+     const h=g.board.history
+     assert.equal(h.length,2*(count+1))
+     assert.equal(new Set(h.map(r=>r.word)).size,h.length)
+     for(const half of [h.slice(0,count+1),h.slice(count+1)])
+       assert.equal(new Set(half.map(r=>r.artist)).size,count+1)
+   }
+ }
+})
+test('Vẽ với máy · máy đoán tranh mẫu, không thưởng bảng trắng, cộng đúng 25 mỗi đáp án',()=>{
+ const g=paintRoom(3)
+ const poll=t=>modes.action(g,{action:'poll',id:'0'},t)
+ const word=g.word,strokes=g.board.strokes
+ for(let t=10000;t<30000;t+=500)poll(t)
+ assert.equal(g.board.solved.length,2)
+ assert.equal(g.players[1].score,50)
+ poll(g.deadline)
+ assert.equal(g.turn,0)
+ g.options[0]=word
+ modes.action(g,{action:'chooseWord',id:'0',page:1,round:1,target:0},60000)
+ for(let t=70000;t<90000;t+=500)poll(t)
+ assert.equal(g.players[0].score,0)
+ modes.action(g,{action:'ink',id:'0',page:1,round:1,strokes},90000)
+ for(let t=90500;t<110000&&g.turn===0;t+=500)poll(t)
+ assert.equal(g.players[0].score,75)
+ assert.equal(g.turn,2)
+})

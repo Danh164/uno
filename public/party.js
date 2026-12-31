@@ -32,6 +32,53 @@ const party=(()=>{
  'cây kem':[[210,145,300,340,390,145,210,145,208,90,246,42,300,25,354,42,392,90,390,145],[245,220,335,145],[285,300,375,176]],
  'vương miện':[[120,85,205,170,300,45,395,170,480,85,435,290,165,290,120,85],[160,255,440,255]]
  }
+ const oval=(x,y,r,h=r)=>Array.from({length:33},(_,k)=>{
+   const a=Math.PI*k/16
+   return [Math.round(x+r*Math.cos(a)),Math.round(y+h*Math.sin(a))]
+ }).flat()
+ const box=(x,y,w,h)=>[x,y,x+w,y,x+w,y+h,x,y+h,x,y]
+ const spokes=(x,y,r,R,n)=>Array.from({length:n},(_,i)=>{
+   const a=i*2*Math.PI/n
+   return [r,R].flatMap(d=>[Math.round(x+d*Math.cos(a)),Math.round(y+d*Math.sin(a))])
+ })
+ Object.assign(sketches,{
+   'mặt trời':[oval(300,180,88),...spokes(300,180,106,158,12)],
+   'đồng hồ':[oval(300,180,150),...spokes(300,180,120,137,12),[300,76,300,180,375,180]],
+   'kính lúp':[oval(246,130,104),[320,204,445,329,466,308,340,185]],
+   'xe đạp':[oval(150,235,77),oval(450,235,77),[150,235,228,111,294,235,150,235],[294,235,399,111,228,111,209,74,247,74,185,74],[450,235,375,55,440,55],[294,235,305,266,330,266]],
+   'kính mắt':[oval(191,192,93,74),oval(410,192,93,74),[284,182,300,174,317,182],[101,168,165,68,186,68],[500,168,440,68,419,68]],
+   'máy ảnh':[box(92,105,416,188),[208,105,235,60,342,60,365,105],oval(300,196,83),oval(300,196,61),box(414,128,58,27)],
+   'bông hoa':[[300,169,300,334],[300,300,210,280,173,226,258,245,300,300],...Array.from({length:6},(_,i)=>oval(300+Math.round(68*Math.cos(i*Math.PI/3)),121+Math.round(68*Math.sin(i*Math.PI/3)),34)),oval(300,121,33)],
+   'người tuyết':[oval(300,237,98),oval(300,91,57),oval(280,80,4),oval(320,80,4),[300,95,350,109,300,105],[206,213,115,144],[394,213,485,144],oval(300,210,6),oval(300,260,6)],
+   'bánh sinh nhật':[box(124,154,352,141),[124,185,170,205,210,185,255,205,300,185,345,205,390,185,435,205,476,185],...[210,300,390].flatMap(x=>[box(x-8,90,16,64),[x,82,x-11,68,x,40,x+11,68,x,82]])],
+   'đèn giao thông':[box(238,16,124,274),oval(300,67,35),oval(300,153,35),oval(300,239,35),[300,290,300,344]],
+   'trái tim':[[300,321,99,135,99,83,146,36,224,36,300,101,376,36,454,36,501,83,501,135,300,321]],
+   'tên lửa':[[245,238,245,112,266,56,300,17,334,56,355,112,355,238,245,238],[245,154,190,265,245,231],[355,154,410,265,355,231],oval(300,130,30),[269,238,300,338,331,238]],
+   'quả táo':[[300,107,215,79,168,113,155,188,186,259,242,311,300,290,358,311,414,259,445,188,432,113,385,79,300,107],[300,107,282,32],[295,79,348,26,398,22,366,67,295,79]],
+   'cây nấm':[[112,183,130,119,187,60,300,29,413,60,470,119,488,183,112,183],[261,183,233,285,255,329,345,329,367,285,339,183],oval(213,119,23),oval(310,80,20),oval(390,130,27)],
+   'ô tô':[[70,256,70,165,151,155,208,71,380,71,449,155,530,180,530,256,467,256],[379,256,221,256],[133,256,70,256],[151,155,449,155],[300,71,300,155],oval(177,256,44),oval(423,256,44)],
+   'con mèo':[[155,170,151,35,242,104,358,104,449,35,445,170,458,225,397,302,300,325,203,302,142,225,155,170],oval(231,183,14),oval(369,183,14),[284,222,316,222,300,238,284,222],[87,207,239,231,83,264],[513,207,361,231,517,264]],
+   'con thỏ':[oval(300,227,117,97),oval(245,86,29,74),oval(355,86,29,74),oval(256,211,9),oval(344,211,9),[278,252,300,273,322,252]],
+   'cánh diều':[[300,21,180,117,300,258,420,117,300,21,300,258,343,302,282,342],[180,117,420,117]],
+   'cái kéo':[oval(167,104,61),oval(167,256,61),[219,138,495,308],[219,222,495,52],oval(287,180,10)],
+   'cây thông':[[300,18,195,114,242,114,155,194,213,194,111,284,489,284,387,194,445,194,358,114,405,114,300,18],box(267,284,66,54)],
+   'núi lửa':[[66,322,242,137,358,137,534,322,66,322],[242,137,211,204,273,175,305,231,331,173,402,220,358,137],[300,114,300,24],[261,110,204,42],[339,110,396,42]],
+   'điện thoại':[box(210,20,180,320),box(224,56,152,230),oval(300,311,12),[278,38,322,38]],
+   'bút chì':[[102,303,161,213,431,35,479,104,209,282,102,303],[161,213,209,282],[398,57,446,126],[116,282,132,296]],
+   'cái ô':[[88,179,119,110,192,62,300,33,408,62,481,110,512,179,406,148,300,179,194,148,88,179],[300,179,300,300,282,328,251,328,232,300]],
+   'chiếc cốc':[[159,109,390,109,369,288,180,288,159,109],[390,130,458,130,481,174,444,226,378,226],[105,302,462,302],[230,87,212,58,230,23],[310,87,292,58,310,23]],
+   'hộp quà':[box(161,141,278,170),box(135,102,330,39),box(281,141,38,170),[300,102,217,92,189,54,211,30,257,45,300,102,343,45,389,30,411,54,383,92,300,102]],
+   'màn hình':[box(94,40,412,222),box(110,56,380,174),[276,262,276,304,221,322,379,322,324,304,324,262]],
+   'quả bóng bay':[oval(300,124,95,103),[300,227,283,248,317,248,300,227],[300,248,281,289,315,331]],
+   'mặt cười':[oval(300,180,147),oval(245,129,12),oval(355,129,12),[210,206,245,248,300,265,355,248,390,206]],
+   'chiếc nhẫn':[oval(300,227,108),oval(300,227,85),[300,119,230,57,252,27,348,27,370,57,300,119],[230,57,370,57]],
+   'lá cờ':[[168,335,168,32,445,32,445,181,168,181],[120,335,216,335]],
+   'cà rốt':[[195,128,265,83,362,156,219,333,195,128],[265,83,258,17,320,75,390,29,344,93,432,83,362,156],[203,188,261,192],[270,269,239,253]],
+   'con rùa':[oval(279,176,125,86),oval(441,178,37),oval(454,168,4),[191,117,142,63,205,57,241,94],[318,94,354,57,417,63,368,117],[191,235,142,289,205,295,241,258],[318,258,354,295,417,289,368,235],[154,168,110,176,154,184]],
+   'đám mây':[[125,262,74,221,83,166,147,144,166,92,223,97,267,42,350,49,394,135,462,117,512,173,495,242,453,262,125,262]],
+   'chiếc ghế':[box(183,38,36,277),box(219,186,201,36),box(385,222,35,93)],
+   'quyển sách':[[300,89,201,51,72,51,72,266,201,266,300,304,399,266,528,266,528,51,399,51,300,89,300,304],[113,105,192,105,259,129],[341,129,408,105,487,105]]
+ })
  const fold=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/^(con|cai|chiec|ngoi|cay) +/,'').replace(/[^a-z0-9]/g,'')
  const tiles=['Bến','Hà Nội','Sa Pa','Quỹ','Huế','Hội An','Đà Nẵng','Đà Lạt','Quỹ','Nha Trang','Chợ','Cần Thơ','Hạ Long','Quỹ','Phú Quốc','Vũng Tàu','Ninh Bình','Sa Đéc','Quỹ','Sài Gòn']
  const price=k=>100+20*k
@@ -115,10 +162,76 @@ const party=(()=>{
    const max=Math.max(...seats(g).map(i=>g.players[i][key]))
    end(g,seats(g).filter(i=>g.players[i][key]===max))
  }
+ // Rasterize the visible ink, then compare silhouettes independent of scale and position.
+ function silhouette(strokes){
+   const pixels=new Set()
+   for(const [color,width,...xy] of strokes){
+     const radius=Math.floor(width/12)
+     for(let j=2;j<xy.length;j+=2){
+       const x=xy[j-2],y=xy[j-1],dx=xy[j]-x,dy=xy[j+1]-y
+       const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/4))
+       for(let k=0;k<=steps;k++){
+         const cx=Math.round((x+dx*k/steps)/6),cy=Math.round((y+dy*k/steps)/6)
+         for(let u=-radius;u<=radius;u++)for(let v=-radius;v<=radius;v++){
+           const key=(cy+v+4)*128+cx+u+4
+           if(color===6)pixels.delete(key)
+           else pixels.add(key)
+         }
+       }
+     }
+   }
+   if(pixels.size<10)return null
+   const xs=Array.from(pixels,k=>k%128),ys=Array.from(pixels,k=>Math.floor(k/128))
+   const left=Math.min(...xs),top=Math.min(...ys)
+   const w=Math.max(...xs)-left,h=Math.max(...ys)-top
+   if(w<3||h<3)return null
+   const cells=new Set(xs.map((x,i)=>Math.round(11*(x-left)/w)+16*Math.round(11*(ys[i]-top)/h)))
+   return {cells,ratio:w/h}
+ }
+ const templates=new Map()
+ function similarity(drawing,word){
+   if(!templates.has(word))templates.set(word,silhouette(sketches[word].map(points=>[0,6,...points])))
+   const sample=templates.get(word)
+   let common=0
+   for(const cell of sample.cells)if(drawing.cells.has(cell))common++
+   const overlap=2*common/(drawing.cells.size+sample.cells.size)
+   return overlap*Math.min(1,Math.sqrt(2*Math.min(sample.ratio/drawing.ratio,drawing.ratio/sample.ratio)))
+ }
+ function botTick(g,t){
+   const a=g.board
+   if(!a.practice||a.choosing)return false
+   const job=g.guessers.find(b=>b.at<=t)
+   if(!job)return false
+   job.at=t+3500+rand(2500)
+   const drawing=silhouette(a.strokes)
+   if(!drawing)return false
+   const options=Object.keys(sketches).filter(word=>word.length===a.hint.length&&
+     [...word].every((c,i)=>a.hint[i]==='_'?c!==' ':a.hint[i]===c)&&!job.tried.includes(word))
+   const guesses=options.map(word=>({word,score:similarity(drawing,word)})).sort((a,b)=>b.score-a.score)
+   const best=guesses[0]
+   if(!best||best.score<Math.max(.18,job.threshold-a.revealed*.1))return false
+   job.tried.push(best.word)
+   g.guessers=g.guessers.filter(b=>b!==job)
+   if(job.tried.length<3)g.guessers.push(job)
+   paint(g,job.i,{action:'guess',text:best.word},t)
+   return true
+ }
+ function nextTemplate(g){
+   // Carry the bag across rematches. Never offer a played word again in this match.
+   const used=new Set([...g.board.history.map(h=>h.word),...g.options])
+   let available=g.bag.filter(w=>!used.has(w))
+   if(!available.length){
+     g.bag=Object.keys(sketches).filter(w=>!g.options.includes(w))
+     available=g.bag.filter(w=>!used.has(w))
+   }
+   return pick(available)
+ }
  function sketch(g,t){
    const a=g.board
-   g.turn=a.practice?1:a.page
-   if(!g.pool.length)g.pool=a.practice?Object.keys(sketches):[
+   const seat=a.page%g.players.length
+   g.turn=a.practice&&seat<2?1-seat:seat
+   a.autoDraw=!!g.players[g.turn].bot
+   if(!a.practice&&!g.pool.length)g.pool=[
      ...Object.keys(sketches),'máy bay','bút chì','con voi','xe đạp','đồng hồ','mặt trời','cầu vồng',
      'quả táo','bông hoa','bánh sinh nhật','đàn guitar','kính mắt','con mèo','con bướm','ô tô',
      'đèn pin','điện thoại','cái kéo','đôi giày','núi lửa','con rùa','cái ô','quả dứa','cánh diều',
@@ -127,19 +240,30 @@ const party=(()=>{
      'cây thông','bóng đá','cây dừa','kính lúp','con cua','con gà','trực thăng','quyển sách','xe cứu thương'
    ]
    g.word=null
-   g.options=Array.from({length:a.practice?1:3},()=>g.pool.splice(rand(g.pool.length),1)[0])
+   if(a.practice){
+     g.options=[]
+     while(g.options.length<(a.autoDraw?1:3)){
+       const word=nextTemplate(g)
+       g.options.push(word)
+       g.bag.splice(g.bag.indexOf(word),1)
+     }
+   }else g.options=Array.from({length:3},()=>g.pool.splice(rand(g.pool.length),1)[0])
    Object.assign(a,{lines:[],strokes:[],solved:[],choosing:true,hint:'',revealed:0})
-   if(a.practice)choosePicture(g,0,t)
+   if(a.autoDraw)choosePicture(g,0,t)
    else clock(g,t,12)
  }
  function choosePicture(g,index,t){
    const a=g.board
    check(Number.isInteger(index)&&g.options[index],'Chọn một từ trong danh sách')
    g.word=g.options[index]
+   if(a.practice)g.bag.push(...g.options.filter(w=>w!==g.word))
    delete g.options
    a.choosing=false
    a.hint=g.word.replace(/\S/g,'_')
-   if(a.practice)a.strokes=sketches[g.word].map(points=>[0,6,...points])
+   if(a.autoDraw)a.strokes=sketches[g.word].map(points=>[0,6,...points])
+   if(a.practice)g.guessers=g.players.flatMap((p,i)=>p.bot&&i!==g.turn?[{
+     i,at:t+10000+rand(14000),threshold:.34+rand(20)/100,tried:[]
+   }]:[]).sort((a,b)=>a.at-b.at)
    clock(g,t,60)
  }
  function hintTick(g,t){
@@ -171,14 +295,14 @@ const party=(()=>{
      const points=40+Math.ceil((g.deadline-t)/1000)
      a.solved.push({i,points})
      g.players[i].score+=points
-     if(!a.practice)g.players[g.turn].score+=25
+     g.players[g.turn].score+=25
+     if(a.practice)g.guessers=g.guessers.filter(b=>b.i!==i)
      a.lines=[...a.lines,{i,text:'Đoán đúng! +'+points}].slice(-20)
      if(a.solved.length<g.players.length-1)return
    }
    a.history.push({artist:g.turn,word:g.word,solved:a.solved})
    g.note='Tranh '+(a.page+1)+' · '+g.word+' · '+a.solved.length+' người đoán đúng'
    if(++a.page===a.total){
-     if(a.practice)return end(g,g.players[0].score?[0]:[1])
      return champ(g,'score')
    }
    sketch(g,t)
@@ -275,13 +399,14 @@ const party=(()=>{
      }
      if(g.mode==='paint'){
        const practice=!!g.players[1].bot
-       g.board={history:[],page:0,total:practice?5:n,practice};g.pool=[];sketch(g,t)
+       g.bag??=[]
+       g.board={history:[],page:0,total:practice?2*n:n,practice};g.pool=[];sketch(g,t)
      }
      if(g.mode==='city')g.board.lots={}
      return true
    }
    const poll=b.action==='poll'
-   if(poll&&g.mode==='paint'&&g.turn!=null&&!g.winner&&t<g.deadline)return hintTick(g,t)
+   if(poll&&g.mode==='paint'&&g.turn!=null&&!g.winner&&t<g.deadline)return hintTick(g,t)||botTick(g,t)
    if(poll&&(g.turn==null||g.winner||t<g.deadline))return false
    check(g.turn!=null&&!g.winner)
    if(poll)i=g.turn
