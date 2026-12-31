@@ -336,3 +336,36 @@ nav .guide b{width:26px;height:34px;font-size:15px}
 @media(max-width:680px){nav summary{padding:8px 9px;font-size:12px;gap:5px}nav .quick,nav #scenes{max-width:calc(100vw - 28px)}}
 @media(max-width:355px){header span img{display:none}nav summary{font-size:11px;padding:8px 6px}}
 @media(prefers-reduced-motion:reduce){nav .quick{animation:none}}
+
+/* Lá đổi màu +4 */
+.card.wild{background:linear-gradient(140deg,#29303f,#090a10 60%);color:white}
+.card.wild:before{background:#eef1f6;border:0;inset:13% 6%;transform:rotate(34deg)}
+.quad{display:grid;grid-template-columns:1fr 1fr;width:70%;gap:3%;transform:rotate(-32deg)}
+.quad i{aspect-ratio:1.54;border-radius:16%;border:1px solid #131627;box-shadow:inset 0 0 0 1px #fffc,0 2px #191b29}
+.quad i:nth-child(1),.pickFour button:nth-child(1){background:#e62837}
+.quad i:nth-child(2),.pickFour button:nth-child(2){background:#116cd8}
+.quad i:nth-child(3),.pickFour button:nth-child(3){background:#ffda22;color:#292025}
+.quad i:nth-child(4),.pickFour button:nth-child(4){background:#118346}
+.arena .wild small,.arena .wild em{font-size:calc(var(--cw)*.22);font-weight:1000;text-shadow:0 1px 2px #000,1px 0 2px #000}
+.pile .wild{box-shadow:0 0 0 4px var(--color),0 7px 14px #0007}
+.pickFour{position:absolute;z-index:7;top:73%;left:50%;transform:translate(-50%,-50%);display:flex;gap:6px;padding:6px;border-radius:18px;background:#16102f;box-shadow:0 6px 22px #09012180}
+.pickFour button{border:2px solid white;padding:8px 16px;color:white}
+.arena .ranking{right:auto;left:50%;transform:translateX(-50%);bottom:1%;padding:4px 12px}
+.arena .ranking[open]{width:min(370px,95vw);max-width:95vw;max-height:64svh;background:#1c1039fa;z-index:9;padding:12px}
+.standings{margin:12px 0;font-size:14px;color:white}
+.standings h3{margin:4px 0 8px;color:#ffe08c}
+.rankRow{display:grid;grid-template-columns:26px 1fr 34px 58px;align-items:center;gap:4px;padding:7px 4px;border-bottom:1px solid #ffffff20}
+.rankRow span:nth-child(2){text-align:left;overflow-wrap:anywhere}
+.rankRow.personal{background:#ffe77622;border-radius:9px}
+.rankRow b:last-child{color:#ffde6a}
+.rankRow:first-of-type{color:#cdc1e1;font-size:12px}
+@media(min-width:681px){
+ .arena .ranking{left:auto;right:2%;bottom:12%;transform:none}
+}
+@media(max-width:680px){
+ .arena .ranking{bottom:3%;padding:8px;font-size:12px}
+ .pickFour{top:70%;gap:4px}
+ .pickFour button{padding:7px 11px;font-size:14px}
+ .arena:has(.pickFour) #hand{top:82%}
+}
+.status span[data-c="-1"]{color:#fff}

@@ -162,7 +162,7 @@ test('+4 kiểm tra cả tay, chọn màu, rút đúng 4 theo chiều ngược v
  players[0].cards=[52,48]
  assert.throws(()=>action(g,play))
  players[0].cards=[52,15]
- assert.throws(()=>action(g,{...play,color:undefined}))
+ assert.throws(()=>action(g,{...play,color:4}))
  assert( playable(g,players[0].cards,0))
  action(g,play)
  assert.equal(suit(g.top),2)
@@ -229,4 +229,33 @@ test('Phòng online đồng bộ số lá thực nhận +2 và +4 cho người b
      assert.equal(victim.effects.at(-1).target,victim.me)
    }
  }finally{engine.action=saved;require.cache[path]=original}
+})
+test('Đặt +4 trước, chỉ người đánh được chọn màu, kết thúc và cộng sao đúng một lần',()=>{
+ const {action,suit}=require('./public/engine')
+ const g={players:[{id:'a',name:'A',cards:[52]},{id:'b',name:'B',cards:[6]}],turn:0,top:1,version:3,deck:[2,4,6,7],used:[]}
+ action(g,{id:'a',action:'play',index:0,version:3},0)
+ assert.equal(g.choosing,true)
+ assert.equal(g.top,52)
+ assert.equal(g.players[0].cards.length,0)
+ assert.equal(g.players[1].cards.length,1)
+ assert(!g.winner)
+ const pick={action:'color',id:'a',version:3,color:2}
+ assert.throws(()=>action(g,{...pick,id:'b'},100))
+ assert.throws(()=>action(g,{...pick,action:'play',index:-1},100))
+ action(g,pick,200)
+ assert.equal(suit(g.top),2)
+ assert.equal(g.players[1].cards.length,5)
+ assert.equal(g.players[0].wins,1)
+ assert.throws(()=>action(g,pick,300))
+ action(g,{action:'start',id:'a'},500)
+ assert.equal(g.players[0].wins,1)
+})
+test('Hết giờ chọn màu +4 tự chuyển lượt',()=>{
+ const {action,suit}=require('./public/engine')
+ const g={players:['A','B','C'].map(name=>({id:name,name,cards:[52,14]})),turn:0,top:1,version:1,deck:[2,3,4,5],used:[]}
+ action(g,{id:'A',action:'play',index:0,version:1},0)
+ action(g,{id:'B',action:'poll'},10000)
+ assert.equal(g.turn,2)
+ assert.equal(g.players[1].cards.length,6)
+ assert([0,1,2,3].includes(suit(g.top)))
 })

@@ -17,6 +17,7 @@ function freshDeck(){
 }
 function deal(g){
  g.deck=freshDeck()
+ g.choosing=false
  g.effects=[]
  g.used=[]
  g.direction=1
@@ -40,15 +41,16 @@ function valid(g,c){
  return Number.isInteger(c)&&(suit(c)===suit(g.top)||rank(c)===rank(g.top))
 }
 function playable(g,hand,i){
+ if(g.choosing)return false
  if(g.drawn&&i!==hand.length-1)return false
  if(hand[i]===52)return !hand.some(c=>suit(c)===suit(g.top))
  return valid(g,hand[i])
 }
 function move(g,i,color,timeout=false){
- const p=g.players[g.turn],target=g.players[next(g)]
+ const p=g.players[g.turn]
  if(i!==-1){
    check(Number.isInteger(i)&&playable(g,p.cards,i),'Hãy chọn lá hợp lệ')
-   if(p.cards[i]===52||(rank(p.cards[i])===9&&color!==undefined))
+   if((p.cards[i]===52||rank(p.cards[i])===9)&&color!==undefined)
      check(Number.isInteger(color)&&color>=0&&color<4,'Hãy chọn màu tiếp theo')
  }
  g.last=g.turn
@@ -72,6 +74,21 @@ function move(g,i,color,timeout=false){
    p.cards.splice(i,1)
    g.used.push(g.face??g.top)
    g.top=g.face=c
+   if(r===13&&color===undefined){
+     g.choosing=true
+     g.drawn=false
+     g.note=p.name+' đã đánh +4, đang chọn màu'
+     return
+   }
+   resolveCard(g,c,color)
+   return
+ }
+ g.drawn=false
+ g.turn=next(g,step)
+}
+function resolveCard(g,c,color){
+   const p=g.players[g.turn],target=g.players[next(g)],r=rank(c)
+   let step=1
    g.note=p.name+' đánh '+r+' '+['đỏ','lam','vàng','lục'][suit(c)]
    if(r===9&&color!==undefined){g.top=color*12+9;g.note=p.name+' chọn màu '+['đỏ','lam','vàng','lục'][color]}
    if(r===10){step=2;g.note=p.name+' bỏ lượt '+target.name}
@@ -100,9 +117,8 @@ function move(g,i,color,timeout=false){
    }
    if(p.cards.length===1)g.note+=' • Còn 1 lá!'
    if(!p.cards.length){g.drawn=false;g.winner=p.name;p.wins=(p.wins||0)+1;return}
- }
- g.drawn=false
- g.turn=next(g,step)
+   g.drawn=false
+   g.turn=next(g,step)
 }
 function botMove(g){
  const hand=g.players[g.turn].cards
@@ -143,6 +159,13 @@ function action(g,b,now=Date.now()){
  check(p,'Bạn chưa vào phòng')
  if(g.turn!=null&&!g.deck&&!g.winner){g.deck=freshDeck();g.used=[];g.direction=1}
  if(g.deadline&&now>=g.deadline&&!g.winner){
+   if(g.choosing){
+     g.choosing=false
+     resolveCard(g,52,randomInt(4))
+     g.note+=' • Tự chọn màu khi hết giờ'
+     finish(g,now)
+     return true
+   }
    const bot=g.players[g.turn].bot
    if(bot)botMove(g)
    else move(g,-1,undefined,true)
@@ -153,10 +176,18 @@ function action(g,b,now=Date.now()){
  check(p===g.players[0]&&g.players.length>=2&&(g.turn===undefined||g.winner))
  deal(g)
  g.turn=0;g.winner=null;g.note='Ván mới';g.events=[];g.last=null;g.lastCard=null;clock(g,now)
+ }else if(b.action==='color'){
+   check(g.choosing&&g.players[g.turn]===p&&b.version===g.version,'Lượt đã thay đổi')
+   check(Number.isInteger(b.color)&&b.color>=0&&b.color<4,'Hãy chọn màu tiếp theo')
+   g.choosing=false
+   resolveCard(g,52,b.color)
+   finish(g,now)
  }else if(b.action==='play'){
+   check(!g.choosing,'Hãy chọn màu tiếp theo')
  check(!g.winner&&g.players[g.turn]===p&&b.version===g.version,'Lượt đã thay đổi')
  move(g,b.index,b.color)
- finish(g,now)
+ if(g.choosing)g.deadline=now+10000
+ else finish(g,now)
  }else check(['join','poll'].includes(b.action))
  }
  return b.action!=='poll'

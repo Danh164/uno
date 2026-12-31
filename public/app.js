@@ -1,10 +1,10 @@
 const $=id=>document.getElementById(id)
-let g,soloGame,busy=false
+let g,soloGame,busy=false,queuedColor
 const id=sessionStorage.player ||= Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')
 const colors=['Đỏ','Lam','Vàng','Lục']
 let selected,clockOffset=0
 function play(index){
- if(g.hand[index]===52||(gameEngine.rank(g.hand[index])===9&&g.hand.length>1)){
+ if(gameEngine.rank(g.hand[index])===9&&g.hand.length>1){
    selected=index
    $('palette').showModal()
  }else send('play',{index})
@@ -16,9 +16,10 @@ function choose(color){
 function card(c,i,angle){
  const label=[0,1,2,3,4,5,6,7,8,9,'⊘','+2','⇄','+4'][gameEngine.rank(c)]
  const color=['#ec4b50','#377aed','#e9a213','#13ae7f'][gameEngine.suit(c)]
- const wild=c===52
+ const wild=gameEngine.rank(c)===13
+ const center=wild?'<span class="quad" aria-hidden="true"><i></i><i></i><i></i><i></i></span>':label
  const can=i!=null&&!g.winner&&g.turn===g.me&&gameEngine.playable(g,g.hand,i)
- return '<button class="card '+(wild?'wild':'')+'" aria-label="'+(wild?'Đổi màu':colors[gameEngine.suit(c)])+' '+label+'" style="--color:'+(color||'#271949')+';--angle:'+angle+'deg;'+(i==null?'opacity:1':'')+'" '+(can?'onclick="play('+i+')"':'disabled')+'><small>'+label+'</small>'+label+'<em>'+(['↻','','','','','','','','','✦','⊘','+2','⇄','+4'][gameEngine.rank(c)]||label)+'</em></button>'
+ return '<button class="card '+(wild?'wild':'')+'" aria-label="'+(wild?'Đổi màu':colors[gameEngine.suit(c)])+' '+label+'" style="--color:'+(color||'#271949')+';--angle:'+angle+'deg;'+(i==null?'opacity:1':'')+'" '+(can?'onclick="play('+i+')"':'disabled')+'><small>'+label+'</small>'+center+'<em>'+(['↻','','','','','','','','','✦','⊘','+2','⇄','+4'][gameEngine.rank(c)]||label)+'</em></button>'
 }
 $('fan').innerHTML=card(19,null,-27)+card(27,null,27)+card(8,null,0)
 $('nick').value=localStorage.nick||''
@@ -32,7 +33,10 @@ function join(code,solo){
  send('join',{code,solo,publicRoom:!!$('listed').checked,bots:Number($('bots').value),name:localStorage.nick})
 }
 async function send(action,data={}){
- if(busy)return
+ if(busy){
+   if(action==='color'&&g?.choosing)queuedColor={version:g.version,color:data.color}
+   return
+ }
  busy=true
  try{
  if(data.solo||soloGame){
@@ -61,7 +65,12 @@ async function send(action,data={}){
  }
  $('error').textContent=''
  }catch(e){$('error').textContent=e.message}
- finally{busy=false}
+ finally{
+   busy=false
+   const pick=queuedColor
+   queuedColor=null
+   if(pick&&g.choosing&&g.version===pick.version)send('color',{color:pick.color})
+ }
 }
 function setTheme(value){
  $('theme').textContent={violet:'✦ Tinh vân',ice:'❄ Hồ băng',fire:'☀ Hỏa tinh'}[value]
@@ -113,11 +122,13 @@ function render(){
  ['left3','left2','left1','nw','ne','right1','right2','right3'],
  ['left3','left2','left1','nw','north','ne','right1','right2','right3']][n-1]
  const historyOpen=$('table').querySelector?.('details')?.open
+ const rankOpen=$('table').querySelector?.('.ranking')?.open
+ const alreadyPlayed=g.effects?.at(-1)?.rank===13&&g.effects.at(-1).seq===g.version&&shownVersion===g.version-1&&$('table').querySelector?.('.pickFour, .waitingColor')
  if($('palette').open)$('palette').close()
  const next=escapeName(g.players[gameEngine.next(g)].name)
  const mine=g.turn===g.me
- const mustDraw=mine&&!g.winner&&!g.hand.some((c,i)=>gameEngine.playable(g,g.hand,i))
- const turn=mine?(mustDraw?'Đến lượt bạn · Rút 1 lá':g.drawn?'Đánh lá mới hoặc giữ':'Đến lượt bạn!'):'Lượt của '+escapeName(g.players[g.turn].name)
+ const mustDraw=!g.choosing&&mine&&!g.winner&&!g.hand.some((c,i)=>gameEngine.playable(g,g.hand,i))
+ const turn=g.choosing?(mine?'Chọn màu tiếp theo':'Đang chọn màu'):mine?(mustDraw?'Đến lượt bạn · Rút 1 lá':g.drawn?'Đánh lá mới hoặc giữ':'Đến lượt bạn!'):'Lượt của '+escapeName(g.players[g.turn].name)
  const color=gameEngine.suit(g.top)
  const cards=g.hand.map((c,i)=>{
    const offset=(i-(g.hand.length-1)/2)/Math.max(1,g.hand.length-1)
@@ -127,19 +138,30 @@ function render(){
  ${scenery()}<div class="rink"></div>
  <svg class="orbit ${g.direction===-1?'reverse':''}" viewBox="0 0 500 260" aria-hidden="true"><g fill="currentColor"><path id="arc" d="M28 117Q100 -24 395 38L399 18 452 62 386 75 391 54Q122 -9 28 117"/><use href="#arc" transform="rotate(180 250 130)"/></g></svg>
  ${bar}${positions.map((pos,j)=>seat((g.me+j+1)%g.players.length,pos)).join('')}
- <div class="centerpile"><div class="pile">${card(g.top)}</div>
- <button class="stock ${mustDraw?'required':''}" onclick="send('play',{index:-1})" ${g.winner||!mine?'disabled':''}><i>✦</i>${g.drawn?'Giữ bài':'Rút bài'}</button></div>
- <div class="trace">${escapeName(g.note)}${g.winner?'':' → '+escapeName(g.players[g.turn].name)}</div>
+ <div class="centerpile ${g.choosing?'waitingColor':''}"><div class="pile">${card(g.top)}</div>
+ <button class="stock ${mustDraw?'required':''}" onclick="send('play',{index:-1})" ${g.winner||g.choosing||!mine?'disabled':''}><i>✦</i>${g.drawn?'Giữ bài':'Rút bài'}</button></div>
+ <div class="trace">${escapeName(g.note)}${g.winner||g.choosing?'':' → '+escapeName(g.players[g.turn].name)}</div>
  <div class="status" aria-live="polite"><b>${g.winner?'🏆 '+escapeName(g.winner)+' thắng!':turn}</b>
- ${g.winner?restart:`<span data-c="${color}">● ${colors[color]}</span><strong id="timer"></strong>`}</div>
- ${g.winner?'':'<div class="order">'+(g.direction===-1?'↺ Ngược chiều':'↻ Thuận chiều')+' · Tiếp theo '+next+'</div>'}
+ ${g.winner?restart:`<span data-c="${color}">${g.choosing?'+4':'● '+colors[color]}</span><strong id="timer"></strong>`}</div>
+ ${g.choosing&&mine?`<div class="pickFour" role="group" aria-label="Chọn màu tiếp theo">${colors.map((label,i)=>`<button onclick="send('color',{color:${i}})">${label}</button>`).join('')}</div>`:g.winner||g.choosing?'':'<div class="order">'+(g.direction===-1?'↺ Ngược chiều':'↻ Thuận chiều')+' · Tiếp theo '+next+'</div>'}
  ${seat(g.me,'self')}
  <div id="hand" style="--count:${Math.max(1,g.hand.length-1)}">${cards}</div>
  ${g.winner?endScreen(restart):''}
- <details ${historyOpen?'open':''}><summary>Nhật ký</summary>${(g.events?.length?g.events.slice().reverse():[g.note]).map(escapeName).join('<br>')}</details></div>`
+ <details ${historyOpen?'open':''}><summary onclick="this.parentElement.nextElementSibling.open=false">Nhật ký</summary>${(g.events?.length?g.events.slice().reverse():[g.note]).map(escapeName).join('<br>')}</details>
+ <details class="ranking" ${rankOpen?'open':''} ontoggle="if(this.open)this.previousElementSibling.open=false"><summary>🏆 Xếp hạng</summary>${ranking()}</details></div>`
  showEffects()
- animateMove()
+ if(!alreadyPlayed)animateMove()
  updateClock()
+}
+function ranking(){
+ const rows=g.players.map((p,i)=>({...p,i})).sort((a,b)=>b.wins-a.wins)
+ let rank=1
+ return `<section class="standings"><h3>Xếp hạng trong phòng</h3>
+ <div class="rankRow"><span>#</span><span>Người chơi</span><span>Lá</span><span>Thắng</span></div>
+ ${rows.map((p,i)=>{
+   if(i&&rows[i-1].wins!==p.wins)rank=i+1
+   return `<div class="rankRow ${p.i===g.me?'personal':''}"><b>${rank}</b><span>${escapeName(p.name)}${p.i===g.me?' (bạn)':''}</span><span>${p.count}</span><b>${p.wins} ★</b></div>`
+ }).join('')}</section>`
 }
 function endScreen(restart){
  const won=g.winner===g.players[g.me].name
@@ -147,7 +169,7 @@ function endScreen(restart){
  return `<section class="results" role="dialog" aria-label="Kết quả ván chơi">${confetti}
  <article><div class="cup">🏆</div><h2>${won?'Bạn thắng rồi!':escapeName(g.winner)+' thắng!'}</h2>
  <p>${escapeName(g.note)}</p>
- <div class="scores">${[...g.players].sort((a,b)=>a.count-b.count).map(p=>`<div>${escapeName(p.name)} <span>${p.count} lá · ★ ${p.wins}</span></div>`).join('')}</div>
+ ${ranking()}
  ${restart} <button onclick="location.href=location.pathname">Về sảnh</button></article></section>`
 }
 function animateMove(){
