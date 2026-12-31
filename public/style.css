@@ -760,3 +760,16 @@ body:has(.village){background:radial-gradient(ellipse at top,#343265,#0b0c20 80%
  #roleReveal[open]{animation:dealRole .46s ease-out}
  @keyframes dealRole{from{opacity:0;transform:perspective(650px) rotateY(-76deg) scale(.82)}}
 }
+
+.panel .lobbyOpt{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:550;cursor:pointer;color:#e2dcff}
+.lobbyOpt #available{width:17px;height:17px;accent-color:#66efcf;margin:0}
+.onlineLobby,#incoming{padding:12px;background:#130f3099;border:1px solid #74ecc14d;border-radius:16px;font-size:14px}
+#incoming{color:#caffef;overflow-wrap:anywhere}
+#incoming .onlineActions{margin-top:10px}
+.onlineLobby button{padding:7px 12px;font-size:13px}
+#onlinePlayers{margin-top:8px;max-height:182px;overflow:auto;scrollbar-width:thin;color:#dcd6f4}
+.lobbyPlayer{display:flex;align-items:center;gap:8px;padding:6px;border-top:1px solid #fff2}
+.lobbyPlayer svg{width:30px;border-radius:10px;flex:none}
+.lobbyPlayer b{text-align:left;overflow-wrap:anywhere;color:white}
+.lobbyPlayer small{position:static;font:12px monospace}
+.lobbyPlayer button{margin-left:auto;flex:none}

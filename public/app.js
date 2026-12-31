@@ -123,6 +123,7 @@ function unoButton(){
 }
 function render(){
  document.title=(mode==='uno'?'Uno FO':modes.names[mode])+' · Board Game'
+ if(!$('home').hidden)globalThis.leaveLobby?.()
  $('home').hidden=true
  if($('home').contains?.($('error')))document.body.append($('error'))
  $('table').hidden=false
@@ -132,6 +133,7 @@ function render(){
  const restart=g.me===0?'<button class="gold" onclick="send(\'start\')" '+(ready?'':'disabled')+'>'+(waiting?'Bắt đầu':'Chơi lại')+'</button>':'Chờ chủ phòng bắt đầu'
  if(waiting){
    $('table').innerHTML=waitingRoom(restart)
+   globalThis.refreshOnline?.()
    return
  }
  if(mode!=='uno')return renderExtra(restart)
@@ -281,8 +283,8 @@ function readInvite(){
 }
 readInvite()
 globalThis.addEventListener?.('hashchange',readInvite)
-async function roomRequest(action,code){
- const r=await fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,action,code})})
+async function roomRequest(action,code,extra={}){
+ const r=await fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,action,code,...extra})})
  const data=await r.json()
  if(data.error)throw Error(data.error)
  return data
@@ -333,6 +335,7 @@ function waitingRoom(restart){
  <input id="inviteLink" aria-label="Liên kết mời" readonly value="${location.origin}/?game=${mode}#${g.code}" onclick="this.select()">
  <div class="onlineActions"><button class="create" onclick="invite(true)">↗ Mời bạn bè</button><button onclick="invite(false)">Sao chép link</button></div>
  <div id="inviteStatus" role="status">${navigator.share?'Chọn ứng dụng để gửi lời mời.':'Sao chép liên kết để gửi qua ứng dụng nhắn tin.'}</div>
+ ${g.me===0&&g.players.length<10?`<section class="onlineLobby"><div class="row"><b>🟢 Đang ở sảnh</b><button onclick="refreshOnline()">Làm mới</button></div><div id="onlinePlayers">Đang tìm người chơi…</div></section>`:''}
  <h3>Người chơi · ${g.players.length}/10</h3>
  ${g.teams?`<p>Đồng đội · ${modes.teamsReady(g)?'Hai đội đã cân bằng':'Cần hai đội bằng nhau, mỗi đội 2–5 người'}</p>
  <button class="switchTeam" onclick="send('switchTeam')">⇄ Sang đội ${modes.teamNames[1-g.players[g.me].team]}</button>`:''}

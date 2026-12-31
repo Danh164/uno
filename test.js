@@ -538,3 +538,47 @@ test('Ma Sói · thống kê vai ban đầu và cộng dồn chiến thắng the
  assert.deepEqual(modes.view(g,3).sideWins,{wolf:1,village:1})
  assert.deepEqual(modes.view(setupMode('wolves',10),0).roleCounts,{wolf:2,guard:1,seer:1,villager:6})
 })
+
+test('Mời nhanh · ẩn danh tính phiên, chỉ chủ phòng mời và người được mời nhận',async()=>{
+ const call=async(n,action,data={})=>{
+   let result
+   await api({method:'POST',body:{id:String(n).repeat(32),action,...data}},
+     {setHeader(){},end(s){result=JSON.parse(s)}})
+   return result
+ }
+ const {code}=await call(1,'join',{mode:'cats',teams:true,name:'Chủ'})
+ await call(2,'presence',{name:'Linh'})
+ await call(3,'presence',{name:'Hoa'})
+ await call(3,'join',{code})
+ assert((await call(3,'online',{code})).error)
+ const {online}=await call(1,'online',{code})
+ assert.equal(online.length,1)
+ assert.deepEqual(Object.keys(online[0]).sort(),['alias','name'])
+ const target=online[0].alias
+ assert((await call(3,'invite',{code,target})).error)
+ assert.deepEqual(await call(1,'invite',{code,target}),{})
+ assert((await call(1,'invite',{code,target})).error)
+ const {invite}=await call(2,'presence')
+ assert.equal(invite.code,code)
+ assert.equal(invite.teams,true)
+ assert.equal(invite.host,'Chủ')
+ assert.equal(invite.mode,'cats')
+ assert.deepEqual(await call(4,'presence'),{})
+ assert.deepEqual(await call(2,'presence',{dismiss:invite.token}),{})
+ await call(2,'offline')
+ await call(4,'offline')
+ assert.deepEqual((await call(1,'online',{code})).online,[])
+ await call(3,'offline')
+})
+test('Mời nhanh · không chuyển lời mời sau khi phòng bắt đầu',async()=>{
+ const run=require('./presence')()
+ const room={players:[{id:'a',name:'Chủ'}],mode:'uno'}
+ const store={read:async()=>room}
+ const request=(action,id,extra={})=>run({action,id,code:'ABCDEF',...extra},store)
+ await request('presence','b')
+ const {online}=await request('online','a')
+ await request('invite','a',{target:online[0].alias})
+ room.turn=0
+ assert.deepEqual(await request('presence','b'),{})
+ await assert.rejects(request('online','a'))
+})

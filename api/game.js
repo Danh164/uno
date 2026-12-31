@@ -3,6 +3,7 @@ const {randomBytes}=require('node:crypto')
 const store=require('../rooms')
 const {check,action}=require('../public/engine')
 const url=process.env.DATABASE_URL||process.env.POSTGRES_URL
+const presence=require('../presence')(url)
 let rooms
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','no-store')
@@ -12,6 +13,7 @@ module.exports=async(req,res)=>{
    check(req.method==='POST'&&typeof b?.id==='string'&&/^[a-f0-9]{32}$/.test(b.id))
    check(url||!process.env.VERCEL,'Chưa kết nối Neon')
    rooms??=store(url)
+   if(['presence','offline','online','invite'].includes(b.action))return res.end(JSON.stringify(await presence(b,rooms)))
    if(b.action==='list')return res.end(JSON.stringify({rooms:await rooms.list()}))
    const create=b.action==='join'&&!b.code
    const code=create?randomBytes(3).toString('hex').toUpperCase():b.code
