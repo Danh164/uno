@@ -61,19 +61,64 @@ async function send(action,data={}){
  }catch(e){$('error').textContent=e.message}
  finally{busy=false}
 }
+function setTheme(value){
+ $('theme').value=value
+ localStorage.scene=value
+ if(document.documentElement)document.documentElement.dataset.scene=value
+}
+setTheme(['ice','fire'].includes(localStorage.scene)?localStorage.scene:'violet')
+
+const escapeName=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;')
+function face(i){
+ const fur=['#68c9ff','#ffb751','#ff734f','#eeeaff','#dc9cff','#62e9b8'][i]
+ const ears=['M15 33L13 5L38 23M65 33L67 5L42 23','M12 34L6 8L35 21M68 34L74 8L45 21','M16 42L3 4L39 26M64 42L77 4L41 26'][i%3]
+ return `<svg viewBox="0 0 80 80" aria-hidden="true" style="background:linear-gradient(150deg,#fff9,${fur} 48%,#362472)">
+ <g stroke="#281c49" stroke-width="2.8" stroke-linejoin="round" fill="${fur}">
+ ${i===3?'<circle cx="17" cy="22" r="12" fill="#342849"/><circle cx="63" cy="22" r="12" fill="#342849"/>':'<path d="'+ears+'"/>'}
+ <ellipse cx="40" cy="82" rx="26" ry="21"/><path d="M9 46Q9 18 40 18T71 46Q73 68 40 68T9 46Z"/></g>
+ <path fill="#fff2db" d="M12 44Q23 35 40 49Q57 35 68 44Q70 65 40 66Q10 65 12 44"/>
+ ${[26,54].map(x=>`<ellipse cx="${x}" cy="41" rx="${i===3?9:5}" ry="${i===3?10:7}" fill="#271c43"/><circle cx="${x-1}" cy="38" r="2" fill="white"/><ellipse cx="${x}" cy="51" rx="5" ry="2.5" fill="#fc8192"/>`).join('')}
+ <path d="M36 48Q40 46 44 48L40 52Z" fill="#241537"/><path d="M33 53Q36 58 40 53Q44 58 47 53" stroke="#241537" stroke-width="2" fill="none"/>
+ <path d="M28 17L25 5L36 10L41 1L46 10L56 5L53 17Z" fill="#ffdb54" stroke="#a25022" stroke-width="1.5"/></svg>`
+}
+function seat(i,position){
+ const p=g.players[i]
+ const backs=Array.from({length:Math.min(10,p.count)},(_,j)=>`<i style="--r:${(j-(Math.min(10,p.count)-1)/2)*3}deg">✦</i>`).join('')
+ return `<div class="seat ${position} ${g.turn===i?'lit':''}"><div class="badge">${face(i)}<div><b>${escapeName(p.name)}</b><span>${p.count} lá　★ ${p.wins||0}</span></div></div>${position==='self'?'':'<div class="backs" aria-hidden="true">'+backs+'</div>'}</div>`
+}
+function scenery(){
+ return '<div class="sky" aria-hidden="true">'+Array.from({length:42},(_,i)=>`<i style="left:${i*47%101}%;top:${i*73%99}%;--d:-${i%11}s;--size:${3+i%6*3}px"></i>`).join('')+
+ Array.from({length:16},(_,i)=>`<b style="left:${i%2?95-i%7:i%7}%;top:${(i*37)%100}%;--size:${42+i%5*16}px"></b>`).join('')+'</div>'
+}
 function render(){
  $('home').hidden=true
  if($('home').contains?.($('error')))document.body.append($('error'))
  $('table').hidden=false
  const waiting=g.turn==null
- const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;')
- $('table').innerHTML=`<div class="row"><b>${soloGame?'Chơi với máy':'Phòng · '+g.code}</b><button onclick="location.href=location.pathname">Về sảnh</button></div>
- <div class="players">${g.players.map((p,i)=>'<span class="'+(i===g.turn?'active':'')+'">'+escape(p.name)+(i===g.me?' (bạn)':'')+' · '+p.count+' lá · ★ '+(p.wins||0)+'</span>').join('')}</div>
- ${waiting?'<h2>Mời bạn bè bằng mã '+g.code+'</h2>':`<h2>${g.winner?escape(g.winner)+' thắng!':g.turn===g.me?(g.hand.some(c=>gameEngine.valid(g,c))?'Đến lượt bạn':'Không có lá hợp lệ · Rút bài'):'Lượt của '+escape(g.players[g.turn].name)}</h2>
- <p>${escape(g.note)}</p><strong class="color" data-c="${Math.floor(g.top/12)}">● ${colors[Math.floor(g.top/12)]}</strong><div class="middle">${card(g.top)}<button onclick="send('play',{index:-1})" ${g.winner||g.turn!==g.me?'disabled':''}><i>✦</i>Rút bài</button></div>`}
- ${waiting||g.winner?g.me===0?'<button class="gold" onclick="send(\'start\')" '+(g.players.length<2?'disabled':'')+'>'+(waiting?'Bắt đầu':'Chơi lại')+'</button>':'Chờ chủ phòng bắt đầu':''}
-  ${waiting?'':'<b>Bài của bạn · '+g.hand.length+' lá</b>'}
- <div id="hand">${g.hand.map((c,i)=>card(c,i)).join('')}</div>
- ${g.events?.length?'<details><summary>Diễn biến lượt vừa rồi</summary>'+g.events.map(escape).join('<br>')+'</details>':''}`
+ const bar=`<div class="toolbar"><button onclick="location.href=location.pathname">‹ Về sảnh</button><b>${soloGame?'Đấu máy':'Phòng '+g.code}</b></div>`
+ const restart=g.me===0?'<button class="gold" onclick="send(\'start\')" '+(g.players.length<2?'disabled':'')+'>'+(waiting?'Bắt đầu':'Chơi lại')+'</button>':'Chờ chủ phòng bắt đầu'
+ if(waiting){
+   $('table').innerHTML=bar+'<h2>Mời bạn bè bằng mã '+g.code+'</h2><div class="players">'+g.players.map(p=>'<span>'+escapeName(p.name)+'</span>').join('')+'</div>'+restart
+   return
+ }
+ const positions=[[],['north'],['west','east'],['west','north','east'],['west','nw','ne','east'],['west','nw','north','ne','east']][g.players.length-1]
+ const mine=g.turn===g.me
+ const turn=mine?(g.hand.some(c=>gameEngine.valid(g,c))?'Đến lượt bạn':'Hãy rút bài'):'Lượt của '+escapeName(g.players[g.turn].name)
+ const color=Math.floor(g.top/12)
+ const cards=g.hand.map((c,i)=>{
+   const offset=(i-(g.hand.length-1)/2)/Math.max(1,g.hand.length-1)
+   return card(c,i,offset*18).replace('style="','style="--lift:'+Math.round(offset*offset*50)+'px;')
+ }).join('')
+ $('table').innerHTML=`<div class="arena" data-n="${g.players.length}">
+ ${scenery()}<div class="rink"></div>
+ <svg class="orbit" viewBox="0 0 500 260" aria-hidden="true"><g fill="currentColor"><path id="arc" d="M28 117Q100 -24 395 38L399 18 452 62 386 75 391 54Q122 -9 28 117"/><use href="#arc" transform="rotate(180 250 130)"/></g></svg>
+ ${bar}${positions.map((pos,j)=>seat((g.me+j+1)%g.players.length,pos)).join('')}
+ <div class="centerpile"><div class="pile">${card(g.top)}</div>
+ <button class="stock" onclick="send('play',{index:-1})" ${g.winner||!mine?'disabled':''}><i>✦</i>Rút bài</button></div>
+ <div class="status" aria-live="polite"><b>${g.winner?'🏆 '+escapeName(g.winner)+' thắng!':turn}</b>
+ ${g.winner?restart:`<span data-c="${color}">● ${colors[color]}</span>`}</div>
+ ${seat(g.me,'self')}
+ <div id="hand" style="--count:${Math.max(1,g.hand.length-1)}">${cards}</div>
+ <details><summary>Nhật ký</summary>${(g.events?.length?g.events:[g.note]).map(escapeName).join('<br>')}</details></div>`
 }
 setInterval(()=>{if(g&&!soloGame&&!document.hidden)send('poll')},1800)

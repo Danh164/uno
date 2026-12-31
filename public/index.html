@@ -1,11 +1,11 @@
 <!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sắc Bài</title>
 <link rel="stylesheet" href="/style.css">
-<header><span>✦ Sắc Bài</span><button onclick="rules.showModal()">ⓘ　Luật chơi</button></header>
+<header><span>✦ Sắc Bài</span><nav><select aria-label="Phong cảnh" id="theme" onchange="setTheme(this.value)"><option value="violet">✦ Tinh vân</option><option value="ice">❄ Hồ băng</option><option value="fire">☀ Hỏa tinh</option></select> <button onclick="rules.showModal()">ⓘ　Luật chơi</button></nav></header>
 <main id="home"><section class="hero"><div class="fan" id="fan"></div><h1>SẮC BÀI</h1><p>Ghép màu, nối số, hết bài là thắng!</p></section>
 <section class="panel">
 <label for="nick">Tên người chơi</label>
 <input id="nick" placeholder="Nhập tên của bạn" maxlength="18">
-<div class="row"><label for="bots">Đối thủ</label><select id="bots"><option value="1">1 máy</option><option value="2">2 máy</option><option value="3">3 máy</option></select></div>
+<div class="row"><label for="bots">Đối thủ</label><select id="bots"><option value="1">1 máy</option><option value="2">2 máy</option><option value="3" selected>3 máy</option></select></div>
 <button class="gold" onclick="join('',true)">▶　Chơi với máy</button>
 <div class="divider">CHƠI CÙNG BẠN BÈ</div>
 <button class="create" onclick="join('',false)">＋ Tạo phòng</button>
