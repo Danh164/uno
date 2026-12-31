@@ -126,3 +126,38 @@ window.gameSound=(()=>{
  display()
  return {turn,tick}
 })()
+
+// Music stays independent of the effects context, including when effects are muted.
+;(()=>{
+ const music=document.getElementById('backgroundMusic')
+ const button=document.getElementById('music')
+ let enabled=localStorage.unoFoMusic!=='off'
+ let interacted=false
+ music.volume=.34
+ function display(){
+   button.setAttribute('aria-pressed',String(enabled))
+   button.title=enabled?'Tắt nhạc nền':'Bật nhạc nền'
+ }
+ function sync(){
+   if(!enabled||document.hidden||!interacted){
+     music.pause()
+     return
+   }
+   if(music.paused)music.play().catch(error=>{
+     if(error.name!=='AbortError'&&enabled)button.title='Chạm để phát lại nhạc nền'
+   })
+ }
+ document.addEventListener('click',event=>{
+   interacted=true
+   if(button.contains(event.target)){
+     enabled=!enabled
+     localStorage.unoFoMusic=enabled?'on':'off'
+     display()
+   }
+   sync()
+ },true)
+ document.addEventListener('visibilitychange',sync)
+ window.addEventListener('pagehide',()=>music.pause())
+ window.addEventListener('pageshow',sync)
+ display()
+})()

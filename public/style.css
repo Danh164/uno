@@ -442,3 +442,17 @@ nav .guide b{width:26px;height:34px;font-size:15px}
  .blockedSeat:after{border-width:4px}
 }
 @media(prefers-reduced-motion:reduce){.spinTurn g,.blockedSeat:after,.announceUno{animation:none}}
+
+#music{display:grid;place-items:center;position:relative;width:40px;padding:0;font-size:20px;color:#ffe980}
+#music[aria-pressed=false]{color:#ddd2ef;background:#231537bb}
+#music[aria-pressed=false]:after{content:'';position:absolute;width:22px;height:2px;background:currentColor;transform:rotate(-45deg);box-shadow:0 1px #221440}
+@media(max-width:680px){#music{width:34px;font-size:17px}}
+@media(max-width:390px){
+ #sound,#music{width:29px;font-size:15px}
+ nav summary{padding-inline:6px;font-size:11px}
+ header span{font-size:13px}
+}
+@media(max-width:360px){
+ #theme{font-size:0;gap:4px}
+ #theme:before{content:'Nền';font-size:11px}
+}
