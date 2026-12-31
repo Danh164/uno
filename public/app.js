@@ -132,8 +132,24 @@ function render(){
  const ready=g.teams?modes.teamsReady(g):g.players.length>=(mode==='wolves'?5:2)
  const restart=g.me===0?'<button class="gold" onclick="send(\'start\')" '+(ready?'':'disabled')+'>'+(waiting?'Bắt đầu':'Chơi lại')+'</button>':'Chờ chủ phòng bắt đầu'
  if(waiting){
-   $('table').innerHTML=waitingRoom(restart)
-   globalThis.refreshOnline?.()
+   const markup=waitingRoom(restart)
+   if(!$('waitingInfo')){
+     $('table').innerHTML=`<div class="waitingLayout"><div id="waitingInfo"></div>
+       <section class="waitingChat" aria-label="Trò chuyện trong phòng chờ">
+       <h3>💬 Trò chuyện <small>Trong phòng</small></h3>
+       <div id="waitingLog" role="log"></div>
+       <form onsubmit="postWaitingChat(event)">
+         <input id="waitingText" maxlength="200" autocomplete="off" aria-label="Tin nhắn phòng chờ" placeholder="Nhắn cho cả phòng…" required>
+         <button class="create">Gửi</button>
+       </form><div id="chatError" role="alert"></div></section></div>`
+   }
+   const info=$('waitingInfo')
+   if(info.lastMarkup!==markup){
+     info.innerHTML=markup
+     info.lastMarkup=markup
+     globalThis.refreshOnline?.()
+   }
+   showWaitingMessages(g.waitingMessages||[])
    return
  }
  if(mode!=='uno')return renderExtra(restart)
@@ -327,6 +343,45 @@ async function invite(share){
    $('inviteLink').select()
    status.textContent='Liên kết đã được chọn. Hãy sao chép để gửi cho bạn bè.'
  }
+}
+function showWaitingMessages(messages){
+ const log=$('waitingLog')
+ if(!log)return
+ const last=messages.at(-1)?.seq||0
+ if(last<=(log.lastSeq??-1))return
+ const bottom=log.scrollHeight-log.scrollTop-log.clientHeight<32
+ const mine=g.players[g.me].name
+ if(!log.lastSeq)log.replaceChildren()
+ if(!messages.length)log.textContent='Chào mọi người trước khi vào ván nhé!'
+ for(const m of messages){
+   if(m.seq<=log.lastSeq)continue
+   const row=document.createElement('div')
+   if(m.name===mine)row.className='ownLine'
+   const name=document.createElement('b')
+   name.textContent=m.name===mine?'Bạn':m.name
+   row.append(name,document.createTextNode(m.text))
+   log.append(row)
+ }
+ while(log.children.length>40)log.firstElementChild.remove()
+ log.lastSeq=last
+ if(bottom||messages.at(-1)?.name===mine)log.scrollTop=log.scrollHeight
+}
+async function postWaitingChat(event){
+ event.preventDefault()
+ const field=$('waitingText'),button=event.currentTarget.querySelector('button')
+ const text=field.value.trim()
+ if(!text||button.disabled)return
+ button.disabled=true
+ $('chatError').textContent=''
+ try{
+   const data=await roomRequest('waitingChat',g.code,{text})
+   if(!field.isConnected)return
+   if(field.value.trim()===text)field.value=''
+   showWaitingMessages(data.waitingMessages)
+   field.focus({preventScroll:true})
+ }catch(e){
+   if(field.isConnected)$('chatError').textContent=e.message
+ }finally{button.disabled=false}
 }
 function waitingRoom(restart){
  return `<section class="waiting box">

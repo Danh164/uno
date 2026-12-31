@@ -35,7 +35,16 @@ module.exports=async(req,res)=>{
      const heartbeat=host&&waiting&&g.publicRoom&&Date.now()-g.seen>45000
      const extra=g.mode==='cats'||g.mode==='wolves'
      if(create)b.solo=false
-     if((extra?modes.action:action)(g,b)||heartbeat){
+     if(b.action==='waitingChat'){
+       const author=g.players.find(p=>p.id===b.id)
+       check(waiting&&author,'Chỉ thành viên phòng chờ được nhắn tin')
+       const text=typeof b.text==='string'?b.text.trim():''
+       check(text&&text.length<=200,'Tin nhắn cần từ 1 đến 200 ký tự')
+       const message={name:author.name,text,seq:g.version+1}
+       g.waitingMessages=[...(g.waitingMessages||[]),message].slice(-40)
+     }
+     if(b.action==='waitingChat'||(extra?modes.action:action)(g,b)||heartbeat){
+       if(g.turn!=null)delete g.waitingMessages
        if(host)g.seen=Date.now()
        g.version++
        if(!await rooms.save(code,g)){
@@ -44,7 +53,7 @@ module.exports=async(req,res)=>{
        }
      }
      const me=g.players.findIndex(x=>x.id===b.id)
-     if(extra)return res.end(JSON.stringify({...modes.view(g,me),code,publicRoom:g.publicRoom,serverTime:Date.now()}))
+     if(extra)return res.end(JSON.stringify({...modes.view(g,me),waitingMessages:g.waitingMessages,code,publicRoom:g.publicRoom,serverTime:Date.now()}))
      const {deck,used,...view}=g
      return res.end(JSON.stringify({...view,serverTime:Date.now(),code,me,hand:g.players[me].cards,
        players:g.players.map(x=>({name:x.name,count:x.cards.length,wins:x.wins||0}))}))

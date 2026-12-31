@@ -582,3 +582,26 @@ test('Mời nhanh · không chuyển lời mời sau khi phòng bắt đầu',as
  assert.deepEqual(await request('presence','b'),{})
  await assert.rejects(request('online','a'))
 })
+test('Chat phòng chờ · chỉ thành viên, giới hạn nội dung, xóa khi bắt đầu cả ba game',async()=>{
+ for(const mode of ['uno','cats','wolves']){
+   let code
+   async function request(i,action,text){
+     let result
+     await api({method:'POST',body:{id:String(i).repeat(32),name:'P'+i,code,mode,action,text}},
+       {setHeader(){},end(s){result=JSON.parse(s)}})
+     return result
+   }
+   code=(await request(1,'join')).code
+   for(let i=2;i<=5;i++)await request(i,'join')
+   assert((await request(6,'waitingChat','test')).error)
+   assert((await request(2,'waitingChat','  ')).error)
+   assert((await request(2,'waitingChat','a'.repeat(201))).error)
+   await request(2,'waitingChat',' Xin chào ')
+   const {waitingMessages}=await request(1,'poll')
+   assert.deepEqual(waitingMessages,[{name:'P2',text:'Xin chào',seq:6}])
+   const start=await request(1,'start')
+   assert(!start.error)
+   assert.equal(start.waitingMessages,undefined)
+   assert((await request(1,'waitingChat','test')).error)
+ }
+})

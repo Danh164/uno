@@ -773,3 +773,20 @@ body:has(.village){background:radial-gradient(ellipse at top,#343265,#0b0c20 80%
 .lobbyPlayer b{text-align:left;overflow-wrap:anywhere;color:white}
 .lobbyPlayer small{position:static;font:12px monospace}
 .lobbyPlayer button{margin-left:auto;flex:none}
+
+.waitingLayout{display:grid;grid-template-columns:minmax(0,520px) minmax(0,380px);gap:16px;justify-content:center;align-items:start}
+.waitingChat{border-radius:22px;background:#171133ed;border:1px solid #ffffff38;padding:16px;box-shadow:0 12px 32px #11082855;text-align:left;position:sticky;top:14px}
+.waitingChat h3{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px;font-size:17px}
+.waitingChat small{position:static;color:#96efd8;font:650 12px system-ui}
+#waitingLog{height:clamp(190px,46svh,440px);overflow:auto;overscroll-behavior:contain;border-radius:14px;padding:12px;background:#08082088;font-size:14px;color:#d9ceec;overflow-wrap:anywhere}
+#waitingLog>div{width:fit-content;max-width:90%;margin-bottom:8px;background:#392d57;border-radius:13px 13px 13px 3px;padding:8px 12px;color:white}
+#waitingLog b{display:block;color:#ffe38a;font-size:12px;margin-bottom:3px}
+#waitingLog .ownLine{margin-left:auto;background:#165262;border-radius:13px 13px 3px 13px}
+.waitingChat form{display:flex;gap:8px;margin-top:10px}
+.waitingChat input{min-width:0;flex:1;padding:11px}
+#chatError{color:#ffbec4;font-size:13px}
+@media(max-width:760px){
+ .waitingLayout{grid-template-columns:minmax(0,520px)}
+ .waitingChat{position:static;padding:12px}
+ #waitingLog{height:160px}
+}
