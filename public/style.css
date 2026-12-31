@@ -222,7 +222,6 @@ body:has(.arena) nav{pointer-events:auto}
 }
 @media(prefers-reduced-motion:reduce){.trace,#timer.urgent,.lit .badge{animation:none}}
 
-.orbit.reverse{transform:translate(-50%,-50%) scaleX(-1)}
 .myturn .status{background:linear-gradient(#fff597,#ffbe32);color:#301449;border:2px solid #fffbd4;box-shadow:0 0 22px #ffc62499,0 4px #a64c0f;animation:turnIn .42s ease-out}
 .myturn .status span{background:#211433;padding:3px 7px;border-radius:20px}
 .myturn #timer:not(.urgent){background:#371b55;color:#fff}
@@ -428,12 +427,8 @@ nav .guide b{width:26px;height:34px;font-size:15px}
 .unoCall{position:absolute;top:30%;left:50%;transform:translate(-50%,-50%);z-index:4;max-width:54%;border:2px solid #fff3b3;border-radius:24px;background:linear-gradient(#8438da,#36116c);color:#fff;padding:10px 20px;font-weight:950;box-shadow:0 4px #25114a,0 0 22px #ffdf64a6;overflow-wrap:anywhere}
 .unoCall:enabled:hover{transform:translate(-50%,-50%) scale(1.04)}
 .announceUno{background:linear-gradient(#ff5553,#ba002a);color:#fff4b0;box-shadow:0 4px #790018,0 0 22px #ffdf64;font-style:italic;animation:callPulse .65s alternate infinite}
-.orbit.spinTurn{color:#fffef1;filter:drop-shadow(0 0 13px #ffd700)}
-.spinTurn g{transform-origin:center;animation:arrowSwap 1.05s ease-out}
-.spinTurn.reverse g{animation-direction:normal}
 .badge.blockedSeat{position:relative;outline:3px solid #ff3153;box-shadow:0 0 24px #ff254d}
 .blockedSeat:after{content:'';pointer-events:none;position:absolute;inset:0 auto 0 0;height:100%;aspect-ratio:1;box-sizing:border-box;border:5px solid #ff1644;border-radius:50%;background:linear-gradient(45deg,#27051d44 43%,#ff1644 44% 56%,#27051d44 57%);box-shadow:0 0 0 2px white;animation:stampBlock .45s ease-out}
-@keyframes arrowSwap{from{transform:rotate(-180deg) scale(.7)}65%{transform:rotate(12deg) scale(1.12)}to{transform:rotate(0)}}
 @keyframes stampBlock{from{opacity:0;transform:scale(1.8)}65%{transform:scale(.85)}}
 @keyframes callPulse{to{box-shadow:0 4px #790018,0 0 30px 5px #ffbf27}}
 @media(max-width:680px){
@@ -441,7 +436,7 @@ nav .guide b{width:26px;height:34px;font-size:15px}
  .crowded .unoCall{top:30%;max-width:36%;padding:7px;font-size:12px}
  .blockedSeat:after{border-width:4px}
 }
-@media(prefers-reduced-motion:reduce){.spinTurn g,.blockedSeat:after,.announceUno{animation:none}}
+@media(prefers-reduced-motion:reduce){.blockedSeat:after,.announceUno{animation:none}}
 
 #music{display:grid;place-items:center;position:relative;width:40px;padding:0;font-size:20px;color:#ffe980}
 #music[aria-pressed=false]{color:#ddd2ef;background:#231537bb}
@@ -456,3 +451,7 @@ nav .guide b{width:26px;height:34px;font-size:15px}
  #theme{font-size:0;gap:4px}
  #theme:before{content:'Nền';font-size:11px}
 }
+.orbit{overflow:visible;transition:filter .32s ease}
+.orbit.spinTurn{filter:drop-shadow(0 0 5px #fffac5) drop-shadow(0 0 13px #ffd04e)}
+@media(prefers-reduced-motion:reduce){.orbit{transition:none}}
+.reverseIcon{width:74%;fill:none;stroke-linecap:round;stroke-linejoin:round;transform:rotate(-28deg);overflow:visible}

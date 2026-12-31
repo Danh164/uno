@@ -17,7 +17,8 @@ function card(c,i,angle){
  const label=[0,1,2,3,4,5,6,7,8,9,'⊘','+2','⇄','+4'][gameEngine.rank(c)]
  const color=['#ec4b50','#377aed','#e9a213','#13ae7f'][gameEngine.suit(c)]
  const wild=gameEngine.rank(c)===13
- const center=wild?'<span class="quad" aria-hidden="true"><i></i><i></i><i></i><i></i></span>':label
+ const reverseIcon='<svg class="reverseIcon" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16H41L30 6M42 32H7L18 42" stroke="#201237" stroke-width="9"/><path d="M6 16H41L30 6M42 32H7L18 42" stroke="white" stroke-width="5"/></svg>'
+ const center=gameEngine.rank(c)===12?reverseIcon:wild?'<span class="quad" aria-hidden="true"><i></i><i></i><i></i><i></i></span>':label
  const can=i!=null&&!g.winner&&g.turn===g.me&&gameEngine.playable(g,g.hand,i)
  return '<button class="card '+(wild?'wild':'')+'" aria-label="'+(wild?'Đổi màu':colors[gameEngine.suit(c)])+' '+label+'" style="--color:'+(color||'#271949')+';--angle:'+angle+'deg;'+(i==null?'opacity:1':'')+'" '+(can?'onclick="play('+i+')"':'disabled')+'><small>'+label+'</small>'+center+'<em>'+(['↻','','','','','','','','','✦','⊘','+2','⇄','+4'][gameEngine.rank(c)]||label)+'</em></button>'
 }
@@ -146,7 +147,22 @@ function render(){
  }).join('')
  $('table').innerHTML=`<div class="arena ${mine&&!g.winner?'myturn':''} ${n>6?'crowded':''}" data-n="${g.players.length}">
  ${scenery()}<div class="rink"></div>
- <svg class="orbit ${g.direction===-1?'reverse':''}" viewBox="0 0 500 260" aria-hidden="true"><g fill="currentColor"><path id="arc" d="M28 117Q100 -24 395 38L399 18 452 62 386 75 391 54Q122 -9 28 117"/><use href="#arc" transform="rotate(180 250 130)"/></g></svg>
+ <svg class="orbit" viewBox="-250 -130 500 260" aria-hidden="true">
+   <defs>
+     <linearGradient id="trail" x1="0" x2="1">
+       <stop stop-color="#fff5bd" stop-opacity=".05"/>
+       <stop offset=".65" stop-color="#ffdf77"/>
+       <stop offset="1" stop-color="#ffffe7"/>
+     </linearGradient>
+     <g id="turnArrow">
+       <path fill="url(#trail)" d="M-210 -37 C-170 -260 102 -277 189 -126 L202 -143 Q207 -149 208 -140 L213 -64 Q213 -56 207 -60 L150 -90 Q144 -94 151 -97 L168 -103 C89 -254 -166 -238 -210 -37Z"/>
+       <path fill="none" stroke="#fffde6" stroke-width="2.5" stroke-linecap="round" d="M-77 -202 Q78 -257 181 -124" opacity=".65"/>
+     </g>
+   </defs>
+   <g transform="scale(1 .48)">
+     <g class="sweep"><use href="#turnArrow"/><use href="#turnArrow" transform="rotate(180)"/></g>
+   </g>
+ </svg>
  ${bar}${positions.map((pos,j)=>seat((g.me+j+1)%g.players.length,pos)).join('')}
  <div class="centerpile ${g.choosing?'waitingColor':''}"><div class="pile">${card(g.top)}</div>
  <button class="stock ${mustDraw?'required':''}" onclick="send('play',{index:-1})" ${g.winner||g.choosing||!mine?'disabled':''}><i>✦</i>${g.drawn?'Giữ bài':'Rút bài'}</button></div>
@@ -298,6 +314,7 @@ function showEffects(){
  if(!document.querySelector)return
  const pending=(g.effects||[]).filter(e=>e.seq>shownVersion)
  shownVersion=g.version
+ paintDirection(pending.some(e=>e.rank===12))
  if(!g.lastCard&&g.last==null)document.querySelectorAll('.fxNotice,.fxBack').forEach(el=>el.remove())
  for(const e of pending){
    const caught=e.kind==='caught'
@@ -318,11 +335,6 @@ function showEffects(){
    }
    tray.append(notice)
    setTimeout(()=>notice.remove(),penalty?2400:1400)
-   if(e.rank===12){
-     const orbit=document.querySelector('.orbit')
-     orbit.classList.add('spinTurn')
-     setTimeout(()=>orbit.classList.remove('spinTurn'),1150)
-   }
    if(e.rank===10||e.rank===11||e.rank===13){
      badge.classList.add('blockedSeat')
      setTimeout(()=>badge.classList.remove('blockedSeat'),1350)
@@ -363,3 +375,36 @@ document.addEventListener?.('focusin',closeQuickMenu)
 document.addEventListener?.('keydown',event=>{
  if(event.key==='Escape')closeQuickMenu(event)
 })
+
+// Keep the same animation clock if a new room snapshot rebuilds the board.
+let sweepFrame, reversalStart
+function paintDirection(changed){
+ const orbit=document.querySelector('.orbit')
+ const arrows=orbit.querySelector('.sweep')
+ const direction=g.direction===-1?-1:1
+ cancelAnimationFrame(sweepFrame)
+ if(changed)reversalStart=performance.now()
+ if(g.last==null||matchMedia('(prefers-reduced-motion: reduce)').matches)reversalStart=null
+ const smooth=x=>x*x*(3-2*x)
+ function drawFrame(now){
+   const t=reversalStart==null?1:Math.min(1,Math.max(0,(now-reversalStart)/1180))
+   if(t===1){
+     arrows.setAttribute('transform','scale('+direction+' 1)')
+     arrows.setAttribute('opacity','.82')
+     orbit.classList.remove('spinTurn')
+     reversalStart=null
+     return
+   }
+   orbit.classList.add('spinTurn')
+   // Coast in the old direction, then turn back while the arrows are dim.
+   const braking=t<.22
+   const u=braking?t/.22:(t-.22)/.78
+   const phase=braking?16*(1-(1-u)**2):-16+196*(1-(1-u)**3*(1+3*u))
+   const sign=braking?-direction:direction
+   const light=braking?1-smooth(u):smooth(Math.min(1,u*4))
+   arrows.setAttribute('transform','scale('+sign+' 1) rotate('+phase+')')
+   arrows.setAttribute('opacity',light*(.82+.18*Math.sin(t*Math.PI)))
+   sweepFrame=requestAnimationFrame(drawFrame)
+ }
+ drawFrame(performance.now())
+}
