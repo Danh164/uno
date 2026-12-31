@@ -30,11 +30,22 @@ function catSymbol(key){
 function catArt(item){
  return `<i class="catArt art-${item}" aria-hidden="true"></i>`
 }
+function seatHand(count){
+ const visible=Math.min(count,10)
+ const backs=Array.from({length:visible},(_,i)=>{
+   const offset=(i-(visible-1)/2)*Math.min(13,62/Math.max(1,visible-1))
+   return `<i style="transform:rotate(${offset}deg)"></i>`
+ }).join('')
+ return `<div class="seatHand" aria-label="${count} lá bài" role="img">
+   <div class="seatFan" aria-hidden="true">${backs}</div><strong>${count} lá</strong>
+ </div>`
+}
 function catPlayer(p,i,next){
  const active=i===g.turn&&!g.winner
  return `<div class="catPlayer ${i===next?'upNext':''} ${active?'playing':''} ${p.out?'eliminated':''}" ${active?'aria-current="true"':''}>
- ${face(i)}<div><b>${i===g.me?'Bạn':escapeName(p.name)}</b>
- <span>${p.out?'Đã loại':`★ ${p.wins}　🃏 ${p.count}`}</span></div></div>`
+ ${face(i)}<div class="seatName"><b>${i===g.me?'Bạn':escapeName(p.name)}</b>
+ <span>★ ${p.wins}</span></div>
+ ${p.out?'<strong class="seatOut">Đã loại</strong>':seatHand(p.count)}</div>`
 }
 function catCenter(mine){
  if(g.placing){
@@ -183,7 +194,7 @@ function flyCat(event){
  const deck=board.querySelector('.lanes .catDeck')
  if(!deck||!catMotion())return false
  const own=event.actor===g.me
- const target=own?board.querySelector('.paw-'+event.card):board.querySelector('.catSeats').children[event.actor]
+ const target=own?board.querySelector('.paw-'+event.card):board.querySelector('.catSeats').children[event.actor]?.querySelector('.seatHand')
  if(!target)return false
  const box=board.getBoundingClientRect(),start=deck.getBoundingClientRect(),end=target.getBoundingClientRect()
  const x=start.left+start.width/2,y=start.top+start.height/2

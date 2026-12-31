@@ -296,3 +296,30 @@ body:has(.extra.cats){padding-block:12px}
 .flyingPaw .catPrint,.cats .flyingPaw .pawCard{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden;box-shadow:0 10px 18px #11062a77}
 .cats .flyingPaw .pawCard{transform:none;border-color:#ffe675}
 .flyingPaw .pawCard b{margin-bottom:10%}
+
+/* Only the size of a player's hand is public. */
+.catSeats .catPlayer{padding:7px;gap:8px}
+.seatHand,.seatOut{position:relative;display:grid;place-items:center;width:78px;height:55px;flex:none}
+.seatFan{position:absolute;inset:0;pointer-events:none}
+.seatFan i{position:absolute;top:3px;left:calc(50% - 12px);width:24px;height:35px;transform-origin:50% 58px;border:1.5px solid #fff5cf;border-radius:4px;background:url('/cats.jpg') .2% .4%/302% 201%;box-shadow:-1px 1px 3px #190724b0}
+.seatHand strong,.seatOut{font:850 12px/1.35 system-ui;color:white;text-align:center}
+.seatHand strong{position:absolute;bottom:0;border-radius:12px;padding:1px 8px;background:#211339;border:1px solid #a184d4;box-shadow:0 2px 3px #10032c66}
+.playing .seatHand strong{border-color:#ffe574;color:#ffed91}
+.upNext .seatHand strong{border-color:#64fce7;color:#89fff3}
+.seatOut{color:#ffd9ee}
+@media(max-width:940px){
+ .catSeats .catPlayer{display:grid;grid-template-columns:32px minmax(0,1fr);width:116px;gap:3px 6px;padding:5px}
+ .catSeats .catPlayer svg{width:32px}
+ .seatName{min-width:0}
+ .seatName b{max-width:100%}
+ .seatHand,.seatOut{grid-column:1/-1;justify-self:center}
+}
+@media(max-width:540px){
+ .catSeats .catPlayer{position:relative;grid-template-columns:100%;justify-items:center;width:82px;gap:2px;padding:4px 2px;text-align:center}
+ .catSeats .seatName{max-width:100%}
+ .catSeats .seatName b{max-width:100%}
+ .catSeats .seatName span{position:absolute;top:2px;right:2px;background:#24143f;color:#ffdf72;font-size:9px;border-radius:8px;padding:1px 3px}
+ .seatHand,.seatOut{width:100%;height:42px}
+ .seatFan i{width:17px;height:25px;left:calc(50% - 8.5px);top:1px;transform-origin:50% 40px;border-width:1px}
+ .seatHand strong{font-size:10px;padding:1px 6px}
+}
