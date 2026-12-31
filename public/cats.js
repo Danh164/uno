@@ -11,9 +11,13 @@ function catPlayer(p,i,next){
 function catCenter(mine){
  if(g.placing){
    if(!mine)return '<div class="bombSlot">💣 Đang chờ đặt lại bom…</div>'
-   return `<div class="bombSlot"><label for="slot">💣 Đặt bom vào vị trí</label>
-     <select id="slot">${Array.from({length:g.deckCount+1},(_,i)=>`<option value="${i}">${i+1}${!i?' · Trên cùng':i===g.deckCount?' · Dưới đáy':' · Sau '+i+' lá'}</option>`).join('')}</select>
-     <button class="gold" onclick="send('place',{position:Number($('slot').value)})">Đặt bom bí mật</button></div>`
+   const last=g.deckCount
+   const slot=(i,label)=>`<button type="button" onclick="send('place',{position:${i}})"><b>${i+1}</b>${label}</button>`
+   return `<section class="bombSlot" aria-label="Vị trí đặt bom">
+     <div>💣 Chạm một vị trí để đặt ngay</div>
+     <div class="slotEnds">${slot(0,'Trên cùng')}${last?slot(last,'Dưới đáy'):''}</div>
+     ${last>1?`<div class="slotGrid">${Array.from({length:last-1},(_,i)=>slot(i+1,'Sau '+(i+1)+' lá')).join('')}</div>`:''}
+   </section>`
  }
  const peek=g.memo.map((key,i)=>`<b class="${key==='bomb'?'hazard':''}">${i+1} · ${modes.items[key]}</b>`).join('')
  return `<div class="lanes ${g.catEvent?.type||''}">
@@ -24,13 +28,15 @@ function catCenter(mine){
 }
 function catHand(mine,shields){
  const allowed={scan:!g.memo.length,skip:true,reverse:true,shuffle:true,bottom:true}
- const cards=g.hand.map((key,i)=>{
+ const groups=new Map()
+ for(const key of g.hand)groups.set(key,(groups.get(key)||0)+1)
+ const cards=Array.from(groups,([key,count],i)=>{
    const [hint,art,icon]=catFaces[key]
    const label=modes.items[key]
-   const tilt=Math.max(-3,Math.min(3,i-(g.hand.length-1)/2))
+   const tilt=Math.max(-3,Math.min(3,i-(groups.size-1)/2))
    return `<button class="pawCard paw-${key}" data-tool="${key}" style="--tilt:${tilt};--drop:${tilt*tilt}px"
-     aria-label="${label} · ${hint}" title="${hint}" ${mine&&allowed[key]?`onclick="send('tool',{tool:'${key}'})"`:'disabled'}>
-     ${catArt(art)}${icon?`<i aria-hidden="true">${icon}</i>`:''}<b>${label}</b><span>${hint}</span></button>`
+     aria-label="${label} · ${count} lá · ${hint}" title="${hint}" ${mine&&allowed[key]?`onclick="send('tool',{tool:'${key}'})"`:'disabled'}>
+     ${catArt(art)}${icon?`<i aria-hidden="true">${icon}</i>`:''}${count>1?`<strong class="pawCount">×${count}</strong>`:''}<b>${label}</b><span>${hint}</span></button>`
  }).join('')
  return `<div class="pawTitle"><b>Bài của bạn · ${g.hand.length} lá</b><span>${shields?'🛡️ '+shields+' lá Gỡ bom':'Không có Gỡ bom'}</span></div>
  <div class="pawScroll"><div class="pawHand" role="group" aria-label="Bài trên tay">${cards||'Hết bài trên tay'}</div></div>`

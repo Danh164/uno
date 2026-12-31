@@ -230,9 +230,24 @@ body:has(.extra.cats){padding-block:12px}
 .catPeek .hazard{background:#b72243}
 .catPeek .versus{position:static}
 .cats .lanes{gap:clamp(22px,6vw,70px)}
-.bombSlot{margin:18px auto;display:grid;gap:12px;width:min(95%,270px);padding:18px;border-radius:19px;background:#261235;color:#fff2c0;font-weight:900}
-.bombSlot select{width:100%;background:#442268;color:white}
-.bombSlot .gold{margin:0;padding:12px}
+.bombSlot{margin:14px auto;display:grid;gap:10px;width:min(100%,540px);padding:12px;border:1px solid #ffffff40;border-radius:20px;background:linear-gradient(150deg,#331a55,#1b1035);color:#fff2c0;font-size:15px;font-weight:850;box-shadow:0 5px 12px #14063266}
+.slotEnds,.slotGrid{display:grid;gap:7px}
+.slotEnds{grid-auto-flow:column;grid-auto-columns:1fr}
+.slotGrid{grid-template-columns:repeat(auto-fit,minmax(105px,1fr));max-height:202px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#ac8be9 #241339;padding:2px 1px 4px}
+.cats .bombSlot button{display:flex;justify-content:center;align-items:center;gap:6px;background:#49316e;color:white;font-size:14px;min-height:46px;border:1px solid #9470c1;border-radius:12px;padding:5px 2px;box-shadow:0 3px #100726}
+.bombSlot button b{display:grid;place-items:center;border-radius:9px;background:#19092e66;width:27px;height:27px;color:#fff}
+.cats .slotEnds button{background:linear-gradient(#fff298,#ffc53d);color:#321445;border-color:#fff2ab}
+.cats .slotEnds button:nth-child(2){background:linear-gradient(#a9fff2,#50dacb);border-color:#bafff4}
+.slotEnds button b{background:#2b1446}
+.cats .bombSlot button:is(:hover,:focus-visible){outline:2px solid white;outline-offset:-2px;filter:brightness(1.15)}
+.cats .bombSlot button:active{transform:translateY(2px)}
+@media(max-width:540px){
+ .bombSlot{padding:9px;font-size:13px}
+ .slotGrid{grid-template-columns:repeat(3,1fr)}
+ .cats .slotGrid button{flex-direction:column;gap:1px;font-size:12px;min-height:57px}
+ .slotGrid button b{font-size:16px}
+ .cats .slotEnds button{font-size:12px;gap:4px}
+}
 .catDock{margin-top:10px}
 .pawCard.paw-skip{--tone:#992780}
 .pawCard.paw-bottom{--tone:#215a94}
@@ -263,3 +278,7 @@ body:has(.extra.cats){padding-block:12px}
  @keyframes passTurn{0%,70%,100%{opacity:.35}30%{opacity:1}}
  @keyframes flipTurn{30%{box-shadow:0 0 18px var(--flow),inset 0 0 0 2px var(--flow);transform:scale(1.018)}}
 }
+.slotGrid:has(> :nth-child(4):last-child){grid-template-columns:repeat(2,1fr)}
+.slotGrid:has(> :nth-child(2):last-child){grid-template-columns:repeat(2,1fr)}
+.slotGrid:has(> :only-child){grid-template-columns:1fr}
+.pawCard .pawCount{position:absolute;right:3%;top:3%;padding:1px 5%;border:1px solid #fff9bd;border-radius:20px;background:#ffe36a;color:#241039;font:1000 clamp(12px,22cqw,22px)/1.15 system-ui;box-shadow:0 2px 4px #160826aa;letter-spacing:-.04em}
