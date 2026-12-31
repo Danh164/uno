@@ -651,13 +651,13 @@ test('Vẽ hình · kiểm soát bút, đáp án và lượt cũ',()=>{
 })
 test('Cá ngựa · đá quân và về đích',()=>{
  const g=setupMode('horse',2)
- g.players[0].pawns=[19,44,44,44]
+ g.players[0].pawns=[19,45,45,45]
  g.players[1].pawns[0]=0
  g.board={die:1,moves:[0]}
  assert.throws(()=>partyStep(g,1,'move',{target:0}))
  partyStep(g,0,'move',{target:0})
  assert.equal(g.players[1].pawns[0],-1)
- g.turn=0;g.board={die:6,moves:[0]};g.players[0].pawns[0]=38
+ g.turn=0;g.board={die:6,moves:[0]};g.players[0].pawns[0]=39
  partyStep(g,0,'move',{target:0})
  assert.equal(g.winner,'P0')
 })
@@ -904,13 +904,14 @@ test('Cá ngựa · vị trí xuất phát đối diện, đường riêng, khô
  const party=require('./public/party')
  const g=setupMode('horse',2)
  assert.equal(party.square(1,0,2),20)
- g.players[0].pawns=[38,42,-1,44]
+ g.players[0].pawns=[38,42,-1,45]
  g.players[1].pawns=[40,41,-1,-1]
  g.board.die=3
  assert.deepEqual(party.raceOption(g,0,0),{i:0,j:0,from:38,to:41,die:3})
- assert.equal(party.raceOption(g,0,1),undefined)
+ assert.equal(party.raceOption(g,0,1).to,party.finish)
  assert.equal(party.raceOption(g,0,2),undefined)
  g.board.die=4
+ assert.equal(party.raceOption(g,0,1),undefined)
  assert.equal(party.raceOption(g,0,0),undefined)
  g.board.die=6
  assert.equal(party.raceOption(g,0,2).to,0)
@@ -926,4 +927,15 @@ test('Cá ngựa · máy ưu tiên đá quân, tung 6 giữ lượt',()=>{
  assert.equal(g.players[1].pawns[0],-1)
  assert.equal(g.board.event.j,0)
  assert.equal(g.board.log.length,1)
+})
+test('Cá ngựa · đi đủ sáu ô chuồng, ô 5 chưa thắng',()=>{
+ const g=setupMode('horse',4)
+ g.players[0].pawns=[39,45,45,45]
+ for(let k=1;k<=6;k++){
+   g.turn=0
+   Object.assign(g.board,{die:1,moves:[0]})
+   partyStep(g,0,'move',{target:0})
+   assert.equal(g.players[0].pawns[0],39+k)
+   assert.equal(!!g.winner,k===6)
+ }
 })

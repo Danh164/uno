@@ -355,7 +355,8 @@ const party=(()=>{
    }
    sketch(g,t)
  }
- const finish=44
+ const homeLength=6
+ const finish=39+homeLength
  const corner=(i,n)=>n===2?i*2:i
  const square=(i,x,n)=>(corner(i,n)*10+x)%40
  function raceOption(g,i,j){
@@ -539,6 +540,6 @@ const party=(()=>{
    if(mode==='paint'&&turn===me){v.keyword=g.word;v.options=g.options}
    return v
  }
- return {names,action,view,reactions,finish,corner,raceOption,square,price,rent,tiles,templateWords:Object.keys(sketches)}
+ return {names,action,view,reactions,homeLength,finish,corner,raceOption,square,price,rent,tiles,templateWords:Object.keys(sketches)}
 })()
 if(typeof module==='object')module.exports=party

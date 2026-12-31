@@ -200,7 +200,7 @@ window.gameSound=(()=>{
    }else{
      for(let i=0;i<e.to-e.from;i++)ping(220,120,.06,i*.105,.08)
      if(e.hit)ping(480,62,.38,e.die*.11,.17)
-     if(e.to===44)ping(390,1350,.6,.3,.18)
+     if(e.to===party.finish)ping(390,1350,.6,.3,.18)
    }
  }
  return {turn,tick,extra,paintPoints,race}
