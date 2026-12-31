@@ -4,6 +4,6 @@ Chạy npm start rồi mở http://localhost:3000 trong hai trình duyệt. Tạ
 
 ## Vercel
 
-Import dự án với preset Other. vercel.json chọn thư mục public và lệnh npm run build. API chạy tại /api/game. Kết nối Upstash Redis và đặt UPSTASH_REDIS_REST_URL cùng UPSTASH_REDIS_REST_TOKEN trong Environment Variables hoặc dùng cặp KV_REST_API_URL và KV_REST_API_TOKEN. Deploy lại sau khi cấu hình. Phòng Redis hết hạn sau hai giờ không có thao tác.
+Import dự án với preset Other. vercel.json chọn thư mục public và lệnh npm run build. API chạy tại /api/game. Kết nối Neon với môi trường Production để Vercel cung cấp DATABASE_URL hoặc POSTGRES_URL. API tự tạo bảng sac_bai_rooms. Phòng hết hạn sau hai giờ không có thay đổi và được dọn khi tạo phòng mới.
 
-Chạy npm test trong môi trường cục bộ không cấu hình Redis.
+Chạy npm ci rồi npm test để kiểm thử cục bộ. Khi không cấu hình Neon, npm start lưu phòng trong bộ nhớ máy chủ.

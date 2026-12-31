@@ -1,6 +1,6 @@
 const gameEngine=(()=>{
 const randomInt=typeof module==='object'?require('node:crypto').randomInt:n=>Math.floor(Math.random()*n)
-function check(ok,msg='Thao tác không hợp lệ'){if(!ok)throw Error(msg)}
+function check(ok,msg='Thao tác không hợp lệ'){if(!ok)throw Object.assign(Error(msg),{client:true})}
 function draw(p,n=1){
  while(n--)p.cards.push(randomInt(4)*12+randomInt(12))
 }

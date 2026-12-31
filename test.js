@@ -1,3 +1,6 @@
+delete process.env.DATABASE_URL
+delete process.env.POSTGRES_URL
+delete process.env.VERCEL
 const test=require('node:test'),assert=require('node:assert/strict'),api=require('./api/game')
 test('Phòng hai người',async()=>{
  let code
