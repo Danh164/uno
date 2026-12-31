@@ -494,14 +494,18 @@ function carvedHorse(i,j){
  <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2=".5">
  <stop stop-color="#fff"/><stop offset=".23" stop-color="currentColor"/><stop offset=".56" stop-color="currentColor"/><stop offset="1" stop-color="var(--shade)"/></linearGradient></defs>
  <g stroke="#152033" stroke-width="2.8" stroke-linejoin="round">
- <path fill="url(#${id})" d="M13 57Q10 49 25 40L28 29 15 39Q8 40 5 31L17 16 17 4 28 10Q49 6 58 38L53 35 57 48 51 46 53 57Z"/>
+ <path id="profile-${id}" fill="url(#${id})" d="M13 57Q10 49 25 40L28 29 15 39Q8 40 5 31L17 16 17 4 28 10Q49 6 58 38L53 35 57 48 51 46 53 57Z"/>
  <path fill="var(--shade)" d="M29 11Q49 6 58 38L53 35 57 48 51 46 53 57H44Q47 19 29 11Z"/>
  <path fill="url(#${id})" d="M13 54H50L56 61V67H7V61Z"/></g>
  <path d="M9 62H54M12 25L21 33M19 31L36 22" stroke="#ffe789" stroke-width="3"/>
  <path d="M20 15L11 26M30 14Q44 22 42 42M18 51L27 44" stroke="white" stroke-width="3" opacity=".62" fill="none" stroke-linecap="round"/>
  <circle cx="24" cy="19" r="3" fill="#111c32"/><circle cx="23" cy="18" r="1" fill="white"/><circle cx="35" cy="23" r="3" fill="#ffdd80"/></svg>`
 }
+function horseDepth(i,j){
+ return Array.from({length:6},(_,k)=>`<svg class="horseLayer" viewBox="0 0 64 72" aria-hidden="true" style="--depth:${k+1}"><use href="#profile-coat-${i}-${j}"/></svg>`).join('')
+}
 function horsePage(restart){
+ const angled=localStorage.raceView==='3d'
  const a=g.board,n=g.players.length,mine=g.me===g.turn,over=!!g.winner
  const color=i=>racingColors[party.corner(i,n)]
  const name=i=>escapeName(g.players[i].name)
@@ -523,7 +527,7 @@ function horsePage(restart){
  const tokens=g.players.map((p,i)=>p.pawns.map((x,j)=>{
    const can=i===g.me&&options.some(m=>m.j===j),done=x===party.finish
    return `<button id="pony-${i}-${j}" aria-label="Ngựa ${j+1}, ghế ${i+1}" class="pony ${x<0||done?'inStall':''} ${done?'parked':''}" style="${place(racePoint(i,j,x))};--silk:${color(i)}" ${can?`data-pony="${j}" onclick="playMove('move',${j})"`:'disabled'}>
-    ${carvedHorse(i,j)}
+    <span class="horseSculpt">${carvedHorse(i,j)}</span>
     <b>${done?'✓':j+1}</b></button>`
  }).join('')).join('')
  // All horses in the stable share a gate. Clicking it releases the first eligible horse.
@@ -541,8 +545,8 @@ function horsePage(restart){
  const dots=diePips(die||1)
  const status=over?'🏆 '+escapeName(g.winner)+' thắng!':mine?(a.die?'Chọn ngựa hoặc ô đích':'Đến lượt bạn!'):'Lượt '+name(g.turn)
  const controls=over?(g.me===0?restart:'Chờ chủ phòng chơi lại'):options.map(m=>`<button data-choice="${m.j}" onclick="playMove('move',${m.j})">${m.j+1} · ${m.hit?'Đá '+name(m.hit.i):m.from<0?'Ra sân':m.to===party.finish?'Ô 6 · Về đích':m.to>=party.trackLength?'Vào ô '+(m.to-party.trackLength+1):m.from+' → '+m.to}</button>`).join('')
- $('table').innerHTML=`<article class="raceRoom" style="--turn:${color(g.turn)}">
- <div class="raceTop"><button onclick="returnToLobby()">‹ Về sảnh</button><strong>Cờ cá ngựa</strong><b>${soloGame?'Đấu máy':g.code}</b></div>
+ $('table').innerHTML=`<article class="raceRoom${angled?' angled':''}" style="--turn:${color(g.turn)}">
+ <div class="raceTop"><button onclick="returnToLobby()">‹ Về sảnh</button><strong>Cờ cá ngựa</strong><div class="raceView"><b>${soloGame?'Đấu máy':g.code}</b><button id="raceAngle" aria-label="Bàn cờ 3D" aria-pressed="${angled}" title="Bật hoặc tắt góc nhìn 3D">◇ 3D</button></div></div>
  ${podium}<div class="raceLayout"><div class="raceMap">${map+targets+tokens}</div>
  <section class="raceSide"><div class="raceControl">
  <div class="raceStatus"><h2 aria-live="polite">${status}</h2>${over?'':'<time id="timer"></time>'}</div>
@@ -551,8 +555,21 @@ function horsePage(restart){
  <div class="raceNote">${escapeName(g.note||'↺ Ngược chiều kim đồng hồ · Tung 1 hoặc 6 để ra sân.')}</div></div>
  <div class="raceSeats">${roster}</div>
  <details><summary>Nhật ký đường đua</summary>${(a.log||[]).map(escapeName).join('<br>')}</details></section></div></article>`
+ const room=$('table').querySelector('.raceRoom')
+ function addDepth(){
+   if(room.querySelector('.horseLayer'))return
+   g.players.forEach((p,i)=>p.pawns.forEach((_,j)=>{
+     $('pony-'+i+'-'+j).querySelector('.horseSculpt').insertAdjacentHTML('beforeend',horseDepth(i,j))
+   }))
+ }
+ if(angled)addDepth()
+ $('raceAngle').onclick=event=>{
+   const on=room.classList.toggle('angled')
+   if(on)addDepth()
+   event.currentTarget.setAttribute('aria-pressed',String(on))
+   localStorage.raceView=on?'3d':'2d'
+ }
  if(options.length){
-   const room=$('table').querySelector('.raceRoom')
    let hovered,focused
    function preview(){
      const move=hovered||focused
