@@ -426,7 +426,20 @@ nav .guide b{width:26px;height:34px;font-size:15px}
 
 .unoCall{position:absolute;top:30%;left:50%;transform:translate(-50%,-50%);z-index:4;max-width:54%;border:2px solid #fff3b3;border-radius:24px;background:linear-gradient(#8438da,#36116c);color:#fff;padding:10px 20px;font-weight:950;box-shadow:0 4px #25114a,0 0 22px #ffdf64a6;overflow-wrap:anywhere}
 .unoCall:enabled:hover{transform:translate(-50%,-50%) scale(1.04)}
-.announceUno{background:linear-gradient(#ff5553,#ba002a);color:#fff4b0;box-shadow:0 4px #790018,0 0 22px #ffdf64;font-style:italic;animation:callPulse .65s alternate infinite}
+#hand:has(.announceUno){align-items:center;gap:clamp(18px,4vw,36px);z-index:4}
+#hand .announceUno{
+ position:relative;inset:auto;transform:none;flex:none;max-width:none;
+ width:clamp(180px,52vw,245px);min-height:clamp(64px,10svh,90px);
+ display:grid;place-content:center;gap:3px;padding:6px 10px;touch-action:manipulation;
+ border:3px solid #fff5ab;border-radius:20px;color:white;
+ background:linear-gradient(#ff474d,#d30932 55%,#a5002a);
+ box-shadow:0 4px #790018,0 0 14px #ffdf64;animation:callPulse .65s alternate infinite;
+}
+#hand .announceUno b{font:italic 1000 clamp(24px,6vw,32px)/1.05 system-ui;text-shadow:0 2px 2px #7c001f}
+#hand .announceUno span{font:750 14px/1.1 system-ui;color:#fff2a6}
+#hand .announceUno:hover{transform:none;filter:brightness(1.1)}
+#hand .announceUno:active{transform:translateY(3px)}
+#hand .announceUno:focus-visible{outline:3px solid white;outline-offset:5px}
 .badge.blockedSeat{position:relative;outline:3px solid #ff3153;box-shadow:0 0 24px #ff254d}
 .blockedSeat:after{content:'';pointer-events:none;position:absolute;inset:0 auto 0 0;height:100%;aspect-ratio:1;box-sizing:border-box;border:5px solid #ff1644;border-radius:50%;background:linear-gradient(45deg,#27051d44 43%,#ff1644 44% 56%,#27051d44 57%);box-shadow:0 0 0 2px white;animation:stampBlock .45s ease-out}
 @keyframes stampBlock{from{opacity:0;transform:scale(1.8)}65%{transform:scale(.85)}}
@@ -436,7 +449,7 @@ nav .guide b{width:26px;height:34px;font-size:15px}
  .crowded .unoCall{top:30%;max-width:36%;padding:7px;font-size:12px}
  .blockedSeat:after{border-width:4px}
 }
-@media(prefers-reduced-motion:reduce){.blockedSeat:after,.announceUno{animation:none}}
+@media(prefers-reduced-motion:reduce){.blockedSeat:after,#hand .announceUno{animation:none}}
 
 #music{display:grid;place-items:center;position:relative;width:40px;padding:0;font-size:20px;color:#ffe980}
 #music[aria-pressed=false]{color:#ddd2ef;background:#231537bb}

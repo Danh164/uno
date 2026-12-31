@@ -110,7 +110,7 @@ function unoButton(){
  if(!g.uno)return ''
  const target=g.uno.seat
  const mine=target===g.me
- const label=mine?'BÁO UNO!':'Bắt UNO · '+escapeName(g.players[target].name)
+ const label=mine?'<b>BÁO UNO!</b><span>Còn 1 lá'+(g.uno.botAt?' · <time id="unoTime">3s</time>':'')+'</span>':'Bắt UNO · '+escapeName(g.players[target].name)
  return `<button class="unoCall ${mine?'announceUno':''}" onclick="send('${mine?'uno':'catch'}',{target:${target}})">${label}</button>`
 }
 function render(){
@@ -135,6 +135,7 @@ function render(){
  const alreadyPlayed=g.effects?.at(-1)?.rank===13&&g.effects.at(-1).seq===g.version&&shownVersion===g.version-1&&$('table').querySelector?.('.pickFour, .waitingColor')
  if($('palette').open)$('palette').close()
  const next=escapeName(g.players[gameEngine.next(g)].name)
+ const myUno=g.uno?.seat===g.me
  const mine=g.turn===g.me
  const mustDraw=!g.choosing&&mine&&!g.winner&&!g.hand.some((c,i)=>gameEngine.playable(g,g.hand,i))
  const current=escapeName(g.players[g.turn].name)
@@ -166,12 +167,12 @@ function render(){
  ${bar}${positions.map((pos,j)=>seat((g.me+j+1)%g.players.length,pos)).join('')}
  <div class="centerpile ${g.choosing?'waitingColor':''}"><div class="pile">${card(g.top)}</div>
  <button class="stock ${mustDraw?'required':''}" onclick="send('play',{index:-1})" ${g.winner||g.choosing||!mine?'disabled':''}><i>✦</i>${g.drawn?'Giữ bài':'Rút bài'}</button></div>
- ${g.uno?unoButton():'<div class="trace">'+escapeName(g.note)+(g.winner||g.choosing?'':' → '+escapeName(g.players[g.turn].name))+'</div>'}
+ ${g.uno&&!myUno?unoButton():'<div class="trace">'+escapeName(g.note)+(g.winner||g.choosing?'':' → '+escapeName(g.players[g.turn].name))+'</div>'}
  <div class="status" aria-live="polite"><b>${g.winner?'🏆 '+escapeName(g.winner)+' thắng!':turn}</b>
  ${g.winner?restart:`<span data-c="${color}">${g.choosing?'+4':'● '+colors[color]}</span><strong id="timer"></strong>`}</div>
  ${g.choosing&&mine?`<div class="pickFour" role="group" aria-label="Chọn màu tiếp theo">${colors.map((label,i)=>`<button onclick="send('color',{color:${i}})">${label}</button>`).join('')}</div>`:g.winner||g.choosing?'':'<div class="order">'+(g.direction===-1?'↺ Ngược chiều':'↻ Thuận chiều')+' · Tiếp theo '+next+'</div>'}
  ${seat(g.me,'self')}
- <div id="hand" style="--count:${Math.max(1,g.hand.length-1)}">${cards}</div>
+ <div id="hand" style="--count:${Math.max(1,g.hand.length-1)}">${cards}${myUno?unoButton():''}</div>
  ${g.winner?endScreen(restart):''}
  <details ${historyOpen?'open':''}><summary onclick="this.parentElement.nextElementSibling.open=false">Nhật ký</summary>${(g.events?.length?g.events.slice().reverse():[g.note]).map(escapeName).join('<br>')}</details>
  <details class="ranking" ${rankOpen?'open':''} ontoggle="if(this.open)this.previousElementSibling.open=false"><summary>🏆 Xếp hạng</summary>${ranking()}</details></div>`
@@ -220,6 +221,9 @@ function animateMove(){
 function updateClock(){
  if(!g?.deadline||g.winner)return
  const left=Math.max(0,g.deadline-Date.now()-clockOffset)
+ if(g.uno?.botAt&&g.uno.seat===g.me){
+   $('unoTime').textContent=Math.max(0,Math.ceil((g.uno.botAt-Date.now()-clockOffset)/1000))+'s'
+ }
  const timer=$('timer')
  if(timer){
    globalThis.gameSound?.tick(g,Math.ceil(left/1000))
