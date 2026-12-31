@@ -17,6 +17,7 @@ const games={
  <p>Phe dân thắng khi hết sói. Phe sói thắng khi số sói bằng hoặc nhiều hơn số người còn lại.</p>`}
 }
 function selectMode(key){
+ if(!Object.hasOwn(games,key))key='uno'
  mode=key
  const data=games[key]
  document.body.dataset.game=key
@@ -27,8 +28,9 @@ function selectMode(key){
  document.querySelectorAll('.gameTabs button').forEach((btn,i)=>btn.setAttribute('aria-pressed',Object.keys(games)[i]===key))
  selectBots(Number($('bots').value))
 }
-selectMode('uno')
-document.title='Board Game'
+const requestedGame=new URLSearchParams(location.search).get('game')
+selectMode(requestedGame||'uno')
+if(!requestedGame||!Object.hasOwn(games,requestedGame))document.title='Board Game'
 
 function wolfAction(action,data){
  return send(action,{day:g.day,phase:g.phase,round:g.round,...data})
@@ -68,7 +70,7 @@ function renderExtra(restart){
    </button>`
  }).join('')
  $('table').innerHTML=`<article class="extra ${g.phase}">
- <div class="row"><button onclick="location.href=location.pathname">‹ Về sảnh</button><b>${title}</b>${g.winner?'🏆':'<strong id="timer"></strong>'}</div>
+ <div class="row"><button onclick="returnToLobby()">‹ Về sảnh</button><b>${title}</b>${g.winner?'🏆':'<strong id="timer"></strong>'}</div>
  <p class="story" aria-live="polite">${escapeName(g.note)}</p>
  ${g.winner?'<div class="finish"><h2>🏆 '+escapeName(g.winner)+' thắng!</h2>'+restart+'</div>':''}
  ${wolfPanel()}
@@ -82,3 +84,4 @@ function renderExtra(restart){
  globalThis.gameSound?.extra(g)
  updateClock()
 }
+

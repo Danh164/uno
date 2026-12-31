@@ -426,3 +426,26 @@ test('Mèo Nổ · đảo chiều, bỏ lượt, soi khi còn hai lá và rút �
  assert(g.players[1].out)
  assert.equal(g.turn,0)
 })
+
+test('Liên kết chọn đúng trò, fallback an toàn và giữ luật theo trò',()=>{
+ const vm=require('node:vm'),fs=require('node:fs')
+ const hub=fs.readFileSync('public/hub.js','utf8')
+ for(const [search,expected,title] of [['?game=uno','uno','Uno FO'],['?game=cats','cats','Mèo Nổ'],['?game=wolves','wolves','Ma Sói'],['?game=toString','uno','Board Game'],['','uno','Board Game']]){
+   const els={rules:{innerHTML:'Uno rules'},bots:{value:3}},buttons=Array.from({length:3},()=>({setAttribute(k,v){this[k]=v}})),choice={h:{},p:{}},document={body:{dataset:{}},title:'',querySelector(s){return s.endsWith('h2')?choice.h:choice.p},querySelectorAll(){return buttons}}
+   const ctx=vm.createContext({URLSearchParams,location:{search},document,modes:{names:{uno:'Uno FO',cats:'Mèo Nổ',wolves:'Ma Sói'}},$:id=>els[id],selectBots(n){this.lastBots=n},mode:null})
+   vm.runInContext(hub,ctx)
+   assert.equal(ctx.mode,expected)
+   assert.equal(document.body.dataset.game,expected)
+   assert.equal(choice.h.textContent,ctx.modes.names[expected])
+   assert.equal(document.title,title==='Board Game'?title:title+' · Board Game')
+   assert.equal(buttons.filter(b=>b['aria-pressed']===true).length,1)
+ }
+})
+test('Về sảnh giữ đúng trò và bỏ mã phòng',()=>{
+ const vm=require('node:vm'),fs=require('node:fs')
+ const fn=fs.readFileSync('public/app.js','utf8').match(/function returnToLobby\(\)\{[\s\S]*?\n\}/)[0]
+ const location={href:'https://game.example/?game=uno#ABC123'}
+ vm.runInNewContext(fn+';returnToLobby()',{URL,location,mode:'wolves'})
+ assert.equal(location.href,'https://game.example/?game=wolves')
+})
+
