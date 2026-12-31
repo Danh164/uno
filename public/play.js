@@ -473,31 +473,20 @@ function racePoint(i,j,x,park=true){
 }
 const diePips=value=>Array.from({length:9},(_,i)=>`<i class="${['','4','08','048','0268','02468','023568'][value].includes(String(i))?'pip':''}"></i>`).join('')
 function throwRaceDie(event){
- const layer=document.createElement('div')
- layer.id='diceStage'
+ const layer=document.querySelector('.throwDice .raceDie')
+ if(!layer)return
+ layer.classList.add('rolling')
  const faces=[[0,0],[0,90],[-90,0],[90,0],[0,-90],[0,180]]
  const [pitch,yaw]=faces[event.die-1]
- layer.innerHTML=`<div class="dieGround"></div><div class="dieFlight"><div class="dieTilt"><div class="dieCube">
- ${faces.map(([x,y],i)=>`<div class="cubeSide" data-value="${i+1}" style="transform:rotateY(${y}deg) rotateX(${x}deg) translateZ(calc(var(--size)/2))">${diePips(i+1)}</div>`).join('')}
- </div></div></div><div class="rollLabel" role="status">${escapeName(g.players[event.i].name)} · ${event.die} nút</div>`
- document.body.append(layer)
- const origin=document.querySelector('.throwDice').getBoundingClientRect()
- const dx=origin.left+origin.width/2-innerWidth/2,dy=origin.top+origin.height/2-innerHeight/2
- const flight=layer.querySelector('.dieFlight')
+ layer.innerHTML=`<span class="dieCube">
+ ${faces.map(([x,y],i)=>`<span class="cubeSide" data-value="${i+1}" style="transform:rotateY(${y}deg) rotateX(${x}deg) translateZ(calc(var(--size)/2))">${diePips(i+1)}</span>`).join('')}
+ </span>`
  const cube=layer.querySelector('.dieCube')
  const rotation=(x,y,z)=>`rotateZ(${z}deg) rotateX(${x}deg) rotateY(${y}deg)`
  cube.style.transform=rotation(-pitch,-yaw,0)
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-   flight.animate([
-     {transform:`translate(${dx}px,${dy}px) scale(.24)`,offset:0,easing:'ease-out'},
-     {transform:'translate(4vw,-13vh) scale(1.16)',offset:.34,easing:'ease-in'},
-     {transform:'translate(-1vw,1vh) scale(.94)',offset:.63,easing:'ease-out'},
-     {transform:'translate(-.5vw,-4vh) scale(1.02)',offset:.78,easing:'ease-in'},
-     {transform:'none'}
-   ],{duration:820})
    cube.animate([{transform:rotation(680,540,190)},{transform:rotation(198-pitch,115-yaw,32),offset:.55},{transform:rotation(-pitch,-yaw,0)}],{duration:820,easing:'ease-out'})
  }
- setTimeout(()=>layer.remove(),1340)
 }
 function carvedHorse(i,j){
  const id=`coat-${i}-${j}`
@@ -513,7 +502,6 @@ function carvedHorse(i,j){
  <circle cx="24" cy="19" r="3" fill="#111c32"/><circle cx="23" cy="18" r="1" fill="white"/><circle cx="35" cy="23" r="3" fill="#ffdd80"/></svg>`
 }
 function horsePage(restart){
- $('diceStage')?.remove()
  const a=g.board,n=g.players.length,mine=g.me===g.turn,over=!!g.winner
  const color=i=>racingColors[party.corner(i,n)]
  const name=i=>escapeName(g.players[i].name)

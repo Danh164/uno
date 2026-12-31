@@ -383,6 +383,7 @@ body:has(.raceRoom){max-width:1230px;background:radial-gradient(ellipse at 25% 3
  .raceStatus h2{font-size:18px}
  .throwDice{margin-top:7px;padding:6px;font-size:16px}
  .raceDie i{width:7px;height:7px}
+ .throwDice .raceDie.rolling{--size:43px}
  .raceNote{margin-top:10px;font-size:13px}
 }
 @media(prefers-reduced-motion:no-preference){
@@ -426,26 +427,17 @@ body:has(.raceRoom){max-width:1230px;background:radial-gradient(ellipse at 25% 3
 }
 
 /* The six face normals are rotated onto the camera axis by throwRaceDie. */
-#diceStage{--size:clamp(84px,16vmin,150px);position:fixed;inset:0;z-index:100;display:grid;place-items:center;pointer-events:none;background:radial-gradient(ellipse at center,#12243870,transparent 65%)}
-#diceStage>*{grid-area:1/1}
-.dieFlight{width:var(--size);height:var(--size);perspective:900px}
-.dieTilt,.dieCube{width:100%;height:100%;transform-style:preserve-3d}
-.dieTilt{transform:rotateX(-14deg) rotateY(19deg) rotateZ(-6deg)}
+.raceDie.rolling{
+ --size:52px;width:var(--size);height:var(--size);padding:0;display:block;
+ perspective:450px;background:none;box-shadow:none;flex:none
+}
+.dieCube{display:block;width:100%;height:100%;transform-style:preserve-3d}
+.raceDie .cubeSide i{width:auto;height:auto}
 .cubeSide{position:absolute;inset:0;backface-visibility:hidden;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:13%;gap:9%;border-radius:12%;background:linear-gradient(145deg,#fff,#fff5db 80%,#f4d59c);box-shadow:inset 0 0 0 1px #fff9,inset -3px -4px 9px #b87c3044}
 .cubeSide:before{content:'';position:absolute;inset:3%;border-radius:9%;border:1px solid #efc89155}
 .cubeSide .pip{border-radius:50%;background:radial-gradient(circle at 60% 75%,#384366,#0a142b 72%);box-shadow:inset 1px 3px 4px #0008,0 2px 1px white}
 .cubeSide:is([data-value="1"],[data-value="4"]) .pip{background:radial-gradient(circle at 60% 75%,#ff5858,#bc101e 75%)}
 .cubeSide[data-value="1"] .pip{transform:scale(1.55)}
-.dieGround{width:calc(var(--size)*1.6);height:calc(var(--size)*.45);transform:translateY(calc(var(--size)*.68));background:radial-gradient(ellipse,#160d09a8,transparent 70%)}
-.rollLabel{transform:translateY(calc(var(--size)*.86 + 22px));background:#10202ef5;color:#ffe394;box-shadow:0 4px 16px #0004;border:1px solid #fce5a4;padding:9px 19px;border-radius:22px;font:900 17px system-ui}
-@media(prefers-reduced-motion:no-preference){
- #diceStage{animation:diceExit 1.32s both}
- .rollLabel{animation:diceReveal .82s both}
- .dieGround{animation:diceLand .82s both}
- @keyframes diceReveal{0%,74%{opacity:0}100%{opacity:1}}
- @keyframes diceExit{0%,85%{opacity:1}100%{opacity:0}}
- @keyframes diceLand{0%,36%{opacity:0}63%,100%{opacity:1}78%{opacity:.45}}
-}
 .raceMap .kickFx{
  pointer-events:none;z-index:7;color:#fff68b;font:900 4cqw/1 system-ui;
  text-shadow:0 0 .3cqw #ff5400,0 0 1cqw #ff9500
