@@ -471,7 +471,49 @@ function racePoint(i,j,x,park=true){
  const k=party.square(i,x,g.players.length)
  return rotateCell(quarter[k%quarter.length],Math.floor(k/quarter.length))
 }
+const diePips=value=>Array.from({length:9},(_,i)=>`<i class="${['','4','08','048','0268','02468','023568'][value].includes(String(i))?'pip':''}"></i>`).join('')
+function throwRaceDie(event){
+ const layer=document.createElement('div')
+ layer.id='diceStage'
+ const faces=[[0,0],[0,90],[-90,0],[90,0],[0,-90],[0,180]]
+ const [pitch,yaw]=faces[event.die-1]
+ layer.innerHTML=`<div class="dieGround"></div><div class="dieFlight"><div class="dieTilt"><div class="dieCube">
+ ${faces.map(([x,y],i)=>`<div class="cubeSide" data-value="${i+1}" style="transform:rotateY(${y}deg) rotateX(${x}deg) translateZ(calc(var(--size)/2))">${diePips(i+1)}</div>`).join('')}
+ </div></div></div><div class="rollLabel" role="status">${escapeName(g.players[event.i].name)} · ${event.die} nút</div>`
+ document.body.append(layer)
+ const origin=document.querySelector('.throwDice').getBoundingClientRect()
+ const dx=origin.left+origin.width/2-innerWidth/2,dy=origin.top+origin.height/2-innerHeight/2
+ const flight=layer.querySelector('.dieFlight')
+ const cube=layer.querySelector('.dieCube')
+ const rotation=(x,y,z)=>`rotateZ(${z}deg) rotateX(${x}deg) rotateY(${y}deg)`
+ cube.style.transform=rotation(-pitch,-yaw,0)
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   flight.animate([
+     {transform:`translate(${dx}px,${dy}px) scale(.24)`,offset:0,easing:'ease-out'},
+     {transform:'translate(4vw,-13vh) scale(1.16)',offset:.34,easing:'ease-in'},
+     {transform:'translate(-1vw,1vh) scale(.94)',offset:.63,easing:'ease-out'},
+     {transform:'translate(-.5vw,-4vh) scale(1.02)',offset:.78,easing:'ease-in'},
+     {transform:'none'}
+   ],{duration:820})
+   cube.animate([{transform:rotation(680,540,190)},{transform:rotation(198-pitch,115-yaw,32),offset:.55},{transform:rotation(-pitch,-yaw,0)}],{duration:820,easing:'ease-out'})
+ }
+ setTimeout(()=>layer.remove(),1340)
+}
+function carvedHorse(i,j){
+ const id=`coat-${i}-${j}`
+ return `<svg viewBox="0 0 64 72" aria-hidden="true">
+ <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2=".5">
+ <stop stop-color="#fff"/><stop offset=".23" stop-color="currentColor"/><stop offset=".56" stop-color="currentColor"/><stop offset="1" stop-color="var(--shade)"/></linearGradient></defs>
+ <g stroke="#152033" stroke-width="2.8" stroke-linejoin="round">
+ <path fill="url(#${id})" d="M13 57Q10 49 25 40L28 29 15 39Q8 40 5 31L17 16 17 4 28 10Q49 6 58 38L53 35 57 48 51 46 53 57Z"/>
+ <path fill="var(--shade)" d="M29 11Q49 6 58 38L53 35 57 48 51 46 53 57H44Q47 19 29 11Z"/>
+ <path fill="url(#${id})" d="M13 54H50L56 61V67H7V61Z"/></g>
+ <path d="M9 62H54M12 25L21 33M19 31L36 22" stroke="#ffe789" stroke-width="3"/>
+ <path d="M20 15L11 26M30 14Q44 22 42 42M18 51L27 44" stroke="white" stroke-width="3" opacity=".62" fill="none" stroke-linecap="round"/>
+ <circle cx="24" cy="19" r="3" fill="#111c32"/><circle cx="23" cy="18" r="1" fill="white"/><circle cx="35" cy="23" r="3" fill="#ffdd80"/></svg>`
+}
 function horsePage(restart){
+ $('diceStage')?.remove()
  const a=g.board,n=g.players.length,mine=g.me===g.turn,over=!!g.winner
  const color=i=>racingColors[party.corner(i,n)]
  const name=i=>escapeName(g.players[i].name)
@@ -481,7 +523,7 @@ function horsePage(restart){
  for(let c=0;c<4;c++){
    const tint=racingColors[c]
    const active=g.players.some((_,i)=>party.corner(i,n)===c)
-   map+=`<div class="corral ${active?'':'empty'}" style="${place(rotateCell([2.5,12.5],c))};--silk:${tint}">♞</div>`
+   map+=`<div class="corral ${active?'':'empty'}" style="${place(rotateCell([2.5,12.5],c))};--silk:${tint}"><span>♞</span></div>`
    if(active)for(let j=0;j<4;j++)
      map+=`<div class="stall" style="${place(stallPoint(c,j))}"></div>`
    quarter.forEach((point,k)=>{
@@ -493,8 +535,7 @@ function horsePage(restart){
  const tokens=g.players.map((p,i)=>p.pawns.map((x,j)=>{
    const can=i===g.me&&options.some(m=>m.j===j),done=x===party.finish
    return `<button id="pony-${i}-${j}" aria-label="Ngựa ${j+1}, ghế ${i+1}" class="pony ${x<0||done?'inStall':''} ${done?'parked':''}" style="${place(racePoint(i,j,x))};--silk:${color(i)}" ${can?`onclick="playMove('move',${j})"`:'disabled'}>
-    <svg viewBox="0 0 48 54" aria-hidden="true"><path d="M8 48L10 39Q23 30 20 23L9 29L3 22L15 8L15 2L23 6Q42 5 42 39L39 47Z" fill="currentColor" stroke="#142138" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M23 10Q36 14 36 32M8 20L13 25" stroke="white" opacity=".77" stroke-width="3" fill="none"/><circle cx="18" cy="14" r="2.3" fill="#142138"/><rect x="5" y="42" width="39" height="9" rx="4" fill="currentColor" stroke="#142138" stroke-width="3"/></svg>
+    ${carvedHorse(i,j)}
     <b>${done?'✓':j+1}</b></button>`
  }).join('')).join('')
  // All horses in the stable share a gate. Clicking it releases the first eligible horse.
@@ -509,7 +550,7 @@ function horsePage(restart){
  const podium=over?`<div class="raceFinish"><strong>${mine?'Bạn vô địch!':'Cuộc đua kết thúc'}</strong>
  <span>${name(g.turn)} đưa cả 4 ngựa về đích sau ${g.players[g.turn].rolls} lần tung.</span></div>`:''
  const die=a.die||a.event?.die
- const dots=Array.from({length:9},(_,i)=>`<i class="${['','4','08','048','0268','02468','023568'][die||1].includes(String(i))?'pip':''}"></i>`).join('')
+ const dots=diePips(die||1)
  const status=over?'🏆 '+escapeName(g.winner)+' thắng!':mine?(a.die?'Chọn ngựa hoặc ô đích':'Đến lượt bạn!'):'Lượt '+name(g.turn)
  const controls=over?(g.me===0?restart:'Chờ chủ phòng chơi lại'):options.map(m=>`<button onclick="playMove('move',${m.j})">${m.j+1} · ${m.hit?'Đá '+name(m.hit.i):m.from<0?'Ra sân':m.to===party.finish?'Ô 6 · Về đích':m.to>=party.trackLength?'Vào ô '+(m.to-party.trackLength+1):m.from+' → '+m.to}</button>`).join('')
  $('table').innerHTML=`<article class="raceRoom" style="--turn:${color(g.turn)}">
@@ -526,11 +567,8 @@ function horsePage(restart){
  if(!a.event)return
  const e=a.event
  globalThis.gameSound?.race?.(e)
+ if(e.j==null)return throwRaceDie(e)
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
- if(e.j==null){
-   document.querySelector('.raceDie')?.animate([{transform:'rotate(-230deg) scale(.55)'},{transform:'rotate(14deg) scale(1.12)'},{transform:'none'}],{duration:430})
-   return
- }
  function jump(m,steps,delay=0){
    const frames=steps.map(x=>{
      const [u,v]=racePoint(m.i,m.j,x,false)

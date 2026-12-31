@@ -394,3 +394,55 @@ body:has(.raceRoom){max-width:1230px;background:radial-gradient(ellipse at 25% 3
 .raceFinish{display:grid;gap:5px;margin:0 auto 22px;padding:15px;border-radius:19px;background:linear-gradient(115deg,#ffcd66,#fff2ac,#f3bc53);color:#322515}
 .raceFinish strong{font:1000 italic 26px system-ui}
 @media(prefers-reduced-motion:no-preference){.raceFinish{animation:spyStamp .5s ease-out}}
+
+/* Lacquered race board and recessed sockets */
+.raceMap{
+ background:repeating-linear-gradient(93deg,#a5691a06 0 1px,transparent 1px 5px),linear-gradient(115deg,#fff8dc,#ffeabf 48%,#fffae8 70%,#ecd49b);
+ border-radius:2%;box-shadow:0 0 0 2px #fff5bd,0 0 0 5px #975724,0 0 0 7px #f5c66d,0 0 0 10px #492819,0 9px 0 10px #241612,0 27px 44px #0009
+}
+.raceTop{margin-bottom:25px}
+.raceLayout{gap:30px}
+.corral{
+ border-radius:6%;overflow:hidden;
+ background:radial-gradient(circle,#fff8df 0 52%,#c99753 52.6% 53%,#fff6c5 54% 55%,transparent 56%),
+ repeating-conic-gradient(#fff1 0deg 7deg,transparent 7deg 15deg),
+ linear-gradient(145deg,color-mix(in srgb,var(--silk),white 20%),var(--silk) 50%,color-mix(in srgb,var(--silk),black 28%));
+ box-shadow:inset 0 0 0 .38cqw #ffc971, inset 0 0 0 .67cqw #69341666,inset 0 1cqw 2cqw #0003
+}
+.corral:before{content:'';position:absolute;inset:5%;border:.22cqw solid #ffea9c99;border-radius:10%}
+.corral span{font-size:12cqw;text-shadow:0 .38cqw #532e1e33;opacity:.84}
+.stall{background:radial-gradient(circle,#fffdf3,#ffe9bc);box-shadow:inset 0 .44cqw .7cqw #783c1a66,0 .3cqw #fff7,0 0 0 .22cqw #d2a458}
+.raceTile:not(.gate,.lane,.raceGoal){background:radial-gradient(ellipse at 50% 88%,#fff4,transparent 65%),var(--silk);box-shadow:inset 0 .5cqw .85cqw #13152877,0 .25cqw #fff,0 0 0 .13cqw #77492977}
+.raceTile.lane{background:linear-gradient(110deg,#fff4,transparent 44%,#0002),var(--silk);box-shadow:inset 0 0 0 .22cqw #fff6,inset 0 -.44cqw #0003;border-radius:12%}
+.raceTile.raceGoal{background:radial-gradient(circle at 35% 25%,#fff7b5,#ffce57 52%,#bc7625);color:#794017;box-shadow:0 .32cqw #8d5522,0 0 0 .33cqw #fff1c7}
+.pony{--shade:color-mix(in srgb,var(--silk),#09132a 55%)}
+.pony svg{width:100%;filter:drop-shadow(0 .38cqw .16cqw #34170577)}
+.pony b{min-width:3.2cqw;font-size:2.2cqw;box-shadow:0 0 0 .17cqw #fff2ba}
+.throwDice:enabled{background:linear-gradient(#fff2a2,#ffbf43);box-shadow:inset 0 2px #fff9,0 5px #a65919,0 9px 14px #0003}
+@media(max-width:820px){
+ .raceMap{width:calc(100% - 10px)}
+ .raceTop{margin-bottom:17px}
+ .raceLayout{gap:26px}
+}
+
+/* The six face normals are rotated onto the camera axis by throwRaceDie. */
+#diceStage{--size:clamp(84px,16vmin,150px);position:fixed;inset:0;z-index:100;display:grid;place-items:center;pointer-events:none;background:radial-gradient(ellipse at center,#12243870,transparent 65%)}
+#diceStage>*{grid-area:1/1}
+.dieFlight{width:var(--size);height:var(--size);perspective:900px}
+.dieTilt,.dieCube{width:100%;height:100%;transform-style:preserve-3d}
+.dieTilt{transform:rotateX(-14deg) rotateY(19deg) rotateZ(-6deg)}
+.cubeSide{position:absolute;inset:0;backface-visibility:hidden;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:13%;gap:9%;border-radius:12%;background:linear-gradient(145deg,#fff,#fff5db 80%,#f4d59c);box-shadow:inset 0 0 0 1px #fff9,inset -3px -4px 9px #b87c3044}
+.cubeSide:before{content:'';position:absolute;inset:3%;border-radius:9%;border:1px solid #efc89155}
+.cubeSide .pip{border-radius:50%;background:radial-gradient(circle at 60% 75%,#384366,#0a142b 72%);box-shadow:inset 1px 3px 4px #0008,0 2px 1px white}
+.cubeSide:is([data-value="1"],[data-value="4"]) .pip{background:radial-gradient(circle at 60% 75%,#ff5858,#bc101e 75%)}
+.cubeSide[data-value="1"] .pip{transform:scale(1.55)}
+.dieGround{width:calc(var(--size)*1.6);height:calc(var(--size)*.45);transform:translateY(calc(var(--size)*.68));background:radial-gradient(ellipse,#160d09a8,transparent 70%)}
+.rollLabel{transform:translateY(calc(var(--size)*.86 + 22px));background:#10202ef5;color:#ffe394;box-shadow:0 4px 16px #0004;border:1px solid #fce5a4;padding:9px 19px;border-radius:22px;font:900 17px system-ui}
+@media(prefers-reduced-motion:no-preference){
+ #diceStage{animation:diceExit 1.32s both}
+ .rollLabel{animation:diceReveal .82s both}
+ .dieGround{animation:diceLand .82s both}
+ @keyframes diceReveal{0%,74%{opacity:0}100%{opacity:1}}
+ @keyframes diceExit{0%,85%{opacity:1}100%{opacity:0}}
+ @keyframes diceLand{0%,36%{opacity:0}63%,100%{opacity:1}78%{opacity:.45}}
+}
