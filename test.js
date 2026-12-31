@@ -293,3 +293,83 @@ test('Rút tiếp đóng cơ hội bắt, máy chỉ bắt sau 3 giây',()=>{
  assert.equal(solo.players[0].cards.length,2)
  assert.equal(solo.effects.at(-1).kind,'caught')
 })
+const modes=require('./public/modes')
+function setupMode(mode,n){
+ const g={players:[],version:0,mode}
+ for(let i=0;i<n;i++)modes.action(g,{action:'join',id:String(i),name:'P'+i})
+ modes.action(g,{action:'start',id:'0'},0)
+ return g
+}
+test('Mèo Nổ · soi riêng, đổi hai lá, gỡ bom và loại người hết khiên',()=>{
+ const g=setupMode('cats',2)
+ g.piles=[['bomb','fish'],['bomb','bomb']]
+ const act=(id,action,data)=>modes.action(g,{id,action,version:g.version,...data},100)
+ act('0','tool',{tool:'scan'})
+ assert.deepEqual(modes.view(g,0).memo,['fish','bomb'])
+ assert.deepEqual(modes.view(g,1).memo,[])
+ act('0','tool',{tool:'swap'})
+ assert.deepEqual(g.players[0].memo,['bomb','fish'])
+ act('0','draw',{lane:0})
+ assert(!g.players[0].out)
+ assert.throws(()=>act('0','draw',{lane:1}))
+ act('1','draw',{lane:1})
+ act('0','draw',{lane:0})
+ assert.equal(g.winner,'P1')
+ act('0','start',{})
+ assert.equal(g.players[1].wins,1)
+ assert(!g.players[0].out)
+})
+test('Ma Sói · vai ẩn, bảo vệ, tiên tri, thảo luận và phiếu ban ngày',()=>{
+ assert.throws(()=>setupMode('wolves',4))
+ const g=setupMode('wolves',5)
+ g.players.forEach((p,i)=>p.role=['wolf','guard','seer','villager','villager'][i])
+ const act=(id,target)=>modes.action(g,{action:'vote',id:String(id),target,round:1,day:1,phase:g.phase},100)
+ assert.equal(modes.view(g,4).players[0].role,undefined)
+ assert.throws(()=>act(4,0))
+ act(0,3)
+ assert.throws(()=>act(0,4))
+ act(1,3)
+ act(2,0)
+ assert.equal(g.phase,'day')
+ assert(!g.players[3].out)
+ assert.deepEqual(modes.view(g,2).memo,[{seat:0,wolf:true}])
+ assert.deepEqual(modes.view(g,3).memo,[])
+ modes.action(g,{action:'chat',id:'3',text:'Chào',round:1,day:1,phase:'day'},200)
+ assert.equal(modes.view(g,2).messages[0].text,'Chào')
+ for(let i=0;i<5;i++)act(i,i===0?1:0)
+ assert.equal(g.winner,'Phe dân')
+ assert.equal(modes.view(g,4).players[0].role,'wolf')
+})
+test('Phòng online hai trò mới · 10 ghế, đúng chế độ và không lộ dữ liệu riêng',async()=>{
+ for(const mode of ['cats','wolves']){
+   let code
+   async function call(i,action){
+     let result
+     await api({method:'POST',body:{action,id:String(i).repeat(32),name:'P'+i,mode:code?'uno':mode,code}},
+       {setHeader(){},end(s){result=JSON.parse(s)}})
+     assert(!result.error,result.error)
+     return result
+   }
+   code=(await call(0,'join')).code
+   for(let i=1;i<10;i++)await call(i,'join')
+   await call(0,'start')
+   for(let i=0;i<10;i++){
+     const view=await call(i,'poll')
+     assert.equal(view.mode,mode)
+     assert.equal(view.players.length,10)
+     assert(!view.players.some(p=>p.cards||p.id||p.memo))
+     assert(!view.votes)
+     if(mode==='cats')assert(view.piles.every(Number.isInteger))
+     else assert.equal(view.players.filter(p=>p.role).length,view.players[i].role==='wolf'?2:1)
+   }
+ }
+})
+test('Hai trò có thể kết thúc với 9 máy',()=>{
+ for(const mode of ['cats','wolves']){
+   const g={mode,version:0,players:[]}
+   modes.action(g,{action:'join',id:'me',solo:true,bots:9})
+   modes.action(g,{action:'start',id:'me'},0)
+   for(let i=0;!g.winner&&i<200;i++)modes.action(g,{action:'poll',id:'me'},g.deadline)
+   assert(g.winner)
+ }
+})

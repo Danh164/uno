@@ -468,3 +468,52 @@ nav .guide b{width:26px;height:34px;font-size:15px}
 .orbit.spinTurn{filter:drop-shadow(0 0 5px #fffac5) drop-shadow(0 0 13px #ffd04e)}
 @media(prefers-reduced-motion:reduce){.orbit{transition:none}}
 .reverseIcon{width:74%;fill:none;stroke-linecap:round;stroke-linejoin:round;transform:rotate(-28deg);overflow:visible}
+
+/* Sảnh trò chơi */
+.gameTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.gameTabs button{display:grid;justify-items:center;gap:6px;font-size:25px;padding:10px 2px;border:1px solid #fff2}
+.gameTabs b{font-size:14px}
+.gameTabs button[aria-pressed=true]{border-color:#ffe476;color:#fff3ac;background:#ffde6826;box-shadow:inset 0 -3px #ffd75a}
+.mascot{display:grid;place-items:center;font-size:110px;width:180px;height:180px;margin:auto;border-radius:50%;background:radial-gradient(circle at 40% 25%,#fff7b9,#ffae55 50%,#dc4371);border:6px solid #fff9d4;box-shadow:0 12px #9f325b,0 20px 42px #130b47aa;transform:rotate(-9deg)}
+[data-game=wolves] .mascot{background:radial-gradient(circle at 60% 30%,#fff,#aad9ff 38%,#464894);box-shadow:0 12px #393879,0 20px 42px #130b47aa}
+#home{padding-block:18px}
+#table:has(.extra){padding:0;border:none;background:none;margin-top:16px}
+.extra{max-width:820px;margin:auto;padding:22px;background:linear-gradient(145deg,#36457d,#160e37);border-radius:26px;border:1px solid #ffffff44;box-shadow:0 18px 60px #150c3a66}
+.extra.day{background:linear-gradient(150deg,#296279,#2e2252)}
+.extra.cats{background:radial-gradient(ellipse at top,#a64a53,#401d47 70%)}
+.extra .row button{padding:9px 12px}
+.extra .row>b{font-size:20px}
+.extra h3{margin:12px 0;font-size:17px}
+.story{margin:16px auto;padding:11px;background:#110b2e65;border-radius:13px;color:#fff1c6;overflow-wrap:anywhere}
+.people{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:10px;margin:18px 0}
+.villager{display:flex;align-items:center;padding:9px;gap:10px;text-align:left;border:1px solid #ffffff29;overflow-wrap:anywhere;font-size:15px}
+.villager svg{width:44px;border-radius:12px;flex:none}
+.villager small{position:static;display:block;font:500 13px system-ui;color:#e1dbff}
+.villager:disabled{opacity:1}
+.villager.out{opacity:.52;filter:grayscale(.85)}
+.villager:enabled,.villager.playing{border-color:#ffe599;background:#ffc33822}
+.villager.playing{box-shadow:0 0 15px #ffbf4277}
+.roleChip{display:inline-block;background:#fff0b2;color:#311445;font-weight:850;padding:9px 18px;border-radius:22px}
+.lanes,.tools,.chat form{display:flex;align-items:center;justify-content:center;gap:14px;margin:17px auto}
+.lanes button{width:150px;aspect-ratio: .8;border:4px solid ivory;background:radial-gradient(circle,#ea8053,#ae304c);box-shadow:0 4px #b88786,0 7px ivory,0 14px 22px #1d042faa;padding:0}
+.lanes button+button{background:radial-gradient(circle,#9a69ed,#523799)}
+.lanes strong{display:block;font-size:62px;line-height:1.6}
+.tools{margin:26px auto 12px;font-weight:800;flex-wrap:wrap;gap:8px}
+.tools button{padding:10px;font-size:14px}
+.chat{background:#10092a70;padding:10px;border-radius:16px;margin-top:12px}
+#chatLog{max-height:100px;text-align:left;overflow:auto;overflow-wrap:anywhere;font-size:14px}
+#chatLog b,.intel{color:#ffe888}
+.chat form{margin:9px 0 0;gap:8px}
+.chat input{padding:10px}
+.finish{padding-bottom:12px}
+@media(max-width:620px){
+ .extra{padding:12px}
+ .people{grid-template-columns:repeat(2,1fr);gap:6px}
+ .villager{padding:6px;gap:5px;font-size:13px}
+ .villager svg{width:28px}
+ .villager small{font-size:11px}
+ .extra .row>b{font-size:16px}
+ .extra .row button,.tools button{font-size:12px;padding:8px}
+ .lanes button{width:120px}
+ .lanes strong{font-size:48px}
+}

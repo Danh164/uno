@@ -1,3 +1,4 @@
+const modes=require('../public/modes')
 const {randomBytes}=require('node:crypto')
 const store=require('../rooms')
 const {check,action}=require('../public/engine')
@@ -16,7 +17,7 @@ module.exports=async(req,res)=>{
    const code=create?randomBytes(3).toString('hex').toUpperCase():b.code
    check(typeof code==='string'&&/^[0-9A-F]{6}$/.test(code),'Mã phòng gồm 6 ký tự')
    for(let attempt=0;attempt<4;attempt++){
-     const g=create?{players:[],version:0,publicRoom:b.publicRoom===true,seen:Date.now()}:await rooms.read(code)
+     const g=create?{mode:['wolves','cats'].includes(b.mode)?b.mode:'uno',players:[],version:0,publicRoom:b.publicRoom===true,seen:Date.now()}:await rooms.read(code)
      check(g,'Phòng không tồn tại hoặc đã hết hạn')
      const host=g.players[0]?.id===b.id
      const waiting=g.turn==null
@@ -30,7 +31,9 @@ module.exports=async(req,res)=>{
      }
      check(!g.closed,'Chủ phòng đã đóng phòng')
      const heartbeat=host&&waiting&&g.publicRoom&&Date.now()-g.seen>45000
-     if(action(g,b)||heartbeat){
+     const extra=g.mode==='cats'||g.mode==='wolves'
+     if(create)b.solo=false
+     if((extra?modes.action:action)(g,b)||heartbeat){
        if(host)g.seen=Date.now()
        g.version++
        if(!await rooms.save(code,g)){
@@ -39,6 +42,7 @@ module.exports=async(req,res)=>{
        }
      }
      const me=g.players.findIndex(x=>x.id===b.id)
+     if(extra)return res.end(JSON.stringify({...modes.view(g,me),code,publicRoom:g.publicRoom,serverTime:Date.now()}))
      const {deck,used,...view}=g
      return res.end(JSON.stringify({...view,serverTime:Date.now(),code,me,hand:g.players[me].cards,
        players:g.players.map(x=>({name:x.name,count:x.cards.length,wins:x.wins||0}))}))

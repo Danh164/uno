@@ -124,7 +124,21 @@ window.gameSound=(()=>{
    if(master)master.gain.value=document.hidden?0:.48
  })
  display()
- return {turn,tick}
+ let lastExtra
+ function extra(state){
+   const key=[state.round,state.phase,state.day,state.turn,state.note,state.winner].join('|')
+   if(lastExtra===key)return
+   lastExtra=key
+   if(!ready())return
+   if(state.winner)ping(440,990,.52)
+   else if(state.mode==='wolves')ping(state.phase==='night'?630:310,state.phase==='night'?255:780,.4)
+   else{
+     slide(0,true)
+     if(state.note.includes('💥'))ping(200,35,.45,.08,.26)
+     else if(state.turn===state.me)ping(520,880,.23,.15)
+   }
+ }
+ return {turn,tick,extra}
 })()
 
 // Music stays independent of the effects context, including when effects are muted.

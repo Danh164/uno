@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id)
-let g,soloGame,busy=false,queuedInput
+let mode='uno',g,soloGame,busy=false,queuedInput
 const id=sessionStorage.player ||= Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')
 const colors=['Đỏ','Lam','Vàng','Lục']
 let selected,clockOffset=0
@@ -31,24 +31,24 @@ function enterRoom(){
 }
 function join(code,solo){
  localStorage.nick=$('nick').value
- send('join',{code,solo,publicRoom:!!$('listed').checked,bots:Number($('bots').value),name:localStorage.nick})
+ send('join',{code,solo,mode,publicRoom:!!$('listed').checked,bots:Number($('bots').value),name:localStorage.nick})
 }
 async function send(action,data={}){
  if(busy){
-   if(['color','uno','catch'].includes(action))queuedInput={version:g.version,action,data}
+   if(['color','uno','catch','vote','draw','tool','chat'].includes(action))queuedInput={version:g.version,action,data}
    return
  }
  busy=true
  try{
  if(data.solo||soloGame){
    if(data.solo){
-     soloGame={players:[],version:0}
+     soloGame={mode,players:[],version:0}
      gameEngine.action(soloGame,{action,id,...data})
      action='start'
    }
-   if(!gameEngine.action(soloGame,{action,id,version:soloGame.version,...data}))return
+   if(!(mode==='uno'?gameEngine:modes).action(soloGame,{action,id,version:soloGame.version,...data}))return
    soloGame.version++
-   g={...soloGame,me:0,hand:soloGame.players[0].cards,
+   g=mode!=='uno'?modes.view(soloGame,0):{...soloGame,me:0,hand:soloGame.players[0].cards,
       players:soloGame.players.map(p=>({name:p.name,count:p.cards.length,wins:p.wins||0}))}
    $('error').textContent=''
    render()
@@ -60,6 +60,7 @@ async function send(action,data={}){
  if(result.error)throw Error(result.error)
  clockOffset=result.serverTime-(sent+Date.now())/2
  if(action!=='poll'||result.version!==g.version){
+ if(result.mode&&mode!==result.mode)selectMode(result.mode)
  g=result
  location.hash=g.code
  render()
@@ -70,7 +71,7 @@ async function send(action,data={}){
    busy=false
    const pick=queuedInput
    queuedInput=null
-   if(pick&&g.version===pick.version)send(pick.action,pick.data)
+   if(pick&&(g.version===pick.version||['vote','chat'].includes(pick.action)))send(pick.action,pick.data)
  }
 }
 function setTheme(value){
@@ -119,11 +120,12 @@ function render(){
  $('table').hidden=false
  const waiting=g.turn==null
  const bar=`<div class="toolbar"><button onclick="location.href=location.pathname">‹ Về sảnh</button><b>${soloGame?'Đấu máy':'Phòng '+g.code}</b></div>`
- const restart=g.me===0?'<button class="gold" onclick="send(\'start\')" '+(g.players.length<2?'disabled':'')+'>'+(waiting?'Bắt đầu':'Chơi lại')+'</button>':'Chờ chủ phòng bắt đầu'
+ const restart=g.me===0?'<button class="gold" onclick="send(\'start\')" '+(g.players.length<(mode==='wolves'?5:2)?'disabled':'')+'>'+(waiting?'Bắt đầu':'Chơi lại')+'</button>':'Chờ chủ phòng bắt đầu'
  if(waiting){
    $('table').innerHTML=waitingRoom(restart)
    return
  }
+ if(mode!=='uno')return renderExtra(restart)
  const n=g.players.length
  const positions=[[],['north'],['west','east'],['west','north','east'],['west','nw','ne','east'],['west','nw','north','ne','east'],
  ['left2','left1','nw','ne','right1','right2'],
@@ -226,7 +228,7 @@ function updateClock(){
  }
  const timer=$('timer')
  if(timer){
-   globalThis.gameSound?.tick(g,Math.ceil(left/1000))
+   if(mode!=='wolves'||(g.choices.length&&g.voted==null))globalThis.gameSound?.tick(mode==='wolves'?{...g,turn:g.me}:g,Math.ceil(left/1000))
    timer.textContent=Math.ceil(left/1000)+'s'
    timer.className=left<=5000&&!(soloGame?.players[g.turn].bot)?'urgent':''
  }
@@ -239,9 +241,10 @@ function openBox(key){
  $(key).showModal()
 }
 function selectBots(n){
+ if(mode==='wolves')n=Math.max(4,n)
  $('bots').value=n
  $('botText').textContent=n+' máy'
- $('botChoices').innerHTML=Array.from({length:9},(_,i)=>`<button aria-pressed="${n===i+1}" onclick="selectBots(${i+1})">${i+1}</button>`).join('')
+ $('botChoices').innerHTML=Array.from({length:9},(_,i)=>`<button ${mode==='wolves'&&i<3?'disabled':''} aria-pressed="${n===i+1}" onclick="selectBots(${i+1})">${i+1}</button>`).join('')
 }
 selectBots(3)
 function readInvite(){
@@ -272,7 +275,7 @@ async function listRooms(){
  if(!list.children.length)list.textContent='Đang tìm phòng…'
  try{
    const {rooms}=await roomRequest('list')
-   list.innerHTML=rooms.length?rooms.map(r=>`<div class="roomRow"><div><b>${escapeName(r.host)}</b><small>${r.code} · ${r.count}/10 người</small></div><button class="create" onclick="$('directory').close();join('${r.code}',false)">Vào →</button></div>`).join(''):'<p>Chưa có phòng công khai đang chờ.</p><button onclick="$(\'directory\').close();openBox(\'createBox\')">＋ Tạo phòng mới</button>'
+   list.innerHTML=rooms.length?rooms.map(r=>`<div class="roomRow"><div><b>${escapeName(r.host)}</b><small>${modes.names[r.mode]||'Uno FO'} · ${r.code} · ${r.count}/10 người</small></div><button class="create" onclick="$('directory').close();join('${r.code}',false)">Vào →</button></div>`).join(''):'<p>Chưa có phòng công khai đang chờ.</p><button onclick="$(\'directory\').close();openBox(\'createBox\')">＋ Tạo phòng mới</button>'
  }catch(e){list.textContent=e.message}
  finally{listing=false}
 }
@@ -288,7 +291,7 @@ async function invite(share){
  const status=$('inviteStatus')
  try{
    if(share&&navigator.share){
-     await navigator.share({title:'Uno FO',text:'Vào phòng '+g.code+' chơi Uno FO cùng mình nhé!',url})
+     await navigator.share({title:modes.names[mode],text:'Vào phòng '+g.code+' chơi '+modes.names[mode]+' cùng mình nhé!',url})
    }else{
      await navigator.clipboard.writeText(url)
      status.textContent='Đã sao chép liên kết mời.'
@@ -302,13 +305,13 @@ async function invite(share){
 function waitingRoom(restart){
  return `<section class="waiting box">
  <div class="row"><button onclick="leaveRoom()">‹ Rời phòng</button><b>${g.publicRoom?'Công khai':'Riêng tư'}</b></div>
- <p>Mã phòng</p><strong>${g.code}</strong>
+ <p>${modes.names[mode]} · Mã phòng</p><strong>${g.code}</strong>
  <input id="inviteLink" aria-label="Liên kết mời" readonly value="${location.origin}/#${g.code}" onclick="this.select()">
  <div class="onlineActions"><button class="create" onclick="invite(true)">↗ Mời bạn bè</button><button onclick="invite(false)">Sao chép link</button></div>
  <div id="inviteStatus" role="status">${navigator.share?'Chọn ứng dụng để gửi lời mời.':'Sao chép liên kết để gửi qua ứng dụng nhắn tin.'}</div>
  <h3>Người chơi · ${g.players.length}/10</h3>
  <div class="roster">${g.players.map((p,i)=>`<div>${face(i)}${escapeName(p.name)}${i===g.me?' (bạn)':''}${i===0?' ★':''}</div>`).join('')}</div>
- ${g.players.length===1?'<p>Cần thêm ít nhất một người để bắt đầu.</p>':''}
+ ${g.players.length<modes.min(mode)?'<p>Cần ít nhất '+modes.min(mode)+' người để bắt đầu.</p>':''}
  ${restart}</section>`
 }
 

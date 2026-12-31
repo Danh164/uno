@@ -35,6 +35,7 @@
 </nav></header>
 <main id="home"><section class="hero"><div class="fan" id="fan"></div><h1>Uno FO</h1><p>Ghép màu, nối số, hết bài là thắng!</p></section>
 <section class="panel">
+<div class="gameTabs" aria-label="Chọn trò chơi"><button onclick="selectMode('uno')">🃏<b>Uno FO</b></button><button onclick="selectMode('cats')">🐱<b>Mèo Nổ</b></button><button onclick="selectMode('wolves')">🐺<b>Ma Sói</b></button></div>
 <label for="nick">Tên người chơi</label>
 <input id="nick" placeholder="Nhập tên của bạn" maxlength="18">
 <div class="row"><b>Số đối thủ</b><output id="botText">3 máy</output></div>
@@ -58,4 +59,4 @@
 <dialog id="palette"><h2>Chọn màu tiếp theo</h2><div class="choices"><button data-c="0" onclick="choose(0)">● Đỏ</button><button data-c="1" onclick="choose(1)">● Lam</button><button data-c="2" onclick="choose(2)">● Vàng</button><button data-c="3" onclick="choose(3)">● Lục</button></div><button onclick="palette.close()">Hủy</button></dialog>
 <main id="table" hidden></main>
 <audio id="backgroundMusic" src="/sunlit.mp3" preload="none" loop></audio>
-<script src="/engine.js"></script><script src="/sound.js"></script><script src="/app.js"></script></html>
+<script src="/engine.js"></script><script src="/sound.js"></script><script src="/modes.js"></script><script src="/app.js"></script><script src="/hub.js"></script></html>
