@@ -87,6 +87,7 @@ function syncWolfChat(available,changed){
  }
  $('chatBadge').textContent=unreadWolf||''
  $('backToVote').textContent=me.out||g.voted!=null?'Trở lại bàn chơi':night?'Trở lại chọn nạn nhân':'Trở lại bỏ phiếu'
+ if(changed)openWolfChat()
 }
 function updateWolfTask(){
  const chosen=wolfTarget!=null
