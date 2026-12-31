@@ -34,7 +34,7 @@ function join(code,solo){
 }
 async function send(action,data={}){
  if(busy){
-   if(['color','uno','catch','vote','draw','tool','chat'].includes(action))queuedInput={version:g.version,action,data}
+   if(['color','uno','catch','vote','draw','tool','place','chat'].includes(action))queuedInput={version:g.version,action,data}
    return
  }
  busy=true

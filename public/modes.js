@@ -12,7 +12,7 @@ const modes=(()=>{
  }
  const names={uno:'Uno FO',cats:'Mèo Nổ',wolves:'Ma Sói'}
  const roles={wolf:'🐺 Ma sói',guard:'🛡️ Bảo vệ',seer:'🔮 Tiên tri',villager:'🌾 Dân làng'}
- const items={shield:'🛡️ Khiên',scan:'🔦 Soi bài',swap:'🔀 Đổi đỉnh',fish:'🐟 Cá'}
+ const items={shield:'Gỡ bom',scan:'Soi bài',skip:'Bỏ lượt',reverse:'Đảo chiều',bottom:'Rút đáy',shuffle:'Xáo bài',bomb:'Bom!'}
  const min=mode=>mode==='wolves'?5:2
  const alive=g=>g.players.map((p,i)=>i).filter(i=>!g.players[i].out)
  const log=(g,text)=>{g.note=text;g.events=[text,...g.events].slice(0,16)}
@@ -29,18 +29,17 @@ const modes=(()=>{
    g.events=[]
    g.messages=[]
    g.ballot=[]
-   for(const p of g.players)Object.assign(p,{out:false,cards:[],memo:[],fish:0,protected:null})
+   for(const p of g.players)Object.assign(p,{out:false,cards:[],memo:[],protected:null})
    if(g.mode==='cats'){
      g.catEvent=null
      g.catDir=1
      const n=g.players.length
-     const pile=shuffle(Array.from({length:n*5},(_,i)=>['fish','fish','fish','scan','swap'][i%5]))
-     pile.push(...Array(n*2-1).fill('bomb'))
-     shuffle(pile)
-     g.piles=[pile.slice(0,n*3),pile.slice(n*3)]
-     for(const p of g.players)Object.assign(p,{cards:['shield','scan','shuffle',n===2?'scan':'reverse','swap'],saves:0,toolsUsed:0})
+     g.placing=false
+     const pool=shuffle(Array.from({length:46*Math.ceil(n/5)},(_,i)=>['scan','skip','bottom','shuffle','reverse'][i%5]))
+     for(const p of g.players)Object.assign(p,{cards:['shield',...pool.splice(0,7)],saves:0,toolsUsed:0})
+     g.catDeck=shuffle([...pool,...Array(n-1).fill('bomb'),...Array(n===5?1:2).fill('shield')])
      g.deadline=now+20000
-     log(g,'Chọn một chồng bài để tìm cá.')
+     log(g,'Đánh bài tùy ý rồi rút một lá để kết thúc lượt.')
    }else{
      const roles=['wolf','guard','seer',...(g.players.length>=7?['wolf']:[])]
      while(roles.length<g.players.length)roles.push('villager')
@@ -49,65 +48,65 @@ const modes=(()=>{
      phase(g,'night',now)
    }
  }
+ function nextCat(g,now){
+   const left=alive(g)
+   if(left.length===1)return end(g,g.players[left[0]].name,left)
+   if(g.catDir===-1)left.reverse()
+   g.turn=left.find(i=>(i-g.turn)*g.catDir>0)??left[0]
+   g.deadline=now+(g.players[g.turn].bot?1400:20000)
+ }
  function catMove(g,b,now){
-   const p=g.players[g.turn]
-   const lanes=g.piles.map((a,i)=>i).filter(i=>g.piles[i].length)
-   const lane=b.lane
+   const actor=g.turn,p=g.players[actor],deck=g.catDeck
+   if(g.placing){
+     check(b.action==='place','Hãy đặt lại bom trước')
+     check(Number.isInteger(b.position)&&b.position>=0&&b.position<=deck.length,'Vị trí không hợp lệ')
+     deck.splice(b.position,0,'bomb')
+     g.placing=false
+     g.catEvent={actor,type:'place'}
+     log(g,p.name+' đã bí mật đặt lại bom.')
+     return nextCat(g,now)
+   }
+   check(b.action==='draw'||b.action==='tool')
    if(b.action==='tool'){
      const k=p.cards.indexOf(b.tool)
-     check(k>=0&&['scan','swap','shuffle','reverse'].includes(b.tool))
+     check(k>=0&&['scan','shuffle','skip','reverse','bottom'].includes(b.tool))
      if(b.tool==='scan'){
        check(!p.memo.length)
-       p.memo=g.piles.map(a=>a.at(-1)||'empty')
-       log(g,p.name+' soi hai chồng bài.')
-     }else if(b.tool==='shuffle'){
-       const split=g.piles[0].length
-       const mixed=shuffle(g.piles.flat())
-       g.piles=[mixed.slice(0,split),mixed.slice(split)]
-       p.memo=[]
-       log(g,p.name+' xáo lại cả hai chồng.')
-     }else if(b.tool==='reverse'){
-       check(alive(g).length>2)
-       g.catDir=-(g.catDir||1)
-       log(g,p.name+' đảo chiều lượt chơi.')
-     }else{
-       check(lanes.length===2,'Cần hai chồng còn bài')
-       const [a,c]=g.piles
-       const first=a.pop()
-       a.push(c.pop())
-       c.push(first)
-       p.memo.reverse()
-       log(g,p.name+' đổi hai lá trên cùng.')
+       p.memo=deck.slice(0,3)
      }
-     g.catEvent={actor:g.turn,type:b.tool}
-     p.toolsUsed=(p.toolsUsed||0)+1
+     if(b.tool==='shuffle'){shuffle(deck);p.memo=[]}
+     if(b.tool==='reverse')g.catDir*=-1
      p.cards.splice(k,1)
-     return
+     p.toolsUsed++
+     g.catEvent={actor,type:b.tool}
+     log(g,p.name+' dùng '+items[b.tool]+'.')
+     if(['reverse','skip'].includes(b.tool)){
+       p.memo=[]
+       return nextCat(g,now)
+     }
+     if(b.tool!=='bottom')return
    }
-   check(lanes.includes(lane),'Chồng bài đã hết')
-   const card=g.piles[lane].pop()
+   const bottom=b.action==='tool'
+   const card=bottom?deck.pop():deck.shift()
    p.memo=[]
-   let message=p.name+' rút '+(lane?'phải':'trái')+' · '
-   if(card==='bomb'){
-     const shield=p.cards.indexOf('shield')
-     if(shield>=0){p.saves=(p.saves||0)+1;p.cards.splice(shield,1);message+='🛡️ Khiên chặn bom!'}
-     else{p.out=true;message+='💥 Trúng bom, bị loại!'}
-   }else if(card==='fish'){
-     p.fish++
-     message+='🐟 Thêm một cá'
-     if(p.fish%3===0){p.cards.push('shield');message+=' và nhận khiên'}
-   }else{p.cards.push(card);message+=items[card]}
-   g.catEvent={actor:g.turn,type:'draw',lane,card,blocked:card==='bomb'&&!p.out}
-   log(g,message)
-   const left=alive(g)
-   if(left.length===1||!g.piles.some(a=>a.length)){
-     const score=Math.max(...left.map(i=>g.players[i].fish))
-     const winners=left.filter(i=>g.players[i].fish===score)
-     return end(g,winners.map(i=>g.players[i].name).join(' & '),winners)
+   g.catEvent={actor,type:'draw',card,bottom}
+   if(card!=='bomb'){
+     p.cards.push(card)
+     log(g,p.name+(bottom?' rút một lá dưới đáy.':' rút một lá.'))
+   }else if(p.cards.includes('shield')){
+     p.cards.splice(p.cards.indexOf('shield'),1)
+     p.saves++
+     g.placing=true
+     g.catEvent.blocked=true
+     g.deadline=now+(p.bot?1500:20000)
+     log(g,p.name+' gỡ bom và đang chọn vị trí đặt lại.')
+     return
+   }else{
+     p.out=true
+     p.cards=[]
+     log(g,p.name+' trúng bom và bị loại!')
    }
-   if(g.catDir===-1)left.reverse()
-   g.turn=left.find(i=>(i-g.turn)*(g.catDir||1)>0)??left[0]
-   g.deadline=now+(g.players[g.turn].bot?1400:20000)
+   nextCat(g,now)
  }
  function phase(g,name,now){
    g.phase=name
@@ -170,6 +169,9 @@ const modes=(()=>{
    phase(g,night?'day':'night',now)
  }
  function action(g,b,now=Date.now()){
+   if(g.mode==='cats'&&g.piles&&!g.catDeck){
+     check(false,'Phòng đang dùng luật cũ. Hãy tạo phòng mới.')
+   }
    if(b.action==='join'){
      if(g.players.some(p=>p.id===b.id))return false
      return core.action(g,b,now)
@@ -185,23 +187,21 @@ const modes=(()=>{
    if(g.deadline&&now>=g.deadline){
      if(cats){
        const p=g.players[g.turn]
-       const lanes=[0,1].filter(k=>g.piles[k].length)
-       const safe=lanes.filter(k=>p.memo[k]!=='bomb')
-       const lane=pick(safe.length?safe:lanes)
-       if(p.bot&&!p.memo.length&&p.cards.includes('scan')){
-         catMove(g,{action:'tool',tool:'scan'},now)
-         g.deadline=now+850
-       }else if(p.bot&&!safe.length&&p.cards.includes('shuffle')){
-         catMove(g,{action:'tool',tool:'shuffle'},now)
-         g.deadline=now+850
-       }else catMove(g,{lane},now)
+       const tool=p.bot&&(p.memo[0]==='bomb'
+         ?['skip','reverse','shuffle',...(g.catDeck.length>3||p.memo.at(-1)!=='bomb'?['bottom']:[])].find(k=>p.cards.includes(k))
+         :!p.memo.length&&p.cards.includes('scan')&&'scan')
+       if(g.placing)catMove(g,{action:'place',position:random(g.catDeck.length+1)},now)
+       else if(tool){
+         catMove(g,{action:'tool',tool},now)
+         if(['scan','shuffle'].includes(tool))g.deadline=now+950
+       }else catMove(g,{action:'draw'},now)
      }else resolve(g,now)
      return true
    }
    if(b.action==='poll')return false
    check(g.turn!=null&&!g.winner&&!g.players[i].out)
    if(cats){
-     check(i===g.turn&&b.version===g.version&&['draw','tool'].includes(b.action),'Lượt đã đổi')
+     check(i===g.turn&&b.version===g.version&&['draw','tool','place'].includes(b.action),'Lượt đã đổi')
      catMove(g,b,now)
    }else{
      check(b.phase===g.phase&&b.day===g.day&&b.round===g.round,'Giai đoạn đã đổi')
@@ -223,10 +223,12 @@ const modes=(()=>{
    const active=g.turn!=null&&!g.winner
    return {mode:g.mode,me,version:g.version,turn:g.turn,deadline:g.deadline,winner:g.winner,note:g.note,
      events:g.events,round:g.round,phase:g.phase,day:g.day,messages:g.messages,
-     catDir:g.catDir,catEvent:g.catEvent,bombs:g.piles?.reduce((sum,pile)=>sum+pile.filter(c=>c==='bomb').length,0),
-     hand:p.cards,memo:p.memo,piles:g.piles?.map(a=>a.length),
+     catDir:g.catDir,placing:g.placing,deckCount:g.catDeck?.length,bombs:g.catDeck?.filter(k=>k==='bomb').length,
+     catEvent:g.catEvent?.type==='draw'&&g.catEvent.actor!==me&&g.catEvent.card!=='bomb'
+       ?{actor:g.catEvent.actor,type:'draw',bottom:g.catEvent.bottom}:g.catEvent,
+     hand:p.cards,memo:p.memo,
      voted:g.votes?.[me],choices:wolves&&active?choices(g,me):[],
-     players:g.players.map((q,i)=>({name:q.name,wins:q.wins||0,out:q.out,fish:q.fish,
+     players:g.players.map((q,i)=>({name:q.name,wins:q.wins||0,out:q.out,
        ...(g.mode==='cats'?{count:q.cards?.length,saves:q.saves,toolsUsed:q.toolsUsed}:{}),
        role:i===me||g.winner||(p.role==='wolf'&&q.role==='wolf')?q.role:undefined}))}
  }

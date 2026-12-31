@@ -300,25 +300,6 @@ function setupMode(mode,n){
  modes.action(g,{action:'start',id:'0'},0)
  return g
 }
-test('Mèo Nổ · soi riêng, đổi hai lá, gỡ bom và loại người hết khiên',()=>{
- const g=setupMode('cats',2)
- g.piles=[['bomb','fish'],['bomb','bomb']]
- const act=(id,action,data)=>modes.action(g,{id,action,version:g.version,...data},100)
- act('0','tool',{tool:'scan'})
- assert.deepEqual(modes.view(g,0).memo,['fish','bomb'])
- assert.deepEqual(modes.view(g,1).memo,[])
- act('0','tool',{tool:'swap'})
- assert.deepEqual(g.players[0].memo,['bomb','fish'])
- act('0','draw',{lane:0})
- assert(!g.players[0].out)
- assert.throws(()=>act('0','draw',{lane:1}))
- act('1','draw',{lane:1})
- act('0','draw',{lane:0})
- assert.equal(g.winner,'P1')
- act('0','start',{})
- assert.equal(g.players[1].wins,1)
- assert(!g.players[0].out)
-})
 test('Ma Sói · vai ẩn, bảo vệ, tiên tri, thảo luận và phiếu ban ngày',()=>{
  assert.throws(()=>setupMode('wolves',4))
  const g=setupMode('wolves',5)
@@ -359,7 +340,7 @@ test('Phòng online hai trò mới · 10 ghế, đúng chế độ và không l�
      assert.equal(view.players.length,10)
      assert(!view.players.some(p=>p.cards||p.id||p.memo))
      assert(!view.votes)
-     if(mode==='cats')assert(view.piles.every(Number.isInteger))
+     if(mode==='cats')assert(Number.isInteger(view.deckCount)&&!view.catDeck&&view.hand.length===8)
      else assert.equal(view.players.filter(p=>p.role).length,view.players[i].role==='wolf'?2:1)
    }
  }
@@ -373,44 +354,75 @@ test('Hai trò có thể kết thúc với 9 máy',()=>{
    assert(g.winner)
  }
 })
-test('Mèo Nổ · chỉ công khai số bom và lá đã rút, tách hiệu ứng đỡ bom và bị loại',()=>{
- const g=setupMode('cats',3)
- g.piles=[['fish','bomb'],['bomb','fish']]
- const act=(id,action,data)=>modes.action(g,{id,action,version:g.version,...data},100)
- act('0','tool',{tool:'scan'})
- const observer=modes.view(g,1)
- assert.equal(observer.bombs,2)
- assert.deepEqual(observer.catEvent,{type:'scan',actor:0})
- assert.deepEqual(observer.memo,[])
- act('0','draw',{lane:0})
- assert.equal(modes.view(g,2).bombs,1)
- assert.equal(g.catEvent.blocked,true)
- g.players[1].fish=2
- act('1','draw',{lane:1})
- assert.equal(g.players[1].cards.filter(c=>c==='shield').length,2)
- g.players[2].cards=[]
- act('2','draw',{lane:1})
- assert.equal(g.catEvent.blocked,false)
- assert.equal(g.players[2].out,true)
- assert.equal(modes.view(g,0).bombs,0)
+function catAction(g,id,action,data={}){
+ return modes.action(g,{action,id:String(id),version:g.version,...data},100)
+}
+test('Mèo Nổ · chia 7 lá thường và một Gỡ bom, số bom đúng cho 2–10 người',()=>{
+ for(let n=2;n<=10;n++){
+   const g=setupMode('cats',n)
+   for(const p of g.players){
+     assert.equal(p.cards.length,8)
+     assert.equal(p.cards.filter(k=>k==='shield').length,1)
+     assert(!p.cards.includes('bomb'))
+   }
+   assert.equal(modes.view(g,0).bombs,n-1)
+ }
 })
-test('Mèo Nổ · xáo giữ đủ lá, xóa soi và đảo chiều bỏ qua ghế bị loại',()=>{
- const g=setupMode('cats',4)
- const act=(action,data)=>modes.action(g,{id:'0',action,version:g.version,...data},100)
- const cards=g.piles.flat().sort()
- const sizes=g.piles.map(a=>a.length)
- assert.equal(g.players[0].cards.length,5)
- act('tool',{tool:'scan'})
- act('tool',{tool:'shuffle'})
- assert.deepEqual(g.piles.flat().sort(),cards)
- assert.deepEqual(g.piles.map(a=>a.length),sizes)
- assert.deepEqual(modes.view(g,0).memo,[])
- assert.throws(()=>act('tool',{tool:'shuffle'}))
- g.players[3].out=true
- act('tool',{tool:'reverse'})
- assert.equal(modes.view(g,2).catDir,-1)
- act('draw',{lane:0})
- assert.equal(g.turn,2)
- assert.equal(g.players[0].toolsUsed,3)
- assert.deepEqual(setupMode('cats',2).players[0].cards,['shield','scan','shuffle','scan','swap'])
+test('Mèo Nổ · soi riêng ba lá, xáo xóa soi, bài rút không lộ',()=>{
+ const g=setupMode('cats',2)
+ g.players[0].cards=['scan','shuffle']
+ g.catDeck=['skip','bomb','shield','reverse']
+ catAction(g,0,'tool',{tool:'scan'})
+ assert.deepEqual(modes.view(g,0).memo,['skip','bomb','shield'])
+ assert.deepEqual(modes.view(g,1).memo,[])
+ catAction(g,0,'tool',{tool:'shuffle'})
+ assert.deepEqual(g.players[0].memo,[])
+ g.catDeck=['shield','bomb']
+ catAction(g,0,'draw')
+ assert.equal(modes.view(g,0).catEvent.card,'shield')
+ assert.equal(modes.view(g,1).catEvent.card,undefined)
+ assert(!g.note.includes('Gỡ bom'))
+})
+test('Mèo Nổ · đặt bom kín ở đầu, giữa, cuối và chặn sai lượt',()=>{
+ for(const position of [0,1,2]){
+   const g=setupMode('cats',2)
+   g.catDeck=['bomb','scan','shuffle']
+   catAction(g,0,'draw')
+   assert(g.placing)
+   assert(!g.players[0].cards.includes('shield'))
+   assert.throws(()=>catAction(g,0,'draw'))
+   assert.throws(()=>catAction(g,1,'place',{position}))
+   for(const invalid of [-1,0.5,3])assert.throws(()=>catAction(g,0,'place',{position:invalid}))
+   catAction(g,0,'place',{position})
+   assert.equal(g.catDeck[position],'bomb')
+   assert.equal(g.turn,1)
+   assert.deepEqual(modes.view(g,1).catEvent,{actor:0,type:'place'})
+ }
+})
+test('Mèo Nổ · lá cuối là bom, hết giờ đặt lại và kết thúc ván',()=>{
+ const g=setupMode('cats',2)
+ g.catDeck=['bomb']
+ g.players[1].cards=[]
+ catAction(g,0,'draw')
+ modes.action(g,{id:'0',action:'poll'},g.deadline)
+ assert.deepEqual(g.catDeck,['bomb'])
+ catAction(g,1,'draw')
+ assert(g.players[1].out)
+ assert.equal(g.winner,'P0')
+ catAction(g,0,'start')
+ assert(!g.placing&&g.players[1].cards.length===8)
+})
+test('Mèo Nổ · đảo chiều, bỏ lượt, soi khi còn hai lá và rút đáy',()=>{
+ const g=setupMode('cats',3)
+ g.catDeck=['bomb','bomb']
+ g.players[0].cards=['reverse']
+ g.players[2].cards=['skip']
+ g.players[1].cards=['scan','bottom']
+ catAction(g,0,'tool',{tool:'reverse'})
+ catAction(g,2,'tool',{tool:'skip'})
+ catAction(g,1,'tool',{tool:'scan'})
+ assert.deepEqual(g.players[1].memo,['bomb','bomb'])
+ catAction(g,1,'tool',{tool:'bottom'})
+ assert(g.players[1].out)
+ assert.equal(g.turn,0)
 })

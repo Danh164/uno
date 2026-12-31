@@ -7,7 +7,7 @@ Chạy npm start rồi mở http://localhost:3000 trong hai trình duyệt. Tạ
 Chọn trò ở sảnh rồi chơi với máy hoặc tạo phòng. Mã phòng và liên kết mời tự mở đúng trò chơi.
 
 - Uno FO cho 2–10 người.
-- Mèo Nổ cho 2–10 người. Chọn giữa hai chồng bài để tìm cá, dùng khiên, soi bài và đổi hai lá trên cùng.
+- Mèo Nổ cho 2–10 người. Mỗi người có 7 lá ngẫu nhiên và 1 lá Gỡ bom. Soi tối đa 3 lá, rút từ một chồng chung và bí mật đặt lại bom sau khi gỡ.
 - Ma Sói cho 5–10 người. Bảo vệ, tiên tri và sói hành động trong đêm. Ban ngày cả làng có thể trò chuyện, bỏ phiếu và xem kết quả trong nhật ký. Khi hết thời gian, máy chủ xử lý giai đoạn tiếp theo ở lần cập nhật phòng kế tiếp.
 
 ## Vercel

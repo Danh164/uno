@@ -225,3 +225,17 @@ body:has(.extra.cats){padding-block:12px}
  .pawTitle{font-size:12px}
  .pawHand{padding-inline:5px;gap:3px}
 }
+
+.cats .catPeek{display:grid;justify-items:center;gap:7px;min-width:105px;background:#180c34aa;padding:12px 7px;border-radius:16px}
+.catPeek small{position:static;font:700 12px system-ui}
+.catPeek>b{background:#42316e;padding:6px;width:100%;border-radius:8px;font-size:13px}
+.catPeek .hazard{background:#b72243}
+.catPeek .versus{position:static}
+.cats .lanes{gap:clamp(22px,6vw,70px)}
+.bombSlot{margin:18px auto;display:grid;gap:12px;width:min(95%,270px);padding:18px;border-radius:19px;background:#261235;color:#fff2c0;font-weight:900}
+.bombSlot select{width:100%;background:#442268;color:white}
+.bombSlot .gold{margin:0;padding:12px}
+.catDock{margin-top:10px}
+.pawCard.paw-skip{--tone:#992780}
+.pawCard.paw-bottom{--tone:#215a94}
+.cats .pawHint{position:static;display:block;font-size:12px;color:#e6d3ff}

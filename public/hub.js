@@ -1,14 +1,15 @@
 const initialRules=$('rules').innerHTML
 const games={
  uno:{tag:'Ghép màu, nối số, hết bài là thắng!',rules:initialRules},
- cats:{tag:'Hai chồng bài, một đàn mèo săn cá.',rules:`
+ cats:{tag:'Soi ba lá, tránh bom, sống sót đến cuối!',rules:`
  <h2>🐱 Mèo Nổ</h2><p>2–10 người · 20 giây mỗi lượt</p>
- <h3>Rút một lá bên trái hoặc phải</h3>
- <p>Ai sống sót cuối cùng sẽ thắng. Nếu hết bài, mèo còn sống có nhiều cá nhất thắng. Bằng điểm thì cùng thắng.</p>
- <p>🐟 Cứ 3 cá bạn nhận một khiên. Bom phá một khiên, nếu không còn khiên bạn bị loại.</p>
- <p>Bắt đầu với 5 lá gồm Khiên tự động và 4 dụng cụ. Bạn có thể dùng nhiều dụng cụ rồi rút một lá để kết thúc lượt.</p>
- <p>Xáo bài trộn chung rồi chia lại theo kích thước cũ và xóa kết quả soi. Đảo chiều đổi thứ tự từ lượt kế tiếp khi còn ít nhất 3 người. Ván 2 người nhận thêm Soi bài thay Đảo chiều. Mỗi lá dùng một lần.</p>
- <p>🔦 Soi hai lá trên cùng rồi quyết định. 🔀 Đổi vị trí hai lá trên cùng. Mỗi dụng cụ dùng một lần trước khi rút. Chỉ bạn thấy kết quả soi. Đồng hồ báo tỉ lệ bom trên tổng số lá còn lại ở cả hai chồng. Hết giờ, máy tự rút.</p>`},
+ <h3>Một chồng bài chung</h3>
+ <p>Mỗi người nhận 1 lá Gỡ bom và 7 lá hành động ngẫu nhiên. Số bom bằng số người trừ một. Người sống sót cuối cùng thắng.</p>
+ <p>Đánh tùy ý rồi rút một lá để hết lượt. Hết giờ sẽ tự rút. Bài rút thường chỉ mình bạn thấy.</p>
+ <p>Soi bài cho bạn xem tối đa 3 lá đầu theo thứ tự. Xáo bài trộn lại chồng rút và xóa kết quả soi.</p>
+ <p>Bỏ lượt kết thúc lượt mà không rút. Đảo chiều cũng bỏ lượt và đổi hướng chơi. Rút đáy lấy lá cuối thay cho lá đầu rồi kết thúc lượt.</p>
+ <h3>Khi trúng bom</h3>
+ <p>Bạn tự dùng 1 lá Gỡ bom nếu có và được 20 giây để bí mật đặt lại bom. Vị trí 1 là lá rút tiếp theo. Hết giờ, máy chọn ngẫu nhiên. Nếu không có Gỡ bom, bạn bị loại cùng quả bom đó.</p>`},
  wolves:{tag:'Giữ kín vai trò, tìm sói trước bình minh.',rules:`
  <h2>🌙 Ma Sói</h2><p>5–10 người · Từ 7 người có 2 sói.</p>
  <h3>Ban đêm · 25 giây</h3><p>🐺 Sói chọn nạn nhân. 🔮 Tiên tri soi một người. 🛡️ Bảo vệ cứu một người, không bảo vệ cùng người hai đêm liền. 🌾 Dân làng ngủ.</p>

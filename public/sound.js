@@ -167,11 +167,11 @@ window.gameSound=(()=>{
    else{
      slide(0,true)
      const fx=state.catEvent
-     if(fx?.card==='fish')ping(640,1180,.19,.19,.13)
+     if(fx?.type==='place')ping(640,1180,.19,.19,.13)
      else if(fx?.type==='scan')ping(350,1340,.32,.05,.12)
      else if(fx?.type==='reverse'){ping(910,380,.18);ping(380,910,.18,.17)}
      else if(fx?.type==='shuffle'){slide(.08);slide(.19);slide(.3)}
-     else if(fx?.type==='swap')slide(.15)
+     else if(fx?.type==='skip')slide(.15)
      if(state.turn===state.me&&(!fx||fx.type==='draw'))ping(520,880,.23,.52)
    }
  }
