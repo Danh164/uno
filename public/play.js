@@ -471,14 +471,22 @@ function racePoint(i,j,x,park=true){
  const k=party.square(i,x,g.players.length)
  return rotateCell(quarter[k%quarter.length],Math.floor(k/quarter.length))
 }
-// The carved profile faces left. Turn only the model, keeping the number upright.
+// Keep the pedestal and number upright. Only the horse changes view.
 function horseFacing(i,j,x){
- const step=x===party.finish?0:x
- const [u,v]=racePoint(i,j,step)
- const [nextU,nextV]=racePoint(i,j,step+1,false)
+ if(x<0||x===party.finish)return 'left'
+ const [u,v]=racePoint(i,j,x)
+ const [nextU,nextV]=racePoint(i,j,x+1,false)
  const dx=nextU-u,dy=nextV-v
- if(Math.abs(dx)>Math.abs(dy))return dx>0?'scaleX(-1)':'none'
- return dy>0?'rotate(-90deg)':'rotate(-90deg) scaleX(-1)'
+ if(Math.abs(dx)>Math.abs(dy))return dx>0?'right':'left'
+ return dy>0?'front':'back'
+}
+function horsePose(direction){
+ return {
+   transform:direction==='right'?'scaleX(-1)':'none',
+   '--profile':direction==='left'||direction==='right'?'1':'0',
+   '--front':direction==='front'?'1':'0',
+   '--back':direction==='back'?'1':'0'
+ }
 }
 const diePips=value=>Array.from({length:9},(_,i)=>`<i class="${['','4','08','048','0268','02468','023568'][value].includes(String(i))?'pip':''}"></i>`).join('')
 function throwRaceDie(event){
@@ -502,16 +510,40 @@ function carvedHorse(i,j){
  return `<svg viewBox="0 0 64 72" aria-hidden="true">
  <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2=".5">
  <stop stop-color="#fff"/><stop offset=".23" stop-color="currentColor"/><stop offset=".56" stop-color="currentColor"/><stop offset="1" stop-color="var(--shade)"/></linearGradient></defs>
+ <g opacity="var(--profile)">
  <g stroke="#152033" stroke-width="2.8" stroke-linejoin="round">
- <path id="profile-${id}" fill="url(#${id})" d="M13 57Q10 49 25 40L28 29 15 39Q8 40 5 31L17 16 17 4 28 10Q49 6 58 38L53 35 57 48 51 46 53 57Z"/>
+ <path id="profile-${id}" fill="url(#${id})" d="M13 57Q11 49 23 40Q29 35 27 30L18 37Q10 44 5 35Q2 31 8 25L17 15L16 4Q23 5 28 10Q49 6 58 38L53 35 57 48 51 46 53 57Z"/>
  <path fill="var(--shade)" d="M29 11Q49 6 58 38L53 35 57 48 51 46 53 57H44Q47 19 29 11Z"/>
  <path fill="url(#${id})" d="M13 54H50L56 61V67H7V61Z"/></g>
  <path d="M9 62H54M12 25L21 33M19 31L36 22" stroke="#ffe789" stroke-width="3"/>
  <path d="M20 15L11 26M30 14Q44 22 42 42M18 51L27 44" stroke="white" stroke-width="3" opacity=".62" fill="none" stroke-linecap="round"/>
- <circle cx="24" cy="19" r="3" fill="#111c32"/><circle cx="23" cy="18" r="1" fill="white"/><circle cx="35" cy="23" r="3" fill="#ffdd80"/></svg>`
+ <circle cx="24" cy="19" r="3" fill="#111c32"/><circle cx="23" cy="18" r="1" fill="white"/><circle cx="35" cy="23" r="3" fill="#ffdd80"/>
+ <ellipse cx="10" cy="32" rx="2" ry="1.5" fill="#152033"/></g>
+ <g opacity="var(--front)">
+ <g stroke="#152033" stroke-width="2.6" stroke-linejoin="round" fill="url(#${id})">
+ <path d="M11 59Q12 44 21 34H43Q52 44 53 59Z"/>
+ <path id="front-${id}" d="M14 20Q7 8 12 3Q19 4 23 13Q32 9 41 13Q45 4 52 3Q57 9 50 20Q55 26 47 37L44 48Q32 58 20 48L17 37Q9 26 14 20Z"/>
+ <rect x="18" y="38" width="28" height="16" rx="8" fill="var(--shade)"/>
+ </g>
+ <path d="M26 18L38 18L34 35H30Z" fill="#fff8df"/>
+ <path d="M20 15Q31 4 44 14L36 15L30 23L30 17Z" fill="#162239"/>
+ <path d="M16 21L21 37H43L48 21" stroke="#ffda67" stroke-width="3.5" fill="none"/>
+ <g fill="#142037"><circle cx="23" cy="27" r="4"/><circle cx="41" cy="27" r="4"/>
+ <circle cx="25" cy="46" r="2.5"/><circle cx="39" cy="46" r="2.5"/></g>
+ <g fill="white"><circle cx="22" cy="26" r="1.5"/><circle cx="40" cy="26" r="1.5"/></g></g>
+ <g opacity="var(--back)">
+ <path id="back-${id}" fill="url(#${id})" stroke="#152033" stroke-width="3" stroke-linejoin="round" d="M10 59Q11 43 18 34L16 20Q9 11 13 3Q21 5 24 13H40Q43 5 51 3Q55 11 48 20L46 34Q53 43 54 59Z"/>
+ <path d="M16 24Q32 29 48 24M12 49Q32 56 52 49" stroke="#ffdb76" stroke-width="4" fill="none"/>
+ <path d="M32 6Q21 9 23 29L26 26L22 44L27 41L29 53L38 40L35 41L41 25L38 26Q43 11 32 6" fill="#18223c"/>
+ <path d="M32 12L29 25M34 28L30 41" stroke="#667697" stroke-width="3" stroke-linecap="round"/></g>
+ <g opacity="calc(1 - var(--profile))">
+ <path d="M13 56H51L56 62V67H8V62Z" fill="url(#${id})" stroke="#152033" stroke-width="3"/>
+ <path d="M10 62H54" stroke="#ffe789" stroke-width="3"/></g></svg>`
 }
 function horseDepth(i,j){
- return Array.from({length:6},(_,k)=>`<svg class="horseLayer" viewBox="0 0 64 72" aria-hidden="true" style="--depth:${k+1}"><use href="#profile-coat-${i}-${j}"/></svg>`).join('')
+ return Array.from({length:6},(_,k)=>`<svg class="horseLayer" viewBox="0 0 64 72" aria-hidden="true" style="--depth:${k+1}"><use href="#profile-coat-${i}-${j}" opacity="var(--profile)"/>
+ <use href="#front-coat-${i}-${j}" fill="var(--shade)" opacity="var(--front)"/>
+ <use href="#back-coat-${i}-${j}" opacity="var(--back)"/></svg>`).join('')
 }
 function horsePage(restart){
  const angled=localStorage.raceView!=='2d'
@@ -536,7 +568,7 @@ function horsePage(restart){
  const tokens=g.players.map((p,i)=>p.pawns.map((x,j)=>{
    const can=i===g.me&&options.some(m=>m.j===j),done=x===party.finish
    return `<button id="pony-${i}-${j}" aria-label="Ngựa ${j+1}, ghế ${i+1}" class="pony ${x<0||done?'inStall':''} ${done?'parked':''}" style="${place(racePoint(i,j,x))};--silk:${color(i)}" ${can?`data-pony="${j}" onclick="playMove('move',${j})"`:'disabled'}>
-    <span class="horseHeading" style="transform:${horseFacing(i,j,x)}"><span class="horseSculpt">${carvedHorse(i,j)}</span></span>
+    <span class="horseHeading" style="${Object.entries(horsePose(horseFacing(i,j,x))).map(([k,v])=>k+':'+v).join(';')}"><span class="horseSculpt">${carvedHorse(i,j)}</span></span>
     <b>${done?'✓':j+1}</b></button>`
  }).join('')).join('')
  // All horses in the stable share a gate. Clicking it releases the first eligible horse.
@@ -637,7 +669,7 @@ function horsePage(restart){
    }
    el.animate(frames,{duration})
    const headings=steps.map((x,k)=>({
-     transform:horseFacing(m.i,m.j,x),
+     ...horsePose(horseFacing(m.i,m.j,Math.max(0,x))),
      offset:k===steps.length-1?1:k*step/duration,
      easing:'steps(1,end)'
    }))
@@ -665,7 +697,7 @@ function kickHorse({i,j,from},delay,place){
  const flight=720
  horse.style.zIndex=6
  horse.querySelector('.horseHeading').animate([
-   {transform:horseFacing(i,j,from)},{transform:horseFacing(i,j,-1)}
+   horsePose(horseFacing(i,j,from)),horsePose(horseFacing(i,j,-1))
  ],{delay,duration:flight,fill:'backwards',easing:'steps(1,end)'})
  const frames=Array.from({length:25},(_,k)=>{
    const t=k/24,arc=4*t*(1-t)
