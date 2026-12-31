@@ -198,7 +198,7 @@ function studio(restart){
  const ranking=g.players.map((p,i)=>({i,score:p.score})).sort((x,y)=>y.score-x.score)
  // Equal scores share a rank, with seat order keeping tied rows stable.
  for(const entry of ranking)entry.rank=1+ranking.findIndex(r=>r.score===entry.score)
- const ranks=ranking.map(({i,score,rank})=>`<div data-art-seat="${i}" data-rank="${rank}"><strong class="artPlace">#${rank}</strong>${face(i)}<span>${name(i)}${i===g.me?' (Bạn)':''}</span><b>${!g.winner?(i===g.turn?'✎ ':a.solved.some(r=>r.i===i)?'✓ ':''):''}${score}</b></div>`).join('')
+ const ranks=ranking.map(({i,score,rank})=>`<div data-art-seat="${i}" data-rank="${rank}" ${!g.winner&&i===g.turn?'class="activeArtist" aria-current="true"':''}><strong class="artPlace">#${rank}</strong>${face(i)}<span>${name(i)}${i===g.me?' (Bạn)':''}${!g.winner&&i===g.turn?'<span class="artistLabel">✎ '+(a.choosing?'Chọn từ':'Đang vẽ')+'</span>':''}</span><b>${!g.winner&&a.solved.some(r=>r.i===i)?'✓ ':''}${score}</b></div>`).join('')
  if(g.winner){
    $('table').innerHTML=`<article class="studio studioEnd"><button onclick="returnToLobby()">‹ Về sảnh</button>
    <h2>🏆 ${escapeName(g.winner)} thắng!</h2>
@@ -210,13 +210,13 @@ function studio(restart){
  }
  const fresh=$('artStudio')?.dataset.key!==key
  if(fresh){
-   const subject=artist?'Bạn là họa sĩ':name(g.turn)+(a.choosing?' đang chọn từ':' đang vẽ')
+   const subject=artist?(a.choosing?'Đến lượt bạn chọn từ':'Bạn đang vẽ'):name(g.turn)+(a.choosing?' đang chọn từ':' đang vẽ')
    const select=artist?`<h2>Chọn từ để vẽ</h2>${g.options?.map((word,i)=>`<button onclick="playMove('chooseWord',${i})">${word}</button>`).join('')}<p>Hết giờ tự chọn từ đầu tiên</p>`:'<h2>Chuẩn bị đoán…</h2>'
    $('table').innerHTML=`<article id="artStudio" class="studio" data-key="${key}">
    <div class="artHead"><button onclick="returnToLobby()">‹ Về sảnh</button><b>${a.practice?'Vòng '+(1+Math.floor(a.page/g.players.length))+'/2 · ':''}Tranh ${a.page+1} / ${a.total}</b><time id="timer"></time></div>
    <div class="artLayout"><section>
-   <div class="artTask"><b>${subject}</b><strong id="puzzle"></strong></div>
-   ${a.choosing?`<div class="artPick">${select}</div>`:`<canvas id="paper" width="600" height="360" aria-label="Bảng vẽ"></canvas>
+   <div class="artTask ${artist?'myCanvas':''}"><b role="status">${face(g.turn)}${subject}</b><strong id="puzzle"></strong></div>
+   ${a.choosing?`<div class="artPick">${select}</div>`:`<canvas id="paper" width="1800" height="1080" aria-label="Bảng vẽ"></canvas>
    ${artist?`<div id="brushes">${inks.map((c,i)=>`<button style="background:${c}" aria-label="${['Đen','Đỏ','Lam','Lục','Vàng','Tím','Tẩy','Cam','Hồng','Nâu','Xám','Xanh ngọc','Xanh lá','Xanh đậm'][i]}" aria-pressed="${!i}">${i===6?'⌫':''}</button>`).join('')}</div>
    <div class="artTools"><select id="artTool" aria-label="Kiểu nét"><option>Bút</option><option>Đường thẳng</option><option>Hình chữ nhật</option><option>Hình elip</option></select>
    <label>Cỡ nét <input id="artSize" type="range" min="2" max="30" value="5"></label>
@@ -238,6 +238,7 @@ function studio(restart){
 }
 function redraw(strokes){
  const c=$('paper').getContext('2d')
+ c.setTransform(c.canvas.width/600,0,0,c.canvas.height/360,0,0)
  c.clearRect(0,0,600,360)
  c.lineCap=c.lineJoin='round'
  for(const [color,width,...points] of strokes){

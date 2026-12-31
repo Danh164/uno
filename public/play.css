@@ -247,3 +247,33 @@ body[data-game=paint]:has(.studio){background:radial-gradient(circle at 20% 20%,
  @keyframes placeDelta{0%{opacity:0;transform:scale(.6)}22%{opacity:1;transform:scale(1.12)}32%,82%{opacity:1;transform:none}100%{opacity:0}}
 }
 #artistPay:not(:empty){font-size:14px;font-weight:750;color:#ffe188;margin-bottom:12px}
+
+/* Keep the drawing surface proportional to the available screen. */
+body:has(#artStudio){max-width:clamp(1160px,145svh,1840px);padding:clamp(10px,1.4vw,24px)}
+#table:has(#artStudio){padding:clamp(10px,1.2vw,20px)}
+#artStudio .artTask{padding:9px 14px;background:linear-gradient(105deg,#155060,#253657);border-top:2px solid var(--aqua)}
+#artStudio .artTask.myCanvas{background:linear-gradient(105deg,#644620,#34304c);border-color:#ffe28a}
+.artTask b{display:flex;align-items:center;gap:10px;color:var(--aqua)}
+.artTask.myCanvas b{color:#ffe28a}
+.artTask svg{width:36px;flex:none;border-radius:50%;outline:2px solid currentColor}
+.artRanks .activeArtist{margin:4px -7px;padding:8px 7px;background:linear-gradient(100deg,#664526,#353451);border-radius:12px;border-color:transparent;box-shadow:0 0 0 2px #ffcf64,0 0 16px #ffbd3444;color:#fff4c6;font-weight:850}
+.activeArtist svg{outline:2px solid #ffda76}
+.activeArtist .artistLabel{display:block;width:fit-content;margin-top:3px;border-radius:6px;padding:2px 6px;background:#ffe18b;color:#40240a;font:850 12px system-ui;white-space:nowrap}
+@media(min-width:781px){
+ #artStudio .artLayout{grid-template-columns:minmax(0,1fr) clamp(290px,25vw,410px)}
+ #artStudio .artHead,#artStudio .artTask{font-size:clamp(16px,1.2vw,21px)}
+ #artStudio .artRanks>div{font-size:clamp(14px,1vw,17px)}
+ #artStudio .artRanks svg{width:clamp(34px,2.6vw,46px)}
+ #artStudio #partyLog{height:clamp(140px,21svh,300px)}
+ #artStudio .reply{max-width:none}
+ #artStudio .artPick{min-height:clamp(340px,48svh,740px)}
+}
+@media(max-width:780px){
+ #table:has(#artStudio){padding:7px;border-radius:16px}
+ #artStudio .artTask{padding:8px}
+ .artTask svg{width:29px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .activeArtist svg{animation:artistLight 1.7s infinite alternate ease-in-out}
+ @keyframes artistLight{to{box-shadow:0 0 14px 3px #ffd46c99}}
+}
