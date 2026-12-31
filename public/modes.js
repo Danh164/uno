@@ -120,6 +120,7 @@ const modes=(()=>{
  }
  function phase(g,name,now){
    g.phase=name
+   g.packChat=[]
    g.votes={}
    const required=actors(g)
    g.deadline=now+(required.some(i=>!g.players[i].bot)?(name==='night'?25000:60000):2200)
@@ -231,8 +232,10 @@ const modes=(()=>{
      check(b.phase===g.phase&&b.day===g.day&&b.round===g.round,'Giai đoạn đã đổi')
      if(b.action==='chat'){
        const text=String(b.text||'').trim().slice(0,160)
-       check(g.phase==='day'&&text)
-       g.messages=[...g.messages,{i,text}].slice(-30)
+       const pack=g.phase==='night'
+       check(text&&(!pack||g.players[i].role==='wolf'))
+       const channel=pack?'packChat':'messages'
+       g[channel]=[...(g[channel]||[]),{i,text}].slice(-30)
      }else{
        check(b.action==='vote'&&g.votes[i]==null&&choices(g,i).includes(b.target))
        g.votes[i]=b.target
@@ -246,7 +249,9 @@ const modes=(()=>{
    const wolves=g.mode==='wolves'
    const active=g.turn!=null&&!g.winner
    return {mode:g.mode,teams:g.teams,me,version:g.version,turn:g.turn,deadline:g.deadline,winner:g.winner,note:g.note,
-     events:g.events,round:g.round,phase:g.phase,day:g.day,messages:g.messages,
+     events:g.events,round:g.round,phase:g.phase,day:g.day,
+     messages:wolves&&g.phase==='night'?(active&&!p.out&&p.role==='wolf'?g.packChat||[]:[]):g.messages,
+     voteCount:wolves&&g.phase==='day'?Object.keys(g.votes||{}).length:undefined,
      catDir:g.catDir,placing:g.placing,deckCount:g.catDeck?.length,bombs:g.catDeck?.filter(k=>k==='bomb').length,
      catEvent:g.catEvent?.type==='draw'&&g.catEvent.actor!==me&&g.catEvent.card!=='bomb'
        ?{actor:g.catEvent.actor,type:'draw',bottom:g.catEvent.bottom}:g.catEvent,

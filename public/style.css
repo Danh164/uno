@@ -578,3 +578,63 @@ body:has(#home:not([hidden])){background:radial-gradient(circle at 8% 30%,#fff6 
  .choice h2{font-size:21px;letter-spacing:-.6px}
  .choice p{font-size:13px}
 }
+
+/* Ma Sói */
+body:has(.village){background:radial-gradient(ellipse at top,#343265,#0b0c20 80%) fixed}
+.extra.village{--moon:#fbf6d9;--windows:#ffba57;--light:#a6caff;max-width:980px;padding:0;overflow:hidden;background:#13152d;color:#f6f3ff;border-color:#918cc061}
+.extra.village.day{--moon:#fff7c5;--windows:#ad7a6d;--light:#ffda94;background:#242039}
+.valeHeader{position:relative;isolation:isolate;height:166px;display:flex;flex-direction:column;justify-content:space-between;padding:16px;background:radial-gradient(circle,#fff9 1px,transparent 1.5px) 0 0/71px 47px,linear-gradient(#16224b,#76599c 68%,#ef9f92)}
+.day .valeHeader{background:linear-gradient(#638ec2,#ffd084 60%,#da8b61)}
+.vale{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.valeHeader .row{display:grid;grid-template-columns:1fr auto 1fr}
+.valeHeader .row button{justify-self:start;background:#101331c9;border:1px solid #fff3}
+.valeHeader .row b{font-size:clamp(24px,4vw,38px);letter-spacing:-1px;text-shadow:0 2px 6px #160d37}
+.valeHeader #timer{justify-self:end;background:#100f28cc;border:1px solid var(--light);border-radius:22px;padding:8px 14px;color:var(--light);font-variant-numeric:tabular-nums}
+.valeHeader #timer.urgent{background:#ab2444;color:white}
+.valeNews{align-self:center;background:#0e1026eb;border-radius:16px;padding:8px 16px;font-size:14px;font-weight:700;overflow-wrap:anywhere}
+.wolfMission{display:flex;justify-content:center;gap:14px;align-items:center;background:#ffffff09;border-block:1px solid #fff1;padding:12px;font-size:14px;overflow-wrap:anywhere}
+.wolfMission b{color:#191430;background:var(--light);border-radius:10px;white-space:nowrap;padding:7px 12px}
+.villageBody{display:grid;grid-template-columns:1.7fr 1fr;padding:20px;gap:20px;text-align:left}
+.villageBody>*{min-width:0}
+.census{display:flex;align-items:center;justify-content:space-between;gap:4px;color:var(--light)}
+.census span{font-size:12px;color:#d5cfea}
+.village .people{grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0}
+.village .villager{position:relative;padding:10px;min-height:72px;border:1px solid #ffffff20;border-radius:16px;background:#ffffff07;color:white}
+.village .villager:enabled{background:linear-gradient(120deg,#ffffff17,#ffffff09);border-color:#ffffff50}
+.villager .hood{width:48px;background:#110e26aa}
+.villager em{position:absolute;top:4px;left:4px;background:#120c29;border:1px solid #827aab;color:white;font:750 11px/18px system-ui;text-align:center;width:20px;border-radius:50%}
+.village .villager:enabled:hover,.village .villager[aria-pressed=true]{border-color:var(--light);box-shadow:inset 0 0 0 1px var(--light);background:#7665b044}
+.village .villager[aria-pressed=true] em{background:#ffe487;color:#110e26}
+.village .villager small{font-size:12px;margin-top:3px}
+.village #lockVote{margin:0;padding:12px;overflow-wrap:anywhere}
+.village #lockVote:disabled{opacity:1;background:#ffffff10;box-shadow:none;color:#c2bada}
+.village aside :is(details,.chat){background:#0b0a20a8;border:1px solid #ffffff19;padding:14px;border-radius:16px;margin:0 0 10px;overflow-wrap:anywhere}
+.village summary,.village .chat>b{color:var(--light);cursor:pointer;font-weight:800}
+.village details p,.village #chatLog{font-size:13px;line-height:1.55;color:#e1ddee;margin:10px 0 0}
+.village details{max-height:300px;overflow:auto}
+.village #chatLog{max-height:185px}
+.village .chat input{min-width:0}
+.village .chat button{background:var(--light);color:#181331;padding:10px}
+.village .finish{padding:8px 16px;background:#ffe39112;color:#ffe391}
+@media(max-width:760px){
+ .villageBody{grid-template-columns:100%;padding:12px;gap:12px}
+ .valeHeader{height:136px;padding:10px}
+ .valeNews{padding:6px 10px;font-size:12px}
+ .wolfMission{gap:7px;padding:8px;font-size:12px;text-align:left}
+ .wolfMission b{padding:6px}
+ .village .villager{min-height:62px;padding:6px;gap:5px;font-size:12px}
+ .villager .hood{width:32px}
+ .villager em{top:0;left:0;width:16px;font-size:10px;line-height:14px}
+ .village .villager small,.census span{font-size:11px}
+ .census{font-size:13px}
+ .village .people{margin:8px 0}
+ .village aside .chat{padding:10px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .village.dawn .vale{animation:riseVale .65s ease-out}
+ @keyframes riseVale{from{opacity:.25;transform:translateY(12px)}}
+}
+@media(max-width:540px){
+ .vale circle{transform:translate(-112px,12px)}
+ .village #lockVote{width:100%}
+}

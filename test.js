@@ -482,3 +482,21 @@ test('Mèo Nổ đồng đội · đấu máy từ 2v2 đến 5v5',()=>{
    assert.equal(new Set(g.players.filter(p=>!p.out).map(p=>p.team)).size,1)
  }
 })
+test('Ma Sói · chat đêm chỉ giữa sói sống, phiếu ngày chỉ công khai tổng',()=>{
+ const g=setupMode('wolves',7)
+ g.players.forEach((p,i)=>p.role=['wolf','wolf','guard','seer','villager','villager','villager'][i])
+ const act=(i,action,target)=>modes.action(g,{id:String(i),action,target,text:'Tin riêng',round:1,day:g.day,phase:g.phase},100)
+ act(0,'chat')
+ assert.equal(modes.view(g,1).messages.length,1)
+ assert.deepEqual(modes.view(g,3).messages,[])
+ assert.throws(()=>act(4,'chat'))
+ g.players[1].out=true
+ assert.deepEqual(modes.view(g,1).messages,[])
+ g.players[1].out=false
+ for(const i of [0,1,2,3])act(i,'vote',6)
+ assert.equal(g.phase,'day')
+ assert.deepEqual(modes.view(g,0).messages,[])
+ act(2,'vote',1)
+ assert.equal(modes.view(g,3).voteCount,1)
+ assert.equal(modes.view(g,3).voted,undefined)
+})
