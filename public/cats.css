@@ -72,11 +72,6 @@ body:has(.extra.cats){padding-block:12px}
 .fishMeter{display:flex;gap:4px;transform:skew(-14deg)}
 .fishMeter i{width:24px;height:10px;background:#ffffff25;border-radius:2px}
 .fishMeter .filled{background:#66ffd8;box-shadow:0 0 9px #42ffcb99}
-.catResult{padding:16px 0;max-width:440px;margin:auto}
-.catAward{width:115px;height:115px;border-radius:50%;overflow:hidden;border:5px solid #ffe277;box-shadow:0 0 35px #ffb824aa;margin:auto}
-.catAward i{height:100%;background-size:302% 302%;background-position:.3% 12%}
-.catResult h2{font-size:34px;margin:12px 0}
-.catResult p{color:white}
 .catReveal{position:absolute;pointer-events:none;z-index:5;inset:0;display:grid;place-items:center;animation:revealFog 1.28s both}
 .catReveal>*{grid-area:1/1}
 .catReveal .catPrint{width:var(--deckSize);animation:drawUp 1.2s both}
@@ -155,9 +150,6 @@ body:has(.extra.cats){padding-block:12px}
 
 .cats .versus{width:clamp(44px,6vw,74px);height:auto;aspect-ratio:1;background:conic-gradient(#ff4563 var(--risk),#56efcd 0);transform:none;font:900 clamp(12px,1.6vw,19px) system-ui;pointer-events:none}
 .versus b{display:grid;place-items:center;background:#231139;color:white;width:79%;aspect-ratio:1;border-radius:50%}
-.catHonors{display:flex;justify-content:center;gap:6px;margin:12px auto}
-.catHonors div{flex:1;overflow-wrap:anywhere;background:#301749;border:1px solid #ad7fdd;border-radius:12px;padding:8px;font-size:13px}
-.catHonors b{display:block;color:#ffdf71;margin-bottom:5px}
 @media(max-width:850px){
  .cats .lanes{gap:58px}
 }
@@ -336,3 +328,58 @@ body[data-game=cats] .teamChoice{display:grid;gap:6px}
 .roster .teamBadge{margin-left:auto}
 .seatName .teamBadge{display:block;width:fit-content;margin:3px auto 0}
 .catResult .teamBadge{margin-right:6px}
+
+/* End of round */
+.catResult{display:grid;grid-template-columns: .94fr 1.06fr;gap:16px;padding:16px 0 10px;align-items:start}
+.catPodium,.catBoard{min-width:0;border-radius:22px;border:1px solid #c69cff55;box-shadow:inset 0 2px #ffffff12,0 6px 15px #10052040}
+.catPodium{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 32%,#cd60ae,#6937a5 39%,#341955 80%);padding:22px 14px 16px;align-self:stretch;display:grid;align-content:center;justify-items:center}
+.catPodium:before,.catRain{position:absolute;inset:0;pointer-events:none;z-index:-1}
+.catPodium:before{content:"";background:repeating-conic-gradient(at 50% 35%,#fff2 0 7deg,transparent 7deg 17deg);mask-image:radial-gradient(ellipse at 50% 35%,black,transparent 72%)}
+.victoryRibbon{font-size:13px;font-weight:1000;text-transform:uppercase;letter-spacing:2px;color:#512443;background:linear-gradient(#fff094,#ffb129);padding:6px 30px;clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%);margin-bottom:16px}
+.victors{display:flex;justify-content:center;width:100%;filter:drop-shadow(0 0 14px #ffcc5680)}
+.victors svg{border:4px solid #ffdf73;box-shadow:0 4px 0 #9b4b2f,0 8px 12px #150d4999;border-radius:50%;width:105px}
+.victors.squad svg{width:min(22%,80px);border-width:3px}
+.victors svg+svg{margin-left:-4%}
+.catResult h2{max-width:100%;overflow-wrap:anywhere;font-size:clamp(27px,3vw,38px);line-height:1.2;margin:16px 0 6px}
+.catPodium p{font-size:14px;color:#fff4ff;margin:6px 0;overflow-wrap:anywhere}
+.catHonors{display:flex;gap:7px;width:100%;margin-top:14px}
+.catMedal{background:#21103ccc;border:1px solid #efbaff40;flex:1;min-width:0;font-size:13px;overflow-wrap:anywhere;padding:9px 4px;border-radius:15px}
+.catMedal>div{position:relative;width:38px;height:35px;margin:auto}
+.catMedal b{display:block;color:#ffe578;margin:4px 0}
+.catBoard{background:#180d33;padding:16px;align-self:stretch}
+.catBoard h3{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px;font-size:21px}
+.catBoard h3 span{color:#dac8ef;background:#ffffff10;padding:4px 10px;border-radius:15px;font-size:12px}
+.catBoard table{width:100%;border-spacing:0 5px;font-size:14px;font-weight:750}
+.catBoard thead th{font-size:12px;color:#cfbcdf;padding:0 4px 4px}
+.catBoard th:first-child{text-align:left;padding-left:10px}
+.catBoard tbody :is(th,td){background:#ffffff0a;padding-block:8px}
+.catBoard tbody th{border-radius:12px 0 0 12px;overflow-wrap:anywhere;width:49%}
+.catBoard tbody td:last-child{border-radius:0 12px 12px 0;color:#ffe274;white-space:nowrap;padding-right:5px}
+.catBoard .champion :is(th,td){background:#ffcd5421;color:#ffe274}
+.catBoard th>div{display:flex;align-items:center;gap:8px}
+.catBoard svg{width:34px;flex:none;border-radius:10px}
+.catBoard small{display:block;position:static;font:500 11px system-ui;color:#cdbade;margin-top:2px}
+.resultActions{grid-column:1/-1;display:flex;gap:10px;align-items:center;justify-content:center}
+.resultActions button{min-width:125px}
+.resultActions .gold{width:auto;margin:0;padding:13px 28px}
+.catRain i{position:absolute;top:-12px;width:6px;height:10px;background:hsl(var(--hue) 95% 72%);animation:catRain 2.6s var(--delay) ease-in 2}
+@keyframes catRain{to{top:105%;transform:translateX(20px) rotate(520deg) rotateX(390deg)}}
+@media(max-width:760px){
+ .catResult{grid-template-columns:100%;gap:10px;padding:10px 0}
+ .catPodium{padding:12px 8px}
+ .victoryRibbon{font-size:10px;margin-bottom:9px}
+ .victors svg{width:70px}
+ .catResult h2{margin-top:10px}
+ .catPodium p{margin:3px 0;font-size:12px}
+ .catHonors{margin-top:7px}
+ .catMedal{font-size:11px;padding:5px}
+ .catMedal>div{width:28px;height:24px}
+ .catBoard{padding:10px 6px}
+ .catBoard h3{font-size:17px;margin:0 6px 4px}
+ .catBoard table{font-size:12px}
+ .catBoard thead th{font-size:10px;padding-inline:2px}
+ .catBoard svg{width:26px}
+ .catBoard th>div{gap:4px}
+ .catBoard tbody :is(th,td){padding-block:5px}
+ .resultActions button{min-width:0}
+}

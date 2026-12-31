@@ -96,17 +96,36 @@ function catHand(mine,shields){
  <div class="pawScroll"><div class="pawHand" role="group" aria-label="Bài trên tay">${cards||'Hết bài trên tay'}</div></div>`
 }
 function catResult(restart){
- const awards=[['saves','🛡️ Gỡ bom'],['toolsUsed','⚡ Dùng dụng cụ']].map(([key,label])=>{
+ const survivor=g.players.find(p=>!p.out)
+ const rows=g.players.map((p,i)=>({...p,i,won:g.teams?p.team===survivor.team:!p.out}))
+ rows.sort((a,b)=>Number(b.won)-Number(a.won)||Number(a.out)-Number(b.out))
+ const winners=rows.filter(p=>p.won)
+ const awards=[['saves','Gỡ bom','shield'],['toolsUsed','Dùng dụng cụ','shuffle']].map(([key,label,icon])=>{
    const best=Math.max(...g.players.map(p=>p[key]||0))
    if(!best)return ''
-   return '<div><b>'+label+' ×'+best+'</b>'+g.players.filter(p=>p[key]===best).map(p=>escapeName(p.name)).join(', ')+'</div>'
+   const names=g.players.filter(p=>p[key]===best).map(p=>escapeName(p.name))
+   return `<div class="catMedal"><div>${catSymbol(icon)}</div><section><b>${label} ×${best}</b>${names.join(', ')}</section></div>`
  }).join('')
- const rows=[...g.players].sort((a,b)=>Number(a.out)-Number(b.out))
- return `<section class="catResult"><div class="catAward">${catArt('ginger')}</div>
+ const sparks=Array.from({length:28},(_,i)=>`<i style="left:${i*37%100}%;--delay:${i%9*.095}s;--hue:${i*47%360}"></i>`).join('')
+ return `<section class="catResult">
+ <div class="catPodium">
+ <div class="catRain" aria-hidden="true">${sparks}</div>
+ <div class="victoryRibbon">★　Vô địch　★</div>
+ <div class="victors ${g.teams?'squad':''}">${winners.map(p=>face(p.i)).join('')}</div>
  <h2>${escapeName(g.winner)} thắng!</h2>
- <p>${escapeName(g.note)}</p><div class="catHonors">${awards}</div>
- <div class="scores">${rows.map(p=>`<div>${g.teams?teamBadge(p.team):''}${escapeName(p.name)}${p.out?' · Đã loại':''}<span>★ ${p.wins}　🃏 ${p.count}</span></div>`).join('')}</div>
- ${restart} <button onclick="returnToLobby()">Về sảnh</button></section>`
+ <p>${escapeName(g.note)}</p>
+ ${awards?`<div class="catHonors">${awards}</div>`:''}
+ </div>
+ <div class="catBoard">
+ <h3>Bảng điểm <span>Ván ${g.round}</span></h3>
+ <table><thead><tr><th>Người chơi</th><th>Gỡ bom</th><th>Còn bài</th><th>Sao</th></tr></thead>
+ <tbody>${rows.map(p=>`<tr class="${p.won?'champion':''}">
+ <th scope="row"><div>${face(p.i)}<div>${escapeName(p.name)}${p.i===g.me?' (bạn)':''}
+ <small>${g.teams?teamBadge(p.team):''}${p.out?'Đã loại':'Sống sót'}</small></div></div></th>
+ <td>${p.saves||0}</td><td>${p.count}</td><td>★ ${p.wins}</td></tr>`).join('')}</tbody></table>
+ </div>
+ <div class="resultActions">${restart}<button onclick="returnToLobby()">Về sảnh</button></div>
+ </section>`
 }
 function renderCats(restart){
  const me=g.players[g.me]
