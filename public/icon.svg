@@ -1,6 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-<defs><linearGradient id="a" x2=".6" y2="1"><stop stop-color="#9952eb"/><stop offset="1" stop-color="#251153"/></linearGradient></defs>
-<rect width="64" height="64" rx="16" fill="url(#a)"/>
-<g stroke="#fff" stroke-width="3"><rect x="10" y="12" width="29" height="39" rx="5" fill="#1694ff" transform="rotate(-18 25 32)"/><rect x="23" y="11" width="30" height="42" rx="5" fill="#ff4163" transform="rotate(12 38 32)"/></g>
-<path fill="#ffea72" d="M38 16Q38 31 51 32Q38 33 38 48Q37 33 25 32Q37 31 38 16"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs>
+<linearGradient id="l" x2=".3" y2="1"><stop stop-color="#77fff2"/><stop offset="1" stop-color="#18bacf"/></linearGradient>
+<linearGradient id="r" x2=".3" y2="1"><stop stop-color="#bd89ff"/><stop offset="1" stop-color="#7142ed"/></linearGradient>
+</defs>
+<path fill="#170e38" stroke="#170e38" stroke-width="12" stroke-linejoin="round" d="M50 8 90 28V72L50 92 10 72V28Z"/>
+<g stroke-linejoin="round" stroke-width="5">
+<path fill="#ffdc60" stroke="#ffdc60" d="M50 8 87 26 50 44 13 26Z"/>
+<path fill="url(#l)" stroke="url(#l)" d="M10 32 47 50V91L10 72Z"/>
+<path fill="url(#r)" stroke="url(#r)" d="M90 32 53 50V91L90 72Z"/>
+</g>
+<g fill="#241542">
+<ellipse cx="50" cy="26" rx="10" ry="5.5"/>
+<g transform="matrix(1 .5 0 1 10 32)"><circle cx="8" cy="9" r="5"/><circle cx="19" cy="20" r="5"/><circle cx="30" cy="31" r="5"/></g>
+<g transform="matrix(-1 .5 0 1 90 32)"><circle cx="9" cy="10" r="5"/><circle cx="28" cy="30" r="5"/></g>
+</g></svg>

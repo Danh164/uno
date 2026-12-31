@@ -1,4 +1,4 @@
-# Uno FO
+# Board Game
 
 Chạy npm start rồi mở http://localhost:3000 trong hai trình duyệt. Tạo phòng và nhập mã ở trình duyệt thứ hai. Phòng chạy cục bộ mất khi tắt máy chủ.
 

@@ -20,7 +20,7 @@ function selectMode(key){
  mode=key
  const data=games[key]
  document.body.dataset.game=key
- document.title=key==='uno'?'Uno FO':modes.names[key]+' · Uno FO'
+ document.title=modes.names[key]+' · Board Game'
  document.querySelector('.choice h2').textContent=modes.names[key]
  document.querySelector('.choice p').textContent=data.tag
  $('rules').innerHTML=data.rules
@@ -28,6 +28,7 @@ function selectMode(key){
  selectBots(Number($('bots').value))
 }
 selectMode('uno')
+document.title='Board Game'
 
 function wolfAction(action,data){
  return send(action,{day:g.day,phase:g.phase,round:g.round,...data})

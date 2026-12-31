@@ -114,6 +114,7 @@ function unoButton(){
  return `<button class="unoCall ${mine?'announceUno':''}" onclick="send('${mine?'uno':'catch'}',{target:${target}})">${label}</button>`
 }
 function render(){
+ document.title=(mode==='uno'?'Uno FO':modes.names[mode])+' · Board Game'
  $('home').hidden=true
  if($('home').contains?.($('error')))document.body.append($('error'))
  $('table').hidden=false

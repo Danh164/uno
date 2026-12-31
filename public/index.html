@@ -1,7 +1,14 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Uno FO</title>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Board Game</title>
+<meta name="theme-color" content="#150e37">
+<meta name="description" content="Chơi Uno FO, Mèo Nổ và Ma Sói cùng bạn bè hoặc thử sức với máy ngay trên trình duyệt.">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/cats.css">
-<div id="splash" role="status"><img src="/icon.svg" width="96" alt=""><strong>Uno FO</strong><div></div>Đang chuẩn bị bàn chơi…</div>
+<div id="splash" role="status">
+ <div class="roll" aria-hidden="true"><i>✦</i><img src="/icon.svg" width="116" height="116" alt=""><i>✦</i></div>
+ <strong>Board <em>Game</em></strong>
+ <p>Uno FO　·　Mèo Nổ　·　Ma Sói</p>
+ <div class="track"></div>Đang chuẩn bị bàn chơi…
+</div>
 <script>
 window.addEventListener('load',()=>{
  const splash=document.getElementById('splash')
@@ -13,7 +20,7 @@ window.addEventListener('load',()=>{
  setTimeout(()=>splash.remove(),450)
 })
 </script>
-<header><span><img src="/icon.svg" alt="" width="36"> Uno FO</span><nav aria-label="Tùy chọn bàn chơi">
+<header><span><img src="/icon.svg" alt="" width="36"> Board Game</span><nav aria-label="Tùy chọn bàn chơi">
 <button id="music" aria-label="Nhạc nền">♫</button>
 <button id="sound" aria-label="Âm thanh hiệu ứng">🔊</button>
 <details name="quick">
