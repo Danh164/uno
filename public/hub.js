@@ -45,6 +45,56 @@ function chat(event){
    wolfAction('chat',{text})
  }
 }
+let unreadWolf=0
+function openWolfChat(){
+ const box=$('wolfChat')
+ unreadWolf=0
+ $('chatBadge').textContent=''
+ box.showModal()
+ $('chatLog').scrollTop=$('chatLog').scrollHeight
+}
+function syncWolfChat(available,changed){
+ let box=$('wolfChat')
+ if(changed||!available){
+   box?.close()
+   box?.remove()
+   box=null
+   unreadWolf=0
+ }
+ if(!available)return
+ const night=g.phase==='night',me=g.players[g.me]
+ if(!box){
+   box=document.createElement('dialog')
+   box.id='wolfChat'
+   box.setAttribute('aria-labelledby','chatHeading')
+   box.innerHTML=`<div class="talkHead"><b id="chatHeading">${night?'Bầy sói · Kênh riêng':'Thảo luận làng'}</b>
+     <strong id="talkTime"></strong><button aria-label="Đóng thảo luận" onclick="$('wolfChat').close()">×</button></div>
+     <p>${night?'Chỉ sói còn sống đọc được tin trong đêm này.':'Tin nhắn công khai cho cả làng.'}${soloGame?' Máy trả lời theo mẫu.':''}</p>
+     <div id="chatLog" role="log"></div>
+     ${me.out?'<p>Bạn đang theo dõi, chỉ có thể đọc tin.</p>':`<form onsubmit="chat(event)"><input id="chatText" aria-label="Tin nhắn" placeholder="${night?'Nhắn cho bầy sói…':'Nhắn cho cả làng…'}" maxlength="160" autocomplete="off"><button>Gửi</button></form>`}
+     <button id="backToVote" onclick="$('wolfChat').close()"></button>`
+   document.body.append(box)
+ }
+ const messages=g.messages||[],log=$('chatLog')
+ const nearEnd=log.scrollHeight-log.scrollTop-log.clientHeight<25
+ const last=messages.findLastIndex(m=>m.seq!=null&&m.seq===box.lastSeq)
+ const fresh=messages.slice(last+1)
+ if(!box.open)unreadWolf+=fresh.filter(m=>m.i!==g.me).length
+ box.lastSeq=messages.at(-1)?.seq
+ if(changed||fresh.length){
+   log.innerHTML=messages.map(m=>`<div class="${m.i===g.me?'myMsg':''}"><b>#${m.i+1} ${escapeName(g.players[m.i].name)}</b><span>${escapeName(m.text)}</span></div>`).join('')||'<p>Chưa có tin nhắn. Hãy mở lời trước!</p>'
+   if(nearEnd||messages.at(-1)?.i===g.me)log.scrollTop=log.scrollHeight
+ }
+ $('chatBadge').textContent=unreadWolf||''
+ $('backToVote').textContent=me.out||g.voted!=null?'Trở lại bàn chơi':night?'Trở lại chọn nạn nhân':'Trở lại bỏ phiếu'
+}
+function updateWolfTask(){
+ const chosen=wolfTarget!=null
+ $('taskStep').textContent=chosen?'2/2 · Xác nhận lựa chọn':'1/2 · '+wolfVerb()
+ $('taskHint').textContent=chosen?'Đã chọn ghế '+(wolfTarget+1)+' · '+g.players[wolfTarget].name+'. Chạm ghế khác để đổi.':$('taskHint').dataset.prompt
+ $('lockVote').disabled=!chosen
+ $('lockVote').textContent=chosen?'Xác nhận · '+wolfVerb()+' '+g.players[wolfTarget].name:'Chọn một ghế sáng bên dưới'
+}
 let wolfTarget, wolfScene
 function wolfLandscape(){
  const houses=Array.from({length:13},(_,i)=>{
@@ -72,9 +122,7 @@ function wolfPortrait(i){
 function markWolf(i){
  wolfTarget=i===wolfTarget?null:i
  document.querySelectorAll('.village .villager').forEach((el,j)=>el.setAttribute('aria-pressed',String(j===wolfTarget)))
- const btn=$('lockVote')
- btn.disabled=wolfTarget==null
- btn.textContent=btn.disabled?'Chọn mục tiêu':wolfVerb()+' · '+g.players[wolfTarget].name
+ updateWolfTask()
 }
 function wolfVerb(){
  return g.phase==='day'?'Bỏ phiếu loại':({wolf:'Tấn công',seer:'Soi',guard:'Bảo vệ'})[g.players[g.me].role]
@@ -86,10 +134,6 @@ function renderExtra(restart){
  const changed=scene!==wolfScene
  if(changed||g.voted!=null)wolfTarget=null
  wolfScene=scene
- const input=!changed&&$('chatText')
- const focused=input&&document.activeElement===input
- const oldLog=$('chatLog')
- const scroll=oldLog&&oldLog.scrollHeight-oldLog.scrollTop-oldLog.clientHeight>15?oldLog.scrollTop:null
  const historyOpen=changed?undefined:$('table').querySelector('details')?.open
  const canAct=!g.winner&&g.choices.length>0&&g.voted==null
  const prompts={wolf:'Cùng bầy chọn một nạn nhân.',seer:'Soi một người để biết họ thuộc phe nào.',guard:'Bảo vệ một người. Không chọn cùng người hai đêm liên tiếp.',villager:'Bạn đang ngủ. Hãy chờ bình minh.'}
@@ -102,30 +146,31 @@ function renderExtra(restart){
    <em>${i+1}</em>${wolfPortrait(i)}<div><b>${escapeName(p.name)}${i===g.me?' (bạn)':''}</b>
    <small>${p.out?'Đã loại · ':''}${label}${g.winner?' · ★ '+p.wins:''}</small></div></button>`
  }).join('')
- const room=!soloGame&&!g.winner&&(!night||me.role==='wolf'&&!me.out)
- const messages=(g.messages||[]).map(m=>`<div><b>${escapeName(g.players[m.i].name)}</b> ${escapeName(m.text)}</div>`).join('')
+ const room=!g.winner&&(!night||me.role==='wolf'&&!me.out&&g.players.some((p,i)=>i!==g.me&&!p.out&&p.role==='wolf'))
+ const state=me.out?'Đang theo dõi':g.voted!=null?'✓ Đã xác nhận':'Chờ trời sáng'
  $('table').innerHTML=`<article class="extra village ${g.phase} ${changed?'dawn':''}">
  <div class="valeHeader">${wolfLandscape()}
  <div class="row"><button onclick="returnToLobby()">‹ Về sảnh</button><b>${night?'Đêm':'Ngày'} ${g.day}</b>
  ${g.winner?'🏆':'<strong id="timer"></strong>'}</div>
  <div class="valeNews" role="status">${escapeName(g.note)}</div></div>
  ${g.winner?`<div class="finish"><h2>${escapeName(g.winner)} thắng!</h2>${restart}</div>`:`
- <div class="wolfMission"><b>${modes.roles[me.role]}</b><span>${hint}</span></div>`}
+ <div class="wolfMission ${canAct?'mustAct':''}"><b>${modes.roles[me.role]}</b>
+ <div role="status"><strong id="taskStep">${state}</strong><div id="taskHint">${hint}</div></div>
+ ${room?`<button id="openTalk" onclick="openWolfChat()">💬 ${night?'Chat phe sói':'Thảo luận'} <span id="chatBadge"></span></button>`:''}</div>`}
  <div class="villageBody"><section>
  <div class="census"><b>Dân số · ${alive}/${g.players.length}</b><span>${g.winner?'Lộ diện':night?'Hành động bí mật':g.voteCount+' phiếu đã chốt'}</span></div>
+ ${canAct?`<button id="lockVote" class="gold" disabled onclick="wolfAction('vote',{target:wolfTarget})"></button>`:''}
  <div class="people">${people}</div>
- ${canAct?`<button id="lockVote" class="gold" ${wolfTarget==null?'disabled':''} onclick="wolfAction('vote',{target:wolfTarget})">${wolfTarget==null?'Chọn mục tiêu':wolfVerb()+' · '+escapeName(g.players[wolfTarget].name)}</button>`:''}
  </section><aside>
- ${room?`<section class="chat"><b>${night?'Kênh riêng · Phe sói':'Thảo luận làng'}</b>
- <div id="chatLog">${messages||'Chưa có tin nhắn'}</div>
- ${me.out?'':`<form onsubmit="chat(event)"><input id="chatText" placeholder="${night?'Nhắn cho bầy sói…':'Nhắn cho cả làng…'}" maxlength="160" autocomplete="off"><button>Gửi</button></form>`}</section>`:''}
+ ${room?`<button class="talkPreview" onclick="openWolfChat()"><b>${night?'Kênh riêng · Phe sói':'Thảo luận làng'} ↗</b>
+ <span>${g.messages.length?escapeName(g.players[g.messages.at(-1).i].name+' · '+g.messages.at(-1).text):'Mở hộp thoại để trao đổi'}</span></button>`:''}
  <details ${(historyOpen??!room)?'open':''}><summary>Nhật ký ván chơi</summary>${g.events.map(e=>'<p>'+escapeName(e)+'</p>').join('')}</details>
  </aside></div></article>`
- if(input&&$('chatText')){
-   $('chatText').value=input.value
-   if(focused)$('chatText').focus({preventScroll:true})
+ if(canAct){
+   $('taskHint').dataset.prompt=$('taskHint').textContent
+   updateWolfTask()
  }
- if($('chatLog'))$('chatLog').scrollTop=scroll??$('chatLog').scrollHeight
+ syncWolfChat(room,changed)
  globalThis.gameSound?.extra(g)
  updateClock()
 }

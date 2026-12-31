@@ -500,3 +500,18 @@ test('Ma Sói · chat đêm chỉ giữa sói sống, phiếu ngày chỉ công 
  assert.equal(modes.view(g,3).voteCount,1)
  assert.equal(modes.view(g,3).voted,undefined)
 })
+test('Ma Sói · máy chỉ trả lời trong kênh hợp lệ và không làm thay đổi phiếu',()=>{
+ const g={mode:'wolves',players:[],version:0}
+ modes.action(g,{action:'join',id:'me',solo:true,bots:6})
+ modes.action(g,{action:'start',id:'me'},0)
+ g.players.forEach((p,i)=>p.role=['wolf','wolf','guard','seer','villager','villager','villager'][i])
+ const talk=()=>modes.action(g,{id:'me',action:'chat',text:'Xin chào',round:1,day:1,phase:g.phase},1)
+ talk()
+ assert.deepEqual(modes.view(g,0).messages.map(m=>m.i),[0,1])
+ assert.deepEqual(modes.view(g,2).messages,[])
+ assert.deepEqual(g.votes,{})
+ g.phase='day'
+ talk()
+ assert.equal(g.messages.length,2)
+ assert.deepEqual(g.messages.map(m=>m.seq),[3,4])
+})

@@ -31,6 +31,7 @@ const modes=(()=>{
    g.winner=null
    g.events=[]
    g.messages=[]
+   g.chatSeq=0
    g.ballot=[]
    for(const p of g.players)Object.assign(p,{out:false,cards:[],memo:[],protected:null})
    if(g.mode==='cats'){
@@ -235,7 +236,22 @@ const modes=(()=>{
        const pack=g.phase==='night'
        check(text&&(!pack||g.players[i].role==='wolf'))
        const channel=pack?'packChat':'messages'
-       g[channel]=[...(g[channel]||[]),{i,text}].slice(-30)
+       const post=(i,text)=>{
+         g.chatSeq=(g.chatSeq||0)+1
+         g[channel]=[...(g[channel]||[]),{i,text,seq:g.chatSeq}].slice(-30)
+       }
+       post(i,text)
+       const bots=alive(g).filter(j=>g.players[j].bot&&(!pack||g.players[j].role==='wolf'))
+       if(bots.length){
+         const j=pick(bots)
+         const target=pick(choices(g,j))
+         const name=g.players[target].name
+         post(j,pack?'Hay mình cùng nhắm vào '+name+'?':pick([
+           'Mình muốn nghe '+name+' giải thích trước khi bỏ phiếu.',
+           'Còn '+alive(g).length+' người. Có ai soi được sói chưa?',
+           'Mình chưa chắc về ghế '+(target+1)+'. Mọi người nghĩ sao?'
+         ]))
+       }
      }else{
        check(b.action==='vote'&&g.votes[i]==null&&choices(g,i).includes(b.target))
        g.votes[i]=b.target

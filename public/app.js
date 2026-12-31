@@ -240,6 +240,10 @@ function updateClock(){
  if(timer){
    if(mode!=='wolves'||(g.choices.length&&g.voted==null))globalThis.gameSound?.tick(mode==='wolves'?{...g,turn:g.me}:g,Math.ceil(left/1000))
    timer.textContent=Math.ceil(left/1000)+'s'
+   if(mode==='wolves'&&$('talkTime')){
+     $('talkTime').textContent=timer.textContent
+     $('talkTime').classList.toggle('urgent',left<=10000)
+   }
    timer.className=left<=5000&&!(soloGame?.players[g.turn].bot)?'urgent':''
  }
  if((!left||(g.uno?.botAt&&Date.now()+clockOffset>=g.uno.botAt))&&!busy&&!document.hidden)send('poll')
