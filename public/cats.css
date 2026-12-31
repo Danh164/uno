@@ -198,14 +198,18 @@ body:has(.extra.cats){padding-block:12px}
 .pawTitle span{color:#ffdb82;font-weight:700}
 .pawScroll{overflow-x:auto;scrollbar-width:thin;scrollbar-color:#9264c7 transparent}
 .pawHand{display:flex;align-items:center;justify-content:center;width:max-content;min-width:100%;padding:20px 8px 16px;gap:clamp(3px,1vw,12px);color:#ccb8ef}
-.cats .pawCard{--tone:#1262a2;position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;width:clamp(50px,16.25vw,min(116px,14svh));aspect-ratio:2/3;padding:0;border-radius:10%;border:3px solid #fff4ce;overflow:hidden;background:var(--tone);color:white;opacity:1;box-shadow:0 4px #090722,0 6px 10px #0c041faa;transform:translateY(var(--drop)) rotate(calc(var(--tilt)*2.2deg));container-type:inline-size;isolation:isolate}
-.pawCard.paw-reverse{--tone:#c33620}
-.pawCard.paw-shuffle{--tone:#067360}
-.pawCard.paw-swap{--tone:#982790}
-.pawCard.paw-shield{--tone:#4134ae}
-.pawCard .catArt{position:absolute;inset:0;z-index:-2}
-.pawCard:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 47%,var(--tone) 73%)}
-.pawCard i:not(.catArt){position:absolute;top:3%;left:4%;border-radius:50%;background:var(--tone);font:900 30cqw/1.2 system-ui;width:37%;box-shadow:0 0 0 1px white}
+.cats .pawCard{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;width:clamp(78px,19vw,min(116px,14svh));aspect-ratio:2/3;padding:0;border-radius:10%;border:3px solid #fff4ce;overflow:hidden;background:var(--tone);color:white;opacity:1;box-shadow:0 4px #090722,0 6px 10px #0c041faa;transform:translateY(var(--drop)) rotate(calc(var(--tilt)*2.2deg));container-type:inline-size;isolation:isolate}
+.paw-scan{--tone:#1465b5;--pop:#42eaff}
+.paw-reverse{--tone:#b9380b;--pop:#ffb931}
+.paw-shuffle{--tone:#046858;--pop:#39f0a9}
+.paw-shield{--tone:#5231a8;--pop:#b794ff}
+.paw-skip{--tone:#ae154a;--pop:#ff7896}
+.paw-bottom{--tone:#184188;--pop:#7293ff}
+.cats .pawCard,.catReveal .catPrint:has(.pawSymbol){
+ background:linear-gradient(transparent 40%,var(--tone) 76%),repeating-conic-gradient(from 12deg at 50% 40%,#fff2 0 9deg,transparent 9deg 23deg),radial-gradient(circle at 50% 38%,var(--pop),var(--tone) 73%)
+}
+.pawSymbol{position:absolute;width:81%;top:12%;left:9.5%;filter:drop-shadow(0 3px 0 #16083166)}
+.catReveal .pawSymbol{top:22%}
 .pawCard b{font:950 18cqw/1.25 system-ui;white-space:nowrap;letter-spacing:-.6cqw;text-shadow:0 2px #160e4599}
 .pawCard span{font:650 11cqw/1.6 system-ui;margin-bottom:6%;white-space:nowrap}
 .cats .pawCard:enabled{box-shadow:0 0 0 2px #ffcf44,0 5px 12px #0b0626}
@@ -216,10 +220,8 @@ body:has(.extra.cats){padding-block:12px}
 }
 @media(max-width:540px){
  .cats .pawCard{border-width:2px}
- .pawCard span{display:none}
- .pawCard b{margin-bottom:10%;font-size:19cqw}
- .pawCard.paw-shield span{display:block;font-size:14cqw}
- .pawCard.paw-shield b{margin-bottom:0}
+ .pawCard span{font-size:12cqw}
+ .pawCard b{font-size:19cqw}
  .pawTitle{font-size:12px}
  .pawHand{padding-inline:5px;gap:3px}
 }
@@ -249,8 +251,6 @@ body:has(.extra.cats){padding-block:12px}
  .cats .slotEnds button{font-size:12px;gap:4px}
 }
 .catDock{margin-top:10px}
-.pawCard.paw-skip{--tone:#992780}
-.pawCard.paw-bottom{--tone:#215a94}
 .cats .pawHint{position:static;display:block;font-size:12px;color:#e6d3ff}
 
 /* Keep seat order fixed while the turn direction changes. */

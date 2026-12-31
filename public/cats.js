@@ -1,4 +1,32 @@
-const catFaces={shield:['Tự gỡ bom','midnight','🛡️'],scan:['Xem 3 lá đầu','scan',''],skip:['Không rút','swap','⊘'],reverse:['Đổi chiều, bỏ lượt','ginger','↶'],shuffle:['Trộn bộ bài','fish','⇄'],bottom:['Rút lá cuối','midnight','↓'],bomb:['','bomb','']}
+const catFaces={
+ shield:{hint:'Tự gỡ bom',symbol:`
+   <path fill="#87f5ff" d="M50 5 Q68 18 89 19 Q91 75 50 94 Q9 75 11 19 Q32 18 50 5Z"/>
+   <path fill="#5362e9" stroke="none" d="M50 17 Q63 25 78 28 Q76 65 50 81 Q24 65 22 28 Q37 25 50 17"/>
+   <path fill="none" stroke="#fff395" stroke-width="10" d="M32 47l13 13 23-27"/>`},
+ scan:{hint:'Xem 3 lá đầu',symbol:`
+   <rect x="16" y="17" width="37" height="55" rx="5" transform="rotate(-25 35 45)" fill="#ffe162"/>
+   <rect x="47" y="17" width="37" height="55" rx="5" transform="rotate(25 65 45)" fill="#ffe162"/>
+   <rect x="30" y="6" width="40" height="57" rx="5"/>
+   <path d="M8 60Q50 10 92 60Q50 110 8 60Z"/>
+   <circle cx="50" cy="60" r="18" fill="#47ddff"/><ellipse cx="50" cy="60" rx="4" ry="10" fill="#201331"/>`},
+ skip:{hint:'Không rút',symbol:`
+   <circle cx="50" cy="50" r="41"/><circle cx="50" cy="50" r="26" fill="#ef346d"/>
+   <path d="M18 29L29 18 82 71 71 82Z"/>`},
+ reverse:{hint:'Đảo + bỏ lượt',symbol:`
+   <path d="M50 8L17 30 50 52V39Q71 35 84 54Q84 25 50 21Z"/>
+   <path transform="rotate(180 50 50)" fill="#ffed77" d="M50 8L17 30 50 52V39Q71 35 84 54Q84 25 50 21Z"/>`},
+ shuffle:{hint:'Trộn bộ bài',symbol:`
+   <path fill="#ffe463" d="M6 16H20C45 16 57 66 70 66V52L96 75 70 96V83C40 83 33 33 20 33H6Z"/>
+   <path d="M6 16H20C45 16 57 66 70 66V52L96 75 70 96V83C40 83 33 33 20 33H6Z" transform="translate(0 100) scale(1 -1)"/>`},
+ bottom:{hint:'Rút lá cuối',symbol:`
+   <path fill="#ffdf52" d="M10 51L50 35 90 51 50 69Z"/>
+   <path d="M10 38L50 22 90 38 50 56Z"/>
+   <path d="M10 25L50 9 90 25 50 43Z"/>
+   <path fill="#ffdf52" d="M39 48H61V68H78L50 95 22 68H39Z"/>`}
+}
+function catSymbol(key){
+ return `<svg class="pawSymbol" aria-hidden="true" viewBox="0 0 100 100" fill="#fff9e6" stroke="#22143e" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">${catFaces[key].symbol}</svg>`
+}
 function catArt(item){
  return `<i class="catArt art-${item}" aria-hidden="true"></i>`
 }
@@ -31,12 +59,12 @@ function catHand(mine,shields){
  const groups=new Map()
  for(const key of g.hand)groups.set(key,(groups.get(key)||0)+1)
  const cards=Array.from(groups,([key,count],i)=>{
-   const [hint,art,icon]=catFaces[key]
+   const {hint}=catFaces[key]
    const label=modes.items[key]
    const tilt=Math.max(-3,Math.min(3,i-(groups.size-1)/2))
    return `<button class="pawCard paw-${key}" data-tool="${key}" style="--tilt:${tilt};--drop:${tilt*tilt}px"
      aria-label="${label} · ${count} lá · ${hint}" title="${hint}" ${mine&&allowed[key]?`onclick="send('tool',{tool:'${key}'})"`:'disabled'}>
-     ${catArt(art)}${icon?`<i aria-hidden="true">${icon}</i>`:''}${count>1?`<strong class="pawCount">×${count}</strong>`:''}<b>${label}</b><span>${hint}</span></button>`
+     ${catSymbol(key)}${count>1?`<strong class="pawCount">×${count}</strong>`:''}<b>${label}</b><span>${hint}</span></button>`
  }).join('')
  return `<div class="pawTitle"><b>Bài của bạn · ${g.hand.length} lá</b><span>${shields?'🛡️ '+shields+' lá Gỡ bom':'Không có Gỡ bom'}</span></div>
  <div class="pawScroll"><div class="pawHand" role="group" aria-label="Bài trên tay">${cards||'Hết bài trên tay'}</div></div>`
@@ -115,7 +143,7 @@ function revealCat(event){
  effect.className='catReveal '+(event.blocked?'saved':hit?'exploded':'found')
  effect.setAttribute('aria-hidden','true')
  effect.style.setProperty('--side',event.lane?'1':'-1')
- effect.innerHTML=`<div class="flashRing"></div><div class="catPrint">${catArt(catFaces[event.card][1])}</div><b>${escapeName(label)}</b>`
+ effect.innerHTML=`<div class="flashRing"></div><div class="catPrint paw-${event.card}">${hit?catArt('bomb'):catSymbol(event.card)}</div><b>${escapeName(label)}</b>`
  if(hit){
    const sparks=Array.from({length:16},(_,i)=>
      '<i style="--angle:'+i*22.5+'deg;--reach:'+(70+(i*37)%56)+'px"></i>').join('')
