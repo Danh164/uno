@@ -143,9 +143,79 @@ function renderCats(restart){
    const row=focused.parentElement
    row.scrollLeft=focused.offsetLeft-(row.clientWidth-focused.clientWidth)/2
  }
- if(active?.type==='draw'&&active.card)revealCat(active)
+ if(active?.type==='shuffle')shuffleCats()
+ if(active?.type==='draw'){
+   if(active.card==='bomb'||!flyCat(active)){
+     if(active.card)revealCat(active)
+   }
+ }
  globalThis.gameSound?.extra(g)
  updateClock()
+}
+function catMotion(){
+ return !!Element.prototype.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+function shuffleCats(){
+ const deck=document.querySelector('.lanes .catDeck')
+ if(!deck||!catMotion())return
+ const count=Math.min(10,g.deckCount)
+ const spread=Math.min(deck.offsetWidth*.72,deck.parentElement.clientWidth*.23)
+ for(let i=0;i<count;i++){
+   const side=i%2?1:-1
+   const layer=document.createElement('div')
+   layer.className='catPrint mixLayer'
+   layer.setAttribute('aria-hidden','true')
+   layer.innerHTML=catArt('ginger')
+   deck.append(layer)
+   const x=spread*side
+   const motion=layer.animate([
+     {transform:'translate(0,0)'},
+     {transform:`translate(${x}px,${-7-i}px) rotate(${side*(9+i)}deg)`,offset:.34},
+     {transform:`translate(${x*.82}px,-12px) rotate(${-side*7}deg)`,offset:.53},
+     {transform:`translate(${-x*.08}px,${-i}px) rotate(2deg)`,offset:.84},
+     {transform:'translate(0,0)'}
+   ],{duration:610,delay:i*22,easing:'ease-in-out',fill:'backwards'})
+   motion.onfinish=()=>layer.remove()
+ }
+}
+function flyCat(event){
+ const board=document.querySelector('.cats')
+ const deck=board.querySelector('.lanes .catDeck')
+ if(!deck||!catMotion())return false
+ const own=event.actor===g.me
+ const target=own?board.querySelector('.paw-'+event.card):board.querySelector('.catSeats').children[event.actor]
+ if(!target)return false
+ const box=board.getBoundingClientRect(),start=deck.getBoundingClientRect(),end=target.getBoundingClientRect()
+ const x=start.left+start.width/2,y=start.top+start.height/2
+ const dx=Math.max(box.left+30,Math.min(box.right-30,end.left+end.width/2))-x
+ const dy=end.top+end.height/2-y
+ const card=document.createElement('div')
+ card.className='flyingPaw'
+ card.setAttribute('aria-hidden','true')
+ card.style.left=x-box.left+'px'
+ card.style.top=y-box.top+'px'
+ card.innerHTML=`<div class="catPrint">${catArt('ginger')}</div>`
+ if(own)card.innerHTML+=`<div class="pawCard paw-${event.card}">${catSymbol(event.card)}<b>${modes.items[event.card]}</b></div>`
+ board.append(card)
+ const middle=box.left+box.width/2-x
+ const frame=(tx,ty,angle,size,turn)=>`translate(-50%,-50%) translate(${tx}px,${ty}px) rotate(${angle}deg) scale(${size}) scaleX(${turn===90?0:1})`
+ const duration=own?1050:650
+ const motion=card.animate([
+   {transform:frame(0,0,-5,1,0),opacity:1},
+   {transform:frame(event.bottom?-38:18,event.bottom?25:-22,event.bottom?-15:8,1.04,0),offset:.18},
+   ...(own?[{transform:frame(middle*.6,-18,5,1.08,90),offset:.32}]:[]),
+   {transform:frame(middle,own?-12:dy*.42,2,own?1.12:.73,own?180:0),offset:.46},
+   {transform:frame(middle,own?-10:dy*.68,-2,own?1.08:.56,own?180:0),offset:.7,opacity:1},
+   {transform:frame(dx,dy,0,own ? .55 : .22,own?180:0),opacity:0}
+ ],{duration,easing:'ease-in-out'})
+ if(own){
+   const flip={duration,easing:'ease-in-out',fill:'forwards'}
+   card.firstElementChild.animate([{opacity:1,offset:.319},{opacity:0,offset:.32},{opacity:0,offset:1}],flip)
+   card.lastElementChild.animate([{opacity:0,offset:0},{opacity:0,offset:.319},{opacity:1,offset:.32}],flip)
+ }
+ motion.onfinish=()=>card.remove()
+ target.animate([{filter:'brightness(1)'},{filter:'brightness(1.75)'},{filter:'brightness(1)'}],{delay:duration-180,duration:340})
+ return true
 }
 function revealCat(event){
  const effect=document.createElement('div')
