@@ -534,14 +534,14 @@ function horsePage(restart){
  map+='<div class="raceTile raceGoal" style="left:50%;top:50%">↺</div>'
  const tokens=g.players.map((p,i)=>p.pawns.map((x,j)=>{
    const can=i===g.me&&options.some(m=>m.j===j),done=x===party.finish
-   return `<button id="pony-${i}-${j}" aria-label="Ngựa ${j+1}, ghế ${i+1}" class="pony ${x<0||done?'inStall':''} ${done?'parked':''}" style="${place(racePoint(i,j,x))};--silk:${color(i)}" ${can?`onclick="playMove('move',${j})"`:'disabled'}>
+   return `<button id="pony-${i}-${j}" aria-label="Ngựa ${j+1}, ghế ${i+1}" class="pony ${x<0||done?'inStall':''} ${done?'parked':''}" style="${place(racePoint(i,j,x))};--silk:${color(i)}" ${can?`data-pony="${j}" onclick="playMove('move',${j})"`:'disabled'}>
     ${carvedHorse(i,j)}
     <b>${done?'✓':j+1}</b></button>`
  }).join('')).join('')
  // All horses in the stable share a gate. Clicking it releases the first eligible horse.
  const targets=options.filter((m,k)=>options.findIndex(o=>o.to===m.to)===k).map(m=>{
    const label=m.hit?'Đá ngựa đối thủ':m.from<0?'Xuất chuồng':m.to===party.finish?'Về đích':'Đi đến ô sáng'
-   return `<button type="button" class="raceTarget${m.hit?' capture':''}" aria-label="${label} bằng ngựa ${m.j+1}" style="${place(racePoint(m.i,m.j,m.to,false))}" onclick="playMove('move',${m.j})"></button>`
+   return `<button type="button" data-dest="${m.to}" class="raceTarget${m.hit?' capture':''}" aria-label="${label} bằng ngựa ${m.j+1}" style="${place(racePoint(m.i,m.j,m.to,false))}" onclick="playMove('move',${m.j})"></button>`
  }).join('')
  const roster=g.players.map((p,i)=>{
    const count=p.pawns.filter(x=>x===party.finish).length
@@ -552,7 +552,7 @@ function horsePage(restart){
  const die=a.die||a.event?.die
  const dots=diePips(die||1)
  const status=over?'🏆 '+escapeName(g.winner)+' thắng!':mine?(a.die?'Chọn ngựa hoặc ô đích':'Đến lượt bạn!'):'Lượt '+name(g.turn)
- const controls=over?(g.me===0?restart:'Chờ chủ phòng chơi lại'):options.map(m=>`<button onclick="playMove('move',${m.j})">${m.j+1} · ${m.hit?'Đá '+name(m.hit.i):m.from<0?'Ra sân':m.to===party.finish?'Ô 6 · Về đích':m.to>=party.trackLength?'Vào ô '+(m.to-party.trackLength+1):m.from+' → '+m.to}</button>`).join('')
+ const controls=over?(g.me===0?restart:'Chờ chủ phòng chơi lại'):options.map(m=>`<button data-choice="${m.j}" onclick="playMove('move',${m.j})">${m.j+1} · ${m.hit?'Đá '+name(m.hit.i):m.from<0?'Ra sân':m.to===party.finish?'Ô 6 · Về đích':m.to>=party.trackLength?'Vào ô '+(m.to-party.trackLength+1):m.from+' → '+m.to}</button>`).join('')
  $('table').innerHTML=`<article class="raceRoom" style="--turn:${color(g.turn)}">
  <div class="raceTop"><button onclick="returnToLobby()">‹ Về sảnh</button><strong>Cờ cá ngựa</strong><b>${soloGame?'Đấu máy':g.code}</b></div>
  ${podium}<div class="raceLayout"><div class="raceMap">${map+targets+tokens}</div>
@@ -563,6 +563,27 @@ function horsePage(restart){
  <div class="raceNote">${escapeName(g.note||'↺ Ngược chiều kim đồng hồ · Tung 1 hoặc 6 để ra sân.')}</div></div>
  <div class="raceSeats">${roster}</div>
  <details><summary>Nhật ký đường đua</summary>${(a.log||[]).map(escapeName).join('<br>')}</details></section></div></article>`
+ if(options.length){
+   const room=$('table').querySelector('.raceRoom')
+   let hovered,focused
+   function preview(){
+     const move=hovered||focused
+     room.classList.toggle('previewing',!!move)
+     room.querySelectorAll('.movePreview').forEach(el=>el.classList.remove('movePreview'))
+     if(move)room.querySelectorAll(`[data-pony="${move.j}"],[data-choice="${move.j}"],[data-dest="${move.to}"]`).forEach(el=>el.classList.add('movePreview'))
+   }
+   for(const move of options){
+     const buttons=room.querySelectorAll(`[data-pony="${move.j}"],[data-choice="${move.j}"],[data-dest="${move.to}"]`)
+     for(const button of buttons){
+       // A shared starting square releases the first eligible horse.
+       if(button.onpointerenter)continue
+       button.onpointerenter=()=>{hovered=move;preview()}
+       button.onpointerleave=button.onpointercancel=()=>{hovered=null;preview()}
+       button.onfocus=()=>{if(button.matches(':focus-visible')){focused=move;preview()}}
+       button.onblur=()=>{focused=null;preview()}
+     }
+   }
+ }
  if(!over)updateClock()
  if(!a.event)return
  const e=a.event

@@ -454,3 +454,17 @@ body:has(.raceRoom){max-width:1230px;background:radial-gradient(ellipse at 25% 3
  width:7%;border:.6cqw solid #fff9c8;border-radius:50%;
  box-shadow:0 0 1cqw #ff9d00,inset 0 0 .8cqw #ff9d00
 }
+
+/* Pair the selected horse with its landing square and move button. */
+.previewing .pony:enabled:not(.movePreview){background:none;box-shadow:none}
+.previewing .pony:enabled:not(.movePreview) svg{animation:none}
+.previewing .raceTarget:not(.movePreview)::after{opacity:.38}
+.raceMap .pony.movePreview:enabled,.raceChoices button.movePreview{
+ background:#a6ffec;box-shadow:0 0 0 2px white,0 0 0 5px #008479,0 0 24px 5px #4effdb
+}
+.raceMap .pony.movePreview svg{animation:none;transform:translateY(-10%) scale(1.22)}
+.raceMap .raceTarget.movePreview::after{
+ animation:none;border:solid .65cqw #fff;inset:-8%;background:#52ffe8;
+ box-shadow:0 0 0 .5cqw #00786f,0 0 3cqw 1cqw #4effdb,inset 0 0 0 .5cqw #009485
+}
+.raceMap .raceTarget.capture.movePreview::after{background:transparent;inset:-13%}
