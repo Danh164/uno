@@ -646,7 +646,7 @@ test('Vẽ hình · kiểm soát bút, đáp án và lượt cũ',()=>{
  partyStep(g,1,'chooseWord',{target:0})
  assert.throws(()=>partyStep(g,0,'guess',{text:g.word,page:0}))
  partyStep(g,0,'guess',{text:g.word})
- assert.deepEqual(g.players.map(p=>p.score),[125,125])
+ assert.deepEqual(g.players.map(p=>p.score),[140,140])
  assert.ok(g.winner)
 })
 test('Cá ngựa · đá quân và về đích',()=>{
@@ -759,7 +759,7 @@ test('Vẽ hình · nhiều người đoán đúng, gợi ý và điểm theo th
  act(2,'poll',12000)
  assert.equal(g.word,word)
  act(1,'guess',17000)
- assert.equal(g.players[1].score,95)
+ assert.equal(g.players[1].score,110)
  assert.equal(g.board.page,0)
  assert.throws(()=>act(1,'guess',18000))
  assert.ok(!JSON.stringify(modes.view(g,2)).includes(word))
@@ -850,4 +850,52 @@ test('Kho vẽ · 200 tranh khác nhau, nét nằm trong bảng, máy nhận ra 
    assert.equal(g.board.solved.length,1,word)
  }
  assert.equal(signatures.size,200)
+})
+
+function artRoom(config={}){
+ const g={mode:'paint',players:[],version:0}
+ const act=(id,action,data={},t=0)=>modes.action(g,{id:String(id),action,round:g.round,page:g.board?.page,...data},t)
+ act(0,'join',{name:'A'})
+ const settings={bots:0,seconds:30,rounds:2,level:'',topic:'',...config}
+ act(0,'paintSettings',settings)
+ return {g,act,settings}
+}
+test('Phòng vẽ · cấu hình chủ phòng, ưu tiên ghế người thật và chơi lại',()=>{
+ const {g,act,settings}=artRoom({bots:9,level:'Dễ'})
+ act(1,'join',{name:'B'})
+ assert.equal(g.config.bots,8)
+ assert.throws(()=>act(1,'paintSettings',{...settings,bots:0}))
+ assert.throws(()=>act(0,'paintSettings',{...settings,bots:1,words:'hoa, táo, chuối'}))
+ act(0,'start')
+ assert.equal(g.players.length,10)
+ assert.equal(g.board.total,20)
+ assert.ok(g.options.every(w=>require('./public/paint-library').info[w].level==='Dễ'))
+ assert.throws(()=>act(0,'paintSettings',settings))
+ while(!g.winner)act(0,'poll',{},g.deadline)
+ assert.equal(g.gallery.length,20)
+ act(0,'start')
+ assert.equal(g.players.length,10)
+ assert.equal(g.gallery.length,0)
+})
+test('Vẽ hình · từ riêng, cảm xúc, thưởng tốc độ và chuỗi, thư viện cuối ván',()=>{
+ const {g,act}=artRoom({words:'vầng trăng, hồ sen, cây bút'})
+ act(1,'join',{name:'B'})
+ assert.equal(modes.view(g,1).custom,undefined)
+ act(0,'start')
+ const strokes=[[1,6,2,3,30,90]]
+ for(let i=0;i<4;i++){
+   const artist=i%2,other=1-artist,t=2000*i
+   act(artist,'chooseWord',{target:0},t)
+   assert.equal(g.deadline,t+30000)
+   assert.equal(modes.view(g,other).keyword,undefined)
+   act(artist,'ink',{strokes},t)
+   act(other,'react',{emoji:'🔥'},t)
+   assert.throws(()=>act(other,'react',{emoji:'🔥'},t+1))
+   assert.equal(modes.view(g,other).gallery,undefined)
+   act(other,'guess',{text:g.word},t+1000)
+   assert.equal(g.board.history[i].solved[0].points,i<2?84:94)
+ }
+ assert.equal(g.board.reactions.length,4)
+ assert.deepEqual(modes.view(g,1).gallery,[strokes,strokes,strokes,strokes])
+ assert.equal(g.players[1].score,228)
 })

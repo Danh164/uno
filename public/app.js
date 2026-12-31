@@ -51,7 +51,8 @@ function join(code,solo){
 }
 async function send(action,data={}){
  if(busy){
-   if(['color','uno','catch','vote','draw','tool','place','switchTeam','chat','roll','move','buy','pass','hint','guess','chooseWord','ink','accuse','discuss'].includes(action))queuedInput={version:g.version,action,data}
+   if(action==='react'&&queuedInput)return
+   if(['color','uno','catch','vote','draw','tool','place','switchTeam','chat','roll','move','buy','pass','hint','guess','chooseWord','ink','react','paintSettings','accuse','discuss'].includes(action))queuedInput={version:g.version,action,data}
    return
  }
  busy=true
@@ -88,7 +89,7 @@ async function send(action,data={}){
    busy=false
    const pick=queuedInput
    queuedInput=null
-   if(pick&&(g.version===pick.version||['vote','chat','guess','chooseWord','ink','accuse','discuss'].includes(pick.action)))send(pick.action,pick.data)
+   if(pick&&(g.version===pick.version||['vote','chat','guess','chooseWord','ink','react','paintSettings','accuse','discuss'].includes(pick.action)))send(pick.action,pick.data)
  }
 }
 function setTheme(value){
@@ -139,7 +140,7 @@ function render(){
  $('table').hidden=false
  const waiting=g.turn==null
  const bar=`<div class="toolbar"><button onclick="returnToLobby()">‹ Về sảnh</button><b>${soloGame?'Đấu máy':'Phòng '+g.code}</b></div>`
- const ready=g.teams?modes.teamsReady(g):g.players.length>=(mode==='uno'?2:modes.min(mode))
+ const ready=g.teams?modes.teamsReady(g):g.players.length+(g.config?.bots||0)>=(mode==='uno'?2:modes.min(mode))
  const restart=g.me===0?'<button class="gold" onclick="send(\'start\')" '+(ready?'':'disabled')+'>'+(waiting?'Bắt đầu':'Chơi lại')+'</button>':'Chờ chủ phòng bắt đầu'
  if(waiting){
    const markup=waitingRoom(restart)
@@ -275,7 +276,7 @@ function updateClock(){
    }
    timer.className=left<=5000&&!(soloGame?.players[g.turn].bot)?'urgent':''
  }
- const paintDue=soloGame&&mode==='paint'&&!g.board.choosing&&((g.board.revealed<2&&left<=40000-20000*g.board.revealed)||soloGame.guessers.some(b=>b.at<=Date.now()))
+ const paintDue=soloGame&&mode==='paint'&&!g.board.choosing&&((g.board.revealed<2&&left<=g.board.seconds*1000*(2-g.board.revealed)/3)||soloGame.guessers.some(b=>b.at<=Date.now()))
  if((paintDue||!left||(g.uno?.botAt&&Date.now()+clockOffset>=g.uno.botAt))&&!busy&&!document.hidden)send('poll')
 }
 setInterval(updateClock,200)
@@ -407,7 +408,8 @@ function waitingRoom(restart){
  ${g.teams?`<p>Đồng đội · ${modes.teamsReady(g)?'Hai đội đã cân bằng':'Cần hai đội bằng nhau, mỗi đội 2–5 người'}</p>
  <button class="switchTeam" onclick="send('switchTeam')">⇄ Sang đội ${modes.teamNames[1-g.players[g.me].team]}</button>`:''}
  <div class="roster">${g.players.map((p,i)=>`<div>${face(i)}${escapeName(p.name)}${i===g.me?' (bạn)':''}${i===0?' ★':''}${g.teams?teamBadge(p.team):''}</div>`).join('')}</div>
- ${!g.teams&&g.players.length<modes.min(mode)?'<p>Cần ít nhất '+modes.min(mode)+' người để bắt đầu.</p>':''}
+ ${mode==='paint'?artSettings():''}
+ ${!g.teams&&g.players.length+(g.config?.bots||0)<modes.min(mode)?'<p>Cần ít nhất '+modes.min(mode)+' người để bắt đầu.</p>':''}
  ${restart}</section>`
 }
 

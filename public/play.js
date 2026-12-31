@@ -126,12 +126,102 @@ function spyPage(restart){
 function replyBoxSpy(vote){
  return `<form class="reply" onsubmit="spyPost(event)"><input id="spyText" maxlength="100" autocomplete="off" required placeholder="${vote?'Ý kiến của bạn…':'Mô tả mà không nói từ khóa…'}"><button>Gửi</button></form>`
 }
+function artSettings(){
+ const c=g.config
+ const field=(key,label,values)=>`<label>${label}<select name="${key}">${values.map(v=>`<option value="${v}" ${c[key]===v?'selected':''}>${v===''?'Tất cả':v}</option>`).join('')}</select></label>`
+ const summary=`${c.rounds} vòng · ${c.seconds}s · ${c.bots} máy · ${g.wordCount?g.wordCount+' từ riêng':[c.topic,c.level].filter(Boolean).join(' · ')||'Tất cả từ'}`
+ if(g.me!==0)return `<p>${summary}</p>`
+ return `<details class="artConfig"><summary>⚙ Tùy chỉnh phòng</summary>
+ <form onsubmit="saveArtSettings(event)">
+ ${field('rounds','Số vòng',Array.from({length:10},(_,i)=>i+1))}
+ ${field('seconds','Giây mỗi tranh',[30,45,60,90,120])}
+ ${field('bots','Thêm máy',Array.from({length:11-g.players.length},(_,i)=>i))}
+ ${field('level','Độ khó',['',...paintLibrary.levels])}
+ ${field('topic','Chủ đề',['',...new Set(Object.values(paintLibrary.info).map(r=>r.topic))])}
+ <label>Từ riêng (tùy chọn)<textarea name="words" placeholder="Ví dụ: cá voi, núi lửa, xe đạp">${escapeName((g.custom||[]).join(', '))}</textarea></label>
+ <small>3–200 từ, cách nhau bằng dấu phẩy. Dùng với 0 máy và không lọc. Bạn bè vào sau sẽ thay ghế máy. Kho nhỏ có thể lặp từ.</small>
+ <button class="create">Lưu cài đặt</button></form></details><p>${summary}</p>`
+}
+function saveArtSettings(e){
+ e.preventDefault()
+ const data=Object.fromEntries(new FormData(e.target))
+ for(const key of ['rounds','seconds','bots'])data[key]=Number(data[key])
+ send('paintSettings',data)
+}
+let reactionKey='',lastEmoji=0
+function reactArt(emoji){
+ send('react',{emoji,round:g.round,page:g.board.page})
+}
+function paintReactions(){
+ const key=[g.code,g.round].join('/')
+ if(key!==reactionKey){lastEmoji=0;reactionKey=key}
+ for(const event of g.board.reactions){
+   if(event.seq<=lastEmoji)continue
+   lastEmoji=event.seq
+   if(Date.now()+clockOffset-event.time>4500)continue
+   const bubble=document.createElement('span')
+   bubble.textContent=event.emoji+' '+g.players[event.i].name
+   bubble.style.left=15+event.seq*31%66+'%'
+   $('artEmotes').append(bubble)
+   setTimeout(()=>bubble.remove(),2200)
+ }
+}
+function galleryPage(index){
+ const record=g.board.history[index]
+ const strokes=g.gallery[index]
+ const canvas=$('artReplay')
+ canvas.run=(canvas.run||0)+1
+ const token=canvas.run
+ $('galleryTitle').textContent=(index+1)+' · '+record.word+' · '+g.players[record.artist].name
+ $('galleryScore').textContent='Họa sĩ +'+25*record.solved.length+' · '+(record.solved.map(r=>g.players[r.i].name+' +'+r.points).join(', ')||'Chưa ai đoán đúng')
+ $('gallerySelect').value=index
+ $('saveDrawing').onclick=()=>{
+   const copy=document.createElement('canvas')
+   copy.width=canvas.width;copy.height=canvas.height
+   redraw(strokes,copy)
+   const ctx=copy.getContext('2d')
+   ctx.globalCompositeOperation='destination-over'
+   ctx.fillStyle='white';ctx.fillRect(0,0,copy.width,copy.height)
+   const link=document.createElement('a')
+   link.href=copy.toDataURL();link.download='Tranh-'+(index+1)+'.png';link.click()
+ }
+ $('replayDrawing').onclick=()=>galleryPage(index)
+ const start=performance.now()
+ const size=strokes.reduce((n,s)=>n+s.length/2-1,0)
+ function frame(now){
+   if(!canvas.isConnected||token!==canvas.run)return
+   if(!size||now-start>=4000)return redraw(strokes,canvas)
+   let left=Math.ceil((now-start)*size/4000)
+   const lines=[]
+   for(const line of strokes){
+     if(left<=0)break
+     lines.push(line.slice(0,2+left*2))
+     left-=line.length/2-1
+   }
+   redraw(lines,canvas)
+   requestAnimationFrame(frame)
+ }
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches&&token===1)redraw(strokes,canvas)
+ else requestAnimationFrame(frame)
+}
+function artFinal(ranking){
+ const a=g.board
+ const podium=[2,1,3].map(rank=>{
+   const seats=ranking.filter(r=>r.rank===rank)
+   if(!seats.length)return ''
+   return `<div class="step${rank}">${seats.map(({i})=>`<div>${face(i)}${escapeName(g.players[i].name)}</div>`).join('')}<strong>${['','🥇','🥈','🥉'][rank]} ${seats[0].score}</strong></div>`
+ }).join('')
+ return `<div class="artPodium">${podium}</div><section class="artGallery"><h3>Thư viện tranh</h3>
+ <select id="gallerySelect" aria-label="Chọn tranh" onchange="galleryPage(Number(this.value))">${a.history.map((r,i)=>`<option value="${i}">${i+1}. ${escapeName(r.word)} · ${escapeName(g.players[r.artist].name)}</option>`).join('')}</select>
+ <h4 id="galleryTitle"></h4><canvas id="artReplay" width="1200" height="720"></canvas>
+ <p id="galleryScore"></p><button id="replayDrawing">▶ Phát lại</button> <button id="saveDrawing">↓ Tải PNG</button></section>`
+}
 let paintScores
 function showPaintPoints(){
  const key=[g.code,g.round].join('/')
  const totals=g.players.map(p=>p.score)
  const before=paintScores
- paintScores={key,totals,artist:g.turn}
+ paintScores={key,totals,artist:g.turn,page:g.board.page,round:g.round}
  if(before?.key!==key){
    $('paintReward')?.remove()
    return
@@ -147,7 +237,9 @@ function showPaintPoints(){
  const badge=document.createElement('div')
  badge.id='paintReward'
  badge.setAttribute('role','status')
- badge.innerHTML=`<span>${artist?'✦ Tranh được đoán đúng!':'✓ Đoán chính xác!'}</span><strong>+${points} điểm</strong>`
+ const solved=(g.round===before.round&&g.board.page===before.page?g.board.solved:g.board.history[before.page]?.solved)?.find(s=>s.i===g.me)
+ const label=artist?'✦ Tranh được đoán đúng!':(solved?.first?'⚡ Nhanh nhất!':'✓ Chính xác!')+(solved?.streak>1?' 🔥 ×'+solved.streak:'')
+ badge.innerHTML=`<span>${label}</span><strong>+${points} điểm</strong>`
  for(let i=0;i<16;i++){
    const spark=document.createElement('i')
    spark.style.setProperty('--angle',i*22.5+'deg')
@@ -181,6 +273,13 @@ function animateStandings(restart){
        {duration:520,easing:'cubic-bezier(.22,.8,.28,1)'})
    }
    if(!change)continue
+   if(change>0&&Number(row.dataset.artSeat)===g.me&&$('myStanding')){
+     const up=document.createElement('span')
+     up.className='artOvertake'
+     up.textContent=row.dataset.rank==='1'?'🏆 Lên hạng 1!':'↑ Vượt '+change+' bậc!'
+     $('myStanding').append(up)
+     setTimeout(()=>up.remove(),2000)
+   }
    const tag=document.createElement('em')
    tag.className=change>0?'rankRise':'rankDrop'
    tag.textContent=(change>0?'▲':'▼')+Math.abs(change)
@@ -206,18 +305,19 @@ function studio(restart){
    $('table').innerHTML=`<article class="studio studioEnd"><button onclick="returnToLobby()">‹ Về sảnh</button>
    <h2>🏆 ${escapeName(g.winner)} thắng!</h2>
    <div class="myStanding">${personal}</div>
-   <div class="artRanks">${ranks}</div><h3>Nhật ký tranh</h3>
-   ${a.history.map((r,i)=>`<div class="artResult"><strong>${i+1}. ${r.word}</strong> · ${paintLibrary.info[r.word].level} · ${name(r.artist)+' +'+25*r.solved.length+' điểm'}<div>${r.solved.map(s=>name(s.i)+' +'+s.points).join(' · ')||'Chưa ai đoán đúng'}</div></div>`).join('')}
+   ${artFinal(ranking)}
+   <div class="artRanks">${ranks}</div>
    ${g.me===0?restart:'Chờ chủ phòng chơi lại'}</article>`
+   galleryPage(0)
    $('table').scrollIntoView({block:'start'})
    return
  }
  const fresh=$('artStudio')?.dataset.key!==key
  if(fresh){
    const subject=artist?(a.choosing?'Đến lượt bạn chọn từ':'Bạn đang vẽ'):name(g.turn)+(a.choosing?' đang chọn từ':' đang vẽ')
-   const select=artist?`<h2>Chọn từ để vẽ</h2>${g.options?.map((word,i)=>`<button onclick="playMove('chooseWord',${i})"><span>${paintLibrary.info[word].level} · ${paintLibrary.info[word].topic}</span>${word}</button>`).join('')}<p>Hết giờ tự chọn từ đầu tiên</p>`:'<h2>Chuẩn bị đoán…</h2>'
+   const select=artist?`<h2>Chọn từ để vẽ</h2>${g.options?.map((word,i)=>`<button onclick="playMove('chooseWord',${i})"><span>${paintLibrary.info[word]?.level||'Từ riêng'} · ${paintLibrary.info[word]?.topic||'Phòng'}</span>${escapeName(word)}</button>`).join('')}<p>Hết giờ tự chọn từ đầu tiên</p>`:'<h2>Chuẩn bị đoán…</h2>'
    $('table').innerHTML=`<article id="artStudio" class="studio" data-key="${key}">
-   <div class="artHead"><button onclick="returnToLobby()">‹ Về sảnh</button><b>${a.practice?'Vòng '+(1+Math.floor(a.page/g.players.length))+'/2 · ':''}Tranh ${a.page+1} / ${a.total}</b><div id="myStanding" class="myStanding" role="status" aria-atomic="true"></div><time id="timer"></time></div>
+   <div class="artHead"><button onclick="returnToLobby()">‹ Về sảnh</button><b>Vòng ${1+Math.floor(a.page/g.players.length)}/${a.rounds} · Tranh ${a.page+1} / ${a.total}</b><div id="myStanding" class="myStanding" role="status" aria-atomic="true"></div><time id="timer"></time></div>
    <div class="artLayout"><section>
    <div class="artTask ${artist?'myCanvas':''}"><b role="status">${face(g.turn)}${subject}</b><strong id="puzzle"></strong></div>
    ${a.choosing?`<div class="artPick">${select}</div>`:`<canvas id="paper" width="1800" height="1080" aria-label="Bảng vẽ"></canvas>
@@ -225,11 +325,13 @@ function studio(restart){
    <div class="artTools"><select id="artTool" aria-label="Kiểu nét"><option>Bút</option><option>Đường thẳng</option><option>Hình chữ nhật</option><option>Hình elip</option></select>
    <label>Cỡ nét <input id="artSize" type="range" min="2" max="30" value="5"></label>
    <button id="artUndo">↶ Hoàn tác</button><button id="artRedo">↷ Làm lại</button><button id="artClear">Xóa hết</button></div>`:solved?`<div class="artCorrect">✓ Bạn đoán đúng! +${solved.points} điểm</div>`:replyBox('Đoán từ ở đây…')}`}
-   ${g.note?`<div class="artNote" role="status">${escapeName(g.note)}${bonus?' · Bạn +'+bonus:''}</div>`:''}</section>
+   <div id="artEmotes">${!a.choosing?party.reactions.map(emoji=>`<button type="button" onclick="reactArt('${emoji}')">${emoji}</button>`).join(''):''}</div>
+   ${g.note?`<div class="artNote"  role="status">${escapeName(g.note)}${bonus?' · Bạn +'+bonus:''}</div>`:''}</section>
    <aside><div id="artistPay"></div><b>Bảng điểm</b><div class="artRanks" id="artRanks"></div><b>Phòng đoán</b><div id="partyLog" role="log"></div></aside></div></article>`
    if(!a.choosing)bindPaper()
    $('partyInput')?.focus()
  }
+ paintReactions()
  const standing=$('myStanding')
  if(standing.lastValue!==personal){
    standing.innerHTML=personal
@@ -245,8 +347,8 @@ function studio(restart){
  partyLog()
  updateClock()
 }
-function redraw(strokes){
- const c=$('paper').getContext('2d')
+function redraw(strokes,canvas=$('paper')){
+ const c=canvas.getContext('2d')
  c.setTransform(c.canvas.width/600,0,0,c.canvas.height/360,0,0)
  c.clearRect(0,0,600,360)
  c.lineCap=c.lineJoin='round'
@@ -259,7 +361,7 @@ function redraw(strokes){
 }
 function practiceSketch(el,strokes){
  const count=strokes.reduce((n,s)=>n+s.length/2-1,0)
- const started=performance.now()-Math.max(0,60000-(g.deadline-Date.now()))
+ const started=performance.now()-Math.max(0,g.board.seconds*1000-(g.deadline-Date.now()-clockOffset))
  function frame(){
    if(!el.isConnected)return
    const progress=Math.min(1,(performance.now()-started)/9500)

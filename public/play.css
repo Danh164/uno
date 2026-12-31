@@ -291,3 +291,32 @@ body:has(#artStudio){max-width:clamp(1160px,145svh,1840px);padding:clamp(10px,1.
  .artHead .myStanding{order:1;width:100%;font-size:13px;padding:5px;gap:7px}
  .myStanding strong{font-size:16px}
 }
+
+.artConfig{padding:12px;border-radius:14px;background:#08132b99;color:#bff9ef;margin:12px 0}
+.artConfig form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.artConfig label{display:grid;text-align:left;min-width:0}
+.artConfig label:nth-child(n+5),.artConfig small,.artConfig button{grid-column:1/-1}
+.artConfig select,.artConfig textarea,.artGallery select{width:100%;min-width:0;background:#263954;color:white;font:600 15px system-ui;border:1px solid #678099;border-radius:10px;padding:9px}
+.artConfig textarea{min-height:62px;resize:vertical}
+#artEmotes{display:flex;justify-content:center;gap:6px;position:relative}
+#artEmotes button{font-size:21px;padding:5px 9px}
+#artEmotes span,.artOvertake{position:absolute;z-index:4;pointer-events:none;font-weight:800;border-radius:14px;background:#10213df2;color:#ffe182;box-shadow:0 3px 12px #0004}
+#artEmotes span{bottom:100%;padding:6px;transform:translateX(-50%);max-width:40%}
+.myStanding{position:relative}
+.myStanding .artOvertake{top:100%;padding:8px 14px;white-space:nowrap}
+.artPodium{display:flex;align-items:end;justify-content:center;gap:8px;margin:20px 0}
+.artPodium>div{flex:1;text-align:center;min-width:0;font-weight:750;font-size:14px}
+.artPodium svg{width:min(64px,80%);display:block;margin:6px auto;border-radius:50%}
+.artPodium strong{display:block;background:linear-gradient(#b6ddea,#5978bb);border-radius:14px 14px 4px 4px;padding:10px 0;height:72px;color:#142340;font-size:18px;margin-top:8px}
+.artPodium .step1 strong{height:100px;background:linear-gradient(#fff197,#ffa447)}
+.artPodium .step3 strong{height:52px;background:linear-gradient(#ffca97,#d18268)}
+.artGallery{text-align:center;padding:12px;border-radius:18px;background:#233754}
+.artGallery h3,.artGallery h4{margin:8px 0}
+#artReplay{width:100%;background:white;border-radius:12px}
+@media(prefers-reduced-motion:no-preference){
+ #artEmotes span{animation:floatReaction 2.2s ease-out both}
+ @keyframes floatReaction{to{transform:translate(-50%,-160px) rotate(8deg);opacity:0}}
+ .artPodium strong{transform-origin:bottom;animation:spyFillUp .65s ease-out}
+ @keyframes spyFillUp{from{transform:scaleY(0)}}
+ .artOvertake{animation:artPop .35s ease-out}
+}

@@ -17,6 +17,12 @@ Chọn trò ở sảnh rồi chơi với máy hoặc tạo phòng. Mã phòng v�
 
 Kho vẽ gồm 500 từ thuộc 10 chủ đề, chia ba mức dễ, vừa và khó. Trong đó 200 từ có tranh mẫu. 156 mẫu được chuyển từ Lucide 0.552.0 sang nét vẽ, giấy phép ISC và MIT nằm ở đầu tập tin public/paint-library.js.
 
+### Phòng vẽ online
+
+Trong phòng chờ, chủ phòng mở Tùy chỉnh phòng và lưu trước khi bắt đầu. Có thể chọn 1–10 vòng, 30–120 giây, chủ đề, độ khó và thêm máy vào ghế trống. Muốn dùng 3–200 từ riêng, chọn 0 máy và bỏ bộ lọc. Phòng có máy dùng bộ 200 tranh mẫu.
+
+Người đầu tiên đoán đúng nhận thêm 15 điểm. Từ lần đoán đúng thứ hai liên tiếp, điểm thưởng tăng 10 mỗi lượt và dừng ở 40. Lượt làm họa sĩ giữ nguyên chuỗi. Thư viện cuối ván cho phát lại các nét còn trên bảng theo thứ tự, tải PNG và xem điểm từng tranh. Tranh nhiều nét được giảm số điểm vẽ để giới hạn dung lượng. Hãy tải tranh trước khi chủ phòng bắt đầu ván mới.
+
 ## Vercel
 
 Import dự án với preset Other. vercel.json chọn thư mục public và lệnh npm run build. API chạy tại /api/game. Kết nối Neon với môi trường Production để Vercel cung cấp DATABASE_URL hoặc POSTGRES_URL. API tự tạo bảng sac_bai_rooms. Phòng hết hạn sau hai giờ không có thay đổi và được dọn khi tạo phòng mới.

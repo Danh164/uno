@@ -218,21 +218,64 @@ const party=(()=>{
    paint(g,job.i,{action:'guess',text:best.word},t)
    return true
  }
+ const reactions=['😂','❤️','🔥','👍','😭']
+ const defaults={bots:0,rounds:1,seconds:60,topic:'',level:''}
+ function settings(g,b){
+   const {bots,rounds,seconds,topic,level}=b
+   check(Number.isInteger(bots)&&bots>=0&&bots+g.players.length<=10,'Phòng tối đa 10 người')
+   check(Number.isInteger(rounds)&&rounds>=1&&rounds<=10&&[30,45,60,90,120].includes(seconds))
+   check((topic===''||Object.values(library.info).some(x=>x.topic===topic))&&(level===''||library.levels.includes(level)))
+   check(typeof (b.words??'')==='string'&&(b.words||'').length<=7000)
+   const raw=String(b.words||'').normalize('NFC').toLowerCase().split(/[,\n]/).map(w=>w.trim().replace(/ +/g,' ')).filter(Boolean)
+   const words=[...new Map(raw.map(w=>[fold(w),w])).values()]
+   check(!words.length||(!bots&&!topic&&!level),'Từ riêng chỉ dùng khi không có máy và chọn tất cả chủ đề, độ khó')
+   check(!words.length||(words.length>=3&&words.length<=200&&words.every(w=>/^[\p{Script=Latin} ]{2,32}$/u.test(w)&&fold(w).length>=2)),'Nhập 3–200 từ khác nhau, mỗi từ 2–32 chữ cái')
+   const config={bots,rounds,seconds,topic,level}
+   check(words.length||wordPool(config,!!bots).length>=3,'Bộ lọc có ít hơn 3 tranh. Hãy mở rộng lựa chọn.')
+   g.config=config
+   g.wordsCustom=words
+ }
+ function wordPool(config,bots){
+   return Object.keys(bots?sketches:library.info).filter(w=>{
+     const entry=library.info[w]
+     return (!config.topic||entry.topic===config.topic)&&(!config.level||entry.level===config.level)
+   })
+ }
  function pictureOptions(g){
    const a=g.board
-   const words=Object.keys(a.practice?sketches:library.info)
+   const words=g.wordsCustom?.length?g.wordsCustom:wordPool(g.config,a.practice)
    const recent=new Map(g.pictureHistory.map((word,i)=>[word,i]))
-   const available=words.filter(w=>!g.offered.includes(w))
-   const choose=pool=>{
-     const fresh=pool.filter(w=>!recent.has(w))
-     if(fresh.length)return pick(fresh)
-     // When a level is exhausted, return to the least recently played word.
-     return pool.reduce((x,y)=>recent.get(x)<recent.get(y)?x:y)
+   const options=[]
+   function choose(pool){
+     const eligible=pool.filter(w=>!options.includes(w))
+     const unused=eligible.filter(w=>!g.offered.includes(w))
+     const fresh=unused.filter(w=>!recent.has(w))
+     const candidates=unused.length?unused:eligible
+     const unplayed=candidates.filter(w=>!g.board.history.some(r=>r.word===w))
+     const word=fresh.length?pick(fresh):(unplayed.length?unplayed:candidates).reduce((x,y)=>(recent.get(x)??-1)<(recent.get(y)??-1)?x:y)
+     options.push(word)
+     if(!g.offered.includes(word))g.offered.push(word)
    }
-   const options=a.autoDraw?[choose(available)]:library.levels.map(level=>
-     choose(available.filter(w=>library.info[w].level===level)))
-   g.offered.push(...options)
+   if(a.autoDraw)choose(words)
+   else if(!g.config.level&&!g.config.topic&&!g.wordsCustom?.length)
+     library.levels.forEach(level=>choose(words.filter(w=>library.info[w].level===level)))
+   else for(let k=0;k<3;k++)choose(words)
    return options
+ }
+ // Bound the gallery size even in a 100-picture match. Preserve each stroke's endpoints.
+ function archive(strokes){
+   const size=strokes.reduce((n,s)=>n+s.length/2-1,0)
+   if(size<=1800)return strokes
+   return strokes.map(([color,width,...coords])=>{
+     const last=coords.length/2-1
+     const steps=Math.max(1,Math.floor(last*1500/size))
+     const line=[color,width]
+     for(let k=0;k<=steps;k++){
+       const j=2*Math.round(last*k/steps)
+       line.push(coords[j],coords[j+1])
+     }
+     return line
+   })
  }
  function sketch(g,t){
    const a=g.board
@@ -258,11 +301,11 @@ const party=(()=>{
    if(a.practice)g.guessers=g.players.flatMap((p,i)=>p.bot&&i!==g.turn?[{
      i,at:t+10000+rand(14000),threshold:.34+rand(20)/100,tried:[]
    }]:[]).sort((a,b)=>a.at-b.at)
-   clock(g,t,60)
+   clock(g,t,a.seconds)
  }
  function hintTick(g,t){
    const a=g.board
-   if(a.choosing||a.revealed>=Math.min(2,g.word.replace(/ /g,'').length-1)||g.deadline-t>40000-20000*a.revealed)return false
+   if(a.choosing||a.revealed>=Math.min(2,g.word.replace(/ /g,'').length-1)||g.deadline-t>a.seconds*1000*(2-a.revealed)/3)return false
    const k=pick([...a.hint].flatMap((c,i)=>c==='_'?[i]:[]))
    a.hint=a.hint.slice(0,k)+g.word[k]+a.hint.slice(k+1)
    a.revealed++
@@ -273,6 +316,13 @@ const party=(()=>{
    if(a.choosing){
      check(b.action==='poll'||(b.action==='chooseWord'&&i===g.turn),'Chờ họa sĩ chọn từ')
      return choosePicture(g,b.action==='poll'?0:b.target,t)
+   }
+   if(b.action==='react'){
+     check(reactions.includes(b.emoji))
+     check(t-(g.lastReaction[i]??-1000)>=900,'Chờ một chút trước khi thả tiếp')
+     g.lastReaction[i]=t
+     a.reactions=[...a.reactions,{i,emoji:b.emoji,seq:++g.reactionSeq,time:t}].slice(-16)
+     return
    }
    if(b.action==='ink'){
      const s=b.strokes
@@ -286,14 +336,18 @@ const party=(()=>{
        a.lines=[...a.lines,{i,text:b.text}].slice(-20)
        return
      }
-     const points=40+Math.ceil((g.deadline-t)/1000)
-     a.solved.push({i,points})
+     const streak=++g.players[i].combo
+     const first=a.solved.length===0
+     const points=40+Math.ceil((g.deadline-t)/1000)+(first?15:0)+Math.min(4,streak-1)*10
+     a.solved.push({i,points,first,streak})
      g.players[i].score+=points
      g.players[g.turn].score+=25
      if(a.practice)g.guessers=g.guessers.filter(b=>b.i!==i)
-     a.lines=[...a.lines,{i,text:'Đoán đúng! +'+points}].slice(-20)
+     a.lines=[...a.lines,{i,text:(first?'⚡ Nhanh nhất! ':'Đoán đúng! ')+(streak>1?'🔥 ×'+streak+' ':'')+'+'+points}].slice(-20)
      if(a.solved.length<g.players.length-1)return
    }
+   g.players.forEach((p,j)=>{if(j!==g.turn&&!a.solved.some(s=>s.i===j))p.combo=0})
+   g.gallery.push(archive(a.strokes))
    a.history.push({artist:g.turn,word:g.word,solved:a.solved})
    g.note='Tranh '+(a.page+1)+' · '+g.word+' · '+a.solved.length+' người đoán đúng'
    if(++a.page===a.total){
@@ -375,7 +429,11 @@ const party=(()=>{
    clock(g,t)
  }
  function action(g,i,b,t){
-   const n=g.players.length
+   if(g.mode==='paint'&&b.action==='paintSettings'){
+     check(i===0&&g.turn==null,'Chỉ chủ phòng được chỉnh khi đang chờ')
+     settings(g,b)
+     return true
+   }
    if(b.action==='start'){
      check(i===0&&(g.turn==null||g.winner))
      g.round=(g.round||0)+1;g.turn=0;g.note='';g.winner=null
@@ -384,17 +442,27 @@ const party=(()=>{
        p.out=false
        if(g.mode==='horse')p.pawns=[-1,-1,-1,-1]
        if(g.mode==='city')Object.assign(p,{pos:0,cash:1000,wealth:1000})
-       if(g.mode==='paint')p.score=0
+       if(g.mode==='paint'){p.score=0;p.combo=0}
      }
      clock(g,t)
      if(g.mode==='spy'){
-       g.spy=rand(n);g.words=pick(pairs.filter(pair=>!g.words?.some(w=>w[0]===pair[0][0]))).slice();if(rand(2))g.words.reverse()
+       g.spy=rand(g.players.length);g.words=pick(pairs.filter(pair=>!g.words?.some(w=>w[0]===pair[0][0]))).slice();if(rand(2))g.words.reverse()
        g.votes={};Object.assign(g.board,{step:'clue',lines:[]});clock(g,t,30)
      }
      if(g.mode==='paint'){
-       const practice=!!g.players[1].bot
+       g.config??={...defaults,rounds:g.players[1]?.bot?2:1}
+       if(g.round===1){
+         for(let k=1;k<=Math.min(g.config.bots,10-g.players.filter(p=>!p.bot).length);k++){
+           let name='Máy vẽ '+k
+           while(g.players.some(p=>p.name===name))name+='★'
+           g.players.push({bot:true,name,score:0,combo:0})
+         }
+       }
+       const practice=g.players.some(p=>p.bot)
+       g.gallery=[];g.reactionSeq=0;g.lastReaction={}
+       const {seconds,rounds}=g.config
        g.pictureHistory??=[];g.offered=[]
-       g.board={history:[],page:0,total:practice?2*n:n,practice};sketch(g,t)
+       g.board={history:[],page:0,total:rounds*g.players.length,practice,seconds,rounds,reactions:[]};sketch(g,t)
      }
      if(g.mode==='city')g.board.lots={}
      return true
@@ -436,9 +504,17 @@ const party=(()=>{
      }
      if(winner)v.reveal=players[g.spy].name+' là nội gián · '+g.words.map(w=>w[0]).join(' / ')
    }
+   if(mode==='paint'){
+     if(turn==null){
+       v.config={...defaults,...g.config}
+       v.wordCount=g.wordsCustom?.length||0
+       if(me===0)v.custom=g.wordsCustom
+     }
+     if(winner)v.gallery=g.gallery
+   }
    if(mode==='paint'&&turn===me){v.keyword=g.word;v.options=g.options}
    return v
  }
- return {names,action,view,square,price,rent,tiles,templateWords:Object.keys(sketches)}
+ return {names,action,view,reactions,square,price,rent,tiles,templateWords:Object.keys(sketches)}
 })()
 if(typeof module==='object')module.exports=party

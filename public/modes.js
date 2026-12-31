@@ -195,6 +195,7 @@ const modes=(()=>{
      if(b.solo&&Object.hasOwn(more.names,g.mode))b.bots=Math.min(max(g.mode)-1,Math.max(min(g.mode)-1,Number.isInteger(b.bots)?b.bots:1))
      const first=!g.players.length
      const joined=core.action(g,b,now)
+     if(g.config)g.config.bots=Math.min(g.config.bots,10-g.players.length)
      if(first&&g.mode==='cats')g.teams=b.teams===true
      if(g.teams)for(const p of g.players){
        if(p.team==null)p.team=teamSize(g,0)<=teamSize(g,1)?0:1
@@ -204,7 +205,7 @@ const modes=(()=>{
    const i=g.players.findIndex(p=>p.id===b.id)
    check(i>=0,'Bạn chưa vào phòng')
    if(Object.hasOwn(more.names,g.mode)){
-     if(b.action==='start')check(g.players.length>=min(g.mode),'Chưa đủ người chơi')
+     if(b.action==='start')check(g.players.length+(g.config?.bots||0)>=min(g.mode),'Chưa đủ người chơi')
      return more.action(g,i,b,now)
    }
    if(b.action==='switchTeam'){
