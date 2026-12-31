@@ -92,7 +92,7 @@ function catResult(restart){
  <h2>${escapeName(g.winner)} thắng!</h2>
  <p>${escapeName(g.note)}</p><div class="catHonors">${awards}</div>
  <div class="scores">${rows.map(p=>`<div>${escapeName(p.name)}${p.out?' · Đã loại':''}<span>★ ${p.wins}　🃏 ${p.count}</span></div>`).join('')}</div>
- ${restart} <button onclick="location.href=location.pathname">Về sảnh</button></section>`
+ ${restart} <button onclick="returnToLobby()">Về sảnh</button></section>`
 }
 function renderCats(restart){
  const me=g.players[g.me]
@@ -112,7 +112,7 @@ function renderCats(restart){
  const active=g.catEvent
  const guide=g.placing?'Chỉ người đặt biết vị trí':me.out?'Bạn đã bị loại · Đang theo dõi':g.memo.length?'Chỉ bạn thấy kết quả':mine?'Đánh bài hoặc rút để hết lượt':'Chờ người chơi hành động'
  $('table').innerHTML=`<article class="extra cats ${mine?'myPaw':''}">
- <section class="catBar"><button onclick="location.href=location.pathname">‹ Về sảnh</button>
+ <section class="catBar"><button onclick="returnToLobby()">‹ Về sảnh</button>
  <h2>MÈO NỔ</h2><details ${open?'open':''}><summary>Nhật ký</summary><div>${g.events.map(e=>'<p>'+escapeName(e)+'</p>').join('')}</div></details></section>
  ${g.winner?catResult(restart):`
  <div class="catLine"><span>${alive}/${g.players.length} còn chơi</span><span>💣 ${g.bombs??'?'}/${total} lá</span></div>
@@ -167,3 +167,4 @@ function revealCat(event){
  document.querySelector('.catSeats')?.children[event.actor]?.classList.add(hit&&!event.blocked?'knockedOut':'justDrew')
  setTimeout(()=>effect.remove(),hit?1400:1300)
 }
+

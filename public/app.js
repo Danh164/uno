@@ -23,6 +23,12 @@ function card(c,i,angle){
  return '<button class="card '+(wild?'wild':'')+'" aria-label="'+(wild?'Đổi màu':colors[gameEngine.suit(c)])+' '+label+'" style="--color:'+(color||'#271949')+';--angle:'+angle+'deg;'+(i==null?'opacity:1':'')+'" '+(can?'onclick="play('+i+')"':'disabled')+'><small>'+label+'</small>'+center+'<em>'+(['↻','','','','','','','','','✦','⊘','+2','⇄','+4'][gameEngine.rank(c)]||label)+'</em></button>'
 }
 $('nick').value=localStorage.nick||''
+function returnToLobby(){
+ const url=new URL(location.href)
+ url.searchParams.set('game',mode)
+ url.hash=''
+ location.href=url.href
+}
 function enterRoom(){
  const code=$('room').value.trim().toUpperCase()
  if(code)join(code,false)
@@ -119,7 +125,7 @@ function render(){
  if($('home').contains?.($('error')))document.body.append($('error'))
  $('table').hidden=false
  const waiting=g.turn==null
- const bar=`<div class="toolbar"><button onclick="location.href=location.pathname">‹ Về sảnh</button><b>${soloGame?'Đấu máy':'Phòng '+g.code}</b></div>`
+ const bar=`<div class="toolbar"><button onclick="returnToLobby()">‹ Về sảnh</button><b>${soloGame?'Đấu máy':'Phòng '+g.code}</b></div>`
  const restart=g.me===0?'<button class="gold" onclick="send(\'start\')" '+(g.players.length<(mode==='wolves'?5:2)?'disabled':'')+'>'+(waiting?'Bắt đầu':'Chơi lại')+'</button>':'Chờ chủ phòng bắt đầu'
  if(waiting){
    $('table').innerHTML=waitingRoom(restart)
@@ -201,7 +207,7 @@ function endScreen(restart){
  <article><div class="cup">🏆</div><h2>${won?'Bạn thắng rồi!':escapeName(g.winner)+' thắng!'}</h2>
  <p>${escapeName(g.note)}</p>
  ${ranking()}
- ${restart} <button onclick="location.href=location.pathname">Về sảnh</button></article></section>`
+ ${restart} <button onclick="returnToLobby()">Về sảnh</button></article></section>`
 }
 function animateMove(){
  if((g.lastCard==null&&!g.didDraw)||g.last==null||!document.querySelector||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
@@ -284,7 +290,7 @@ setInterval(()=>{if($('directory').open&&!document.hidden)listRooms()},10000)
 async function leaveRoom(){
  try{
    await roomRequest('leave',g.code)
-   location.href=location.pathname
+   returnToLobby()
  }catch(e){$('error').textContent=e.message}
 }
 async function invite(share){
@@ -416,3 +422,4 @@ function paintDirection(changed){
  }
  drawFrame(performance.now())
 }
+
