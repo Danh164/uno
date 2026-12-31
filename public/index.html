@@ -1,19 +1,52 @@
 <!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sắc Bài</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
-<header><span>✦ Sắc Bài</span><nav><select aria-label="Phong cảnh" id="theme" onchange="setTheme(this.value)"><option value="violet">✦ Tinh vân</option><option value="ice">❄ Hồ băng</option><option value="fire">☀ Hỏa tinh</option></select> <button onclick="rules.showModal()">ⓘ　Luật chơi</button></nav></header>
+<header><span><img src="/icon.svg" alt="" width="36"> Sắc Bài</span><nav><button id="theme" onclick="openBox('scenes')">Tinh vân</button> <button onclick="openBox('rules')">ⓘ Luật chơi</button></nav></header>
+<dialog class="box" id="scenes">
+<button class="close" onclick="this.parentElement.close()" aria-label="Đóng">×</button>
+<h2>Chọn bàn chơi</h2><p>Đổi màu nền ngay cả khi đang chơi.</p>
+<div class="swatches">
+<button onclick="setTheme('violet')"><i>✦</i>Tinh vân</button>
+<button onclick="setTheme('ice')"><i>❄</i>Hồ băng</button>
+<button onclick="setTheme('fire')"><i>☀</i>Hỏa tinh</button>
+</div></dialog>
 <main id="home"><section class="hero"><div class="fan" id="fan"></div><h1>SẮC BÀI</h1><p>Ghép màu, nối số, hết bài là thắng!</p></section>
 <section class="panel">
 <label for="nick">Tên người chơi</label>
 <input id="nick" placeholder="Nhập tên của bạn" maxlength="18">
-<div class="row"><label for="bots">Đối thủ</label><select id="bots"><option value="1">1 máy</option><option value="2">2 máy</option><option value="3" selected>3 máy</option><option value="4">4 máy</option><option value="5">5 máy</option><option value="6">6 máy</option><option value="7">7 máy</option><option value="8">8 máy</option><option value="9">9 máy</option></select></div>
+<div class="row"><b>Số đối thủ</b><output id="botText">3 máy</output></div>
+<input id="bots" type="hidden" value="3"><div id="botChoices" role="group" aria-label="Số máy"></div>
 <button class="gold" onclick="join('',true)">▶　Chơi với máy</button>
 <div class="divider">CHƠI CÙNG BẠN BÈ</div>
-<button class="create" onclick="join('',false)">＋ Tạo phòng</button>
+<div class="onlineActions"><button class="create" onclick="openBox('createBox')">＋ Tạo phòng</button><button onclick="browseRooms()">☷ Tìm phòng</button></div>
 <div class="row"><input id="room" placeholder="Mã phòng" maxlength="6" style="text-transform:uppercase"><button style="flex:none" onclick="enterRoom()">Vào phòng →</button></div>
 <div id="error" role="alert"></div></section></main>
+<dialog class="box" id="createBox">
+<button class="close" onclick="this.parentElement.close()" aria-label="Đóng">×</button>
+<h2>Tạo phòng</h2><p>Chọn ai có thể tìm thấy phòng của bạn.</p>
+<label class="access"><input type="radio" name="access" checked><span>Riêng tư<small>Chỉ vào bằng mã hoặc liên kết mời</small></span></label>
+<label class="access"><input id="listed" type="radio" name="access"><span>Công khai<small>Hiện tên chủ phòng và mã trong danh sách</small></span></label>
+<button class="gold" onclick="$('createBox').close();join('',false)">Tạo phòng ngay →</button></dialog>
+<dialog class="box" id="directory">
+<button class="close" onclick="this.parentElement.close()" aria-label="Đóng">×</button>
+<h2>Phòng đang chờ</h2>
+<div class="row"><span>Phòng công khai</span><button onclick="listRooms()">↻ Làm mới</button></div>
+<div id="roomList" aria-live="polite"></div></dialog>
 <dialog id="palette"><h2>Chọn màu tiếp theo</h2><div class="choices"><button data-c="0" onclick="choose(0)">● Đỏ</button><button data-c="1" onclick="choose(1)">● Lam</button><button data-c="2" onclick="choose(2)">● Vàng</button><button data-c="3" onclick="choose(3)">● Lục</button></div><button onclick="palette.close()">Hủy</button></dialog>
 <main id="table" hidden></main>
-<dialog id="rules"><h2>Luật Sắc Bài</h2>2–10 người, mỗi người nhận 7 lá. Bộ 104 lá gồm 4 màu, mỗi màu có hai bản của từng số 0–9 và ba ký hiệu đặc biệt. Hết chồng rút, các lá đã đánh được xáo lại, trừ lá trên cùng.
-<br><br>Đánh cùng màu hoặc cùng ký hiệu. Nếu rút 1 lá, bạn chỉ có thể đánh lá vừa rút khi hợp lệ hoặc giữ lại. Mỗi lượt có 20 giây. Hết giờ tự rút nếu chưa rút rồi qua lượt.
-<br><br><b>0</b> đánh tiếp<br><b>9 ✦</b> chọn màu tiếp theo<br><b>⊘</b> bỏ lượt người kế tiếp<br><b>⇄</b> đảo chiều, khi chơi hai người được đi tiếp<br><b>+2</b> người kế tiếp rút hai lá và mất lượt, không cộng dồn<br><br>Ai hết bài trước thắng một sao.<br><br><button class="gold" onclick="rules.close()">Đã hiểu</button></dialog>
+<dialog class="box" id="rules">
+<button class="close" onclick="this.parentElement.close()" aria-label="Đóng">×</button>
+<h2>Luật Sắc Bài</h2>
+<div class="stats"><b>2–10 người</b><b>7 lá mỗi người</b><b>20 giây</b></div>
+<h3>Hết bài trước để giành sao</h3>
+<p>Đánh một lá cùng màu hoặc cùng ký hiệu với lá giữa bàn. Nếu rút bài, bạn chỉ được đánh lá vừa rút khi hợp lệ hoặc giữ lại. Hết giờ, bạn tự rút nếu chưa rút rồi chuyển lượt.</p>
+<section class="guide">
+<div><b>0</b>Đánh thêm một lượt</div>
+<div><b>9</b>Chọn màu cho lượt sau</div>
+<div><b>⊘</b>Bỏ lượt người kế tiếp</div>
+<div><b>⇄</b>Đảo chiều. Nếu có 2 người, bạn đi tiếp.</div>
+<div><b>+2</b>Người kế tiếp rút 2 lá và mất lượt. Không cộng dồn.</div>
+</section>
+<p>Bộ 104 lá gồm 4 màu, mỗi màu có hai bản của từng số 0–9 và ba ký hiệu đặc biệt. Khi hết bài rút, giữ lá trên cùng và xáo lại phần còn lại.</p>
+<button class="gold" onclick="this.parentElement.close()">Đã hiểu</button></dialog>
 <script src="/engine.js"></script><script src="/app.js"></script></html>

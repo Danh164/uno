@@ -3,6 +3,12 @@ function store(url){
  if(!url){
    const rooms=new Map()
    return {
+     async list(){
+       return [...rooms].filter(([,item])=>{
+         const g=item.state
+         return g.publicRoom&&g.turn==null&&g.players.length<10&&g.seen>Date.now()-100000
+       }).reverse().slice(0,30).map(([code,{state}])=>({code,host:state.players[0].name,count:state.players.length}))
+     },
      async read(code){
        const item=rooms.get(code)
        if(item?.until>Date.now())return structuredClone(item.state)
@@ -25,6 +31,14 @@ function store(url){
    await ready
  }
  return {
+   async list(){
+     await init()
+     return sql`SELECT code,state->'players'->0->>'name' AS host,
+       jsonb_array_length(state->'players') AS count FROM sac_bai_rooms
+       WHERE expires>now() AND state->>'publicRoom'='true' AND NOT (state ? 'turn')
+       AND (state->>'seen')::bigint > ${Date.now()-100000}
+       AND jsonb_array_length(state->'players')<10 ORDER BY expires DESC LIMIT 30`
+   },
    async read(code){
      await init()
      const [row]=await sql`SELECT state FROM sac_bai_rooms WHERE code=${code} AND expires>now()`

@@ -9,15 +9,29 @@ module.exports=async(req,res)=>{
  try{
    const b=req.body
    check(req.method==='POST'&&typeof b?.id==='string'&&/^[a-f0-9]{32}$/.test(b.id))
+   check(url||!process.env.VERCEL,'Chưa kết nối Neon')
+   rooms??=store(url)
+   if(b.action==='list')return res.end(JSON.stringify({rooms:await rooms.list()}))
    const create=b.action==='join'&&!b.code
    const code=create?randomBytes(3).toString('hex').toUpperCase():b.code
    check(typeof code==='string'&&/^[0-9A-F]{6}$/.test(code),'Mã phòng gồm 6 ký tự')
-   check(url||!process.env.VERCEL,'Chưa kết nối Neon')
-   rooms??=store(url)
    for(let attempt=0;attempt<4;attempt++){
-     const g=create?{players:[],version:0}:await rooms.read(code)
+     const g=create?{players:[],version:0,publicRoom:b.publicRoom===true,seen:Date.now()}:await rooms.read(code)
      check(g,'Phòng không tồn tại hoặc đã hết hạn')
-     if(action(g,b)){
+     const host=g.players[0]?.id===b.id
+     const waiting=g.turn==null
+     if(b.action==='leave'){
+       check(waiting&&g.players.some(p=>p.id===b.id),'Phòng đã bắt đầu')
+       g.players=g.players.filter(p=>p.id!==b.id)
+       if(!g.players.length){g.closed=true;g.publicRoom=false}
+       g.version++
+       if(!await rooms.save(code,g))continue
+       return res.end('{}')
+     }
+     check(!g.closed,'Chủ phòng đã đóng phòng')
+     const heartbeat=host&&waiting&&g.publicRoom&&Date.now()-g.seen>45000
+     if(action(g,b)||heartbeat){
+       if(host)g.seen=Date.now()
        g.version++
        if(!await rooms.save(code,g)){
          check(!create,'Vui lòng tạo lại phòng')

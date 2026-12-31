@@ -106,7 +106,8 @@ function action(g,b,now=Date.now()){
  const p=g.players.find(x=>x.id===b.id)
  if(b.action==='join'&&!p){
  check(g.turn===undefined&&g.players.length<10,'Phòng đã chơi hoặc đã đầy')
- const name=String(b.name||'').trim().slice(0,18)||'Khách'
+ let name=String(b.name||'').trim().slice(0,18)
+ if(!name){let i=1;do{name=i===1?'Khách':'Khách '+i;i++}while(g.players.some(x=>x.name===name))}
  check(!g.players.some(x=>x.name===name),'Tên đã được dùng')
  g.players.push({name,id:b.id,cards:[]})
  if(b.solo&&g.players.length===1){

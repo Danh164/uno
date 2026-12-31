@@ -133,3 +133,23 @@ test('104 lá, mỗi loại có hai bản, đảo chiều hai người và +2 ch
  assert.equal(g.turn,0)
  assert.equal(g.players[1].cards.length,9)
 })
+test('Sảnh chỉ hiện phòng công khai còn chỗ và ẩn phòng đã chơi',async()=>{
+ const call=async(i,action,code,publicRoom=false)=>{
+   let data
+   await api({method:'POST',body:{action,id:i.toString(16).padStart(32,'0'),code,publicRoom}},
+     {setHeader(){},end(s){data=JSON.parse(s)}})
+   assert(!data.error,data.error)
+   return data
+ }
+ const privateRoom=await call(30,'join')
+ const {code}=await call(31,'join',null,true)
+ const list=async()=>(await call(32,'list')).rooms
+ assert(!(await list()).some(r=>r.code===privateRoom.code))
+ assert.deepEqual((await list()).find(r=>r.code===code),{code,host:'Khách',count:1})
+ for(let i=32;i<=40;i++)await call(i,'join',code)
+ assert(!(await list()).some(r=>r.code===code))
+ await call(31,'leave',code)
+ assert.equal((await list()).find(r=>r.code===code).count,9)
+ await call(32,'start',code)
+ assert(!(await list()).some(r=>r.code===code))
+})

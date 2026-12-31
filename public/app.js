@@ -21,7 +21,6 @@ function card(c,i,angle){
 }
 $('fan').innerHTML=card(19,null,-27)+card(27,null,27)+card(8,null,0)
 $('nick').value=localStorage.nick||''
-$('room').value=location.hash.slice(1)
 function enterRoom(){
  const code=$('room').value.trim().toUpperCase()
  if(code)join(code,false)
@@ -29,7 +28,7 @@ function enterRoom(){
 }
 function join(code,solo){
  localStorage.nick=$('nick').value
- send('join',{code,solo,bots:Number($('bots').value),name:localStorage.nick})
+ send('join',{code,solo,publicRoom:!!$('listed').checked,bots:Number($('bots').value),name:localStorage.nick})
 }
 async function send(action,data={}){
  if(busy)return
@@ -64,7 +63,9 @@ async function send(action,data={}){
  finally{busy=false}
 }
 function setTheme(value){
- $('theme').value=value
+ $('theme').textContent={violet:'✦ Tinh vân',ice:'❄ Hồ băng',fire:'☀ Hỏa tinh'}[value]
+ $('scenes').querySelectorAll?.('.swatches button').forEach((button,i)=>button.setAttribute('aria-pressed',['violet','ice','fire'][i]===value))
+ if($('scenes').open)$('scenes').close()
  localStorage.scene=value
  if(document.documentElement)document.documentElement.dataset.scene=value
 }
@@ -100,7 +101,7 @@ function render(){
  const bar=`<div class="toolbar"><button onclick="location.href=location.pathname">‹ Về sảnh</button><b>${soloGame?'Đấu máy':'Phòng '+g.code}</b></div>`
  const restart=g.me===0?'<button class="gold" onclick="send(\'start\')" '+(g.players.length<2?'disabled':'')+'>'+(waiting?'Bắt đầu':'Chơi lại')+'</button>':'Chờ chủ phòng bắt đầu'
  if(waiting){
-   $('table').innerHTML=bar+'<h2>Mời bạn bè bằng mã '+g.code+'</h2><div class="players">'+g.players.map(p=>'<span>'+escapeName(p.name)+'</span>').join('')+'</div>'+restart
+   $('table').innerHTML=waitingRoom(restart)
    return
  }
  const n=g.players.length
@@ -175,3 +176,80 @@ function updateClock(){
 }
 setInterval(updateClock,200)
 setInterval(()=>{if(g&&!soloGame&&!document.hidden)send('poll')},1200)
+
+function openBox(key){
+ $(key).showModal()
+}
+function selectBots(n){
+ $('bots').value=n
+ $('botText').textContent=n+' máy'
+ $('botChoices').innerHTML=Array.from({length:9},(_,i)=>`<button aria-pressed="${n===i+1}" onclick="selectBots(${i+1})">${i+1}</button>`).join('')
+}
+selectBots(3)
+function readInvite(){
+ if(g)return
+ const code=location.hash.slice(1).toUpperCase()
+ if(!/^[A-F0-9]{6}$/.test(code))return
+ $('room').value=code
+ $('nick').focus?.()
+ $('error').textContent='Bạn được mời vào phòng '+$('room').value+'. Chọn Vào phòng để tham gia.'
+}
+readInvite()
+globalThis.addEventListener?.('hashchange',readInvite)
+async function roomRequest(action,code){
+ const r=await fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,action,code})})
+ const data=await r.json()
+ if(data.error)throw Error(data.error)
+ return data
+}
+function browseRooms(){
+ openBox('directory')
+ listRooms()
+}
+let listing=false
+async function listRooms(){
+ if(listing)return
+ listing=true
+ const list=$('roomList')
+ if(!list.children.length)list.textContent='Đang tìm phòng…'
+ try{
+   const {rooms}=await roomRequest('list')
+   list.innerHTML=rooms.length?rooms.map(r=>`<div class="roomRow"><div><b>${escapeName(r.host)}</b><small>${r.code} · ${r.count}/10 người</small></div><button class="create" onclick="$('directory').close();join('${r.code}',false)">Vào →</button></div>`).join(''):'<p>Chưa có phòng công khai đang chờ.</p><button onclick="$(\'directory\').close();openBox(\'createBox\')">＋ Tạo phòng mới</button>'
+ }catch(e){list.textContent=e.message}
+ finally{listing=false}
+}
+setInterval(()=>{if($('directory').open&&!document.hidden)listRooms()},10000)
+async function leaveRoom(){
+ try{
+   await roomRequest('leave',g.code)
+   location.href=location.pathname
+ }catch(e){$('error').textContent=e.message}
+}
+async function invite(share){
+ const url=$('inviteLink').value
+ const status=$('inviteStatus')
+ try{
+   if(share&&navigator.share){
+     await navigator.share({title:'Sắc Bài',text:'Vào phòng '+g.code+' chơi Sắc Bài cùng mình nhé!',url})
+   }else{
+     await navigator.clipboard.writeText(url)
+     status.textContent='Đã sao chép liên kết mời.'
+   }
+ }catch(e){
+   if(e.name==='AbortError')return
+   $('inviteLink').select()
+   status.textContent='Liên kết đã được chọn. Hãy sao chép để gửi cho bạn bè.'
+ }
+}
+function waitingRoom(restart){
+ return `<section class="waiting box">
+ <div class="row"><button onclick="leaveRoom()">‹ Rời phòng</button><b>${g.publicRoom?'Công khai':'Riêng tư'}</b></div>
+ <p>Mã phòng</p><strong>${g.code}</strong>
+ <input id="inviteLink" aria-label="Liên kết mời" readonly value="${location.origin}/#${g.code}" onclick="this.select()">
+ <div class="onlineActions"><button class="create" onclick="invite(true)">↗ Mời bạn bè</button><button onclick="invite(false)">Sao chép link</button></div>
+ <div id="inviteStatus" role="status">${navigator.share?'Chọn ứng dụng để gửi lời mời.':'Sao chép liên kết để gửi qua ứng dụng nhắn tin.'}</div>
+ <h3>Người chơi · ${g.players.length}/10</h3>
+ <div class="roster">${g.players.map((p,i)=>`<div>${face(i)}${escapeName(p.name)}${i===g.me?' (bạn)':''}${i===0?' ★':''}</div>`).join('')}</div>
+ ${g.players.length===1?'<p>Cần thêm ít nhất một người để bắt đầu.</p>':''}
+ ${restart}</section>`
+}
