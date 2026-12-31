@@ -450,32 +450,116 @@ function bindPaper(){
    if(line&&e.pointerId===pointer){line=null;sync()}
  }
 }
+const racingColors=['#f65061','#328bfa','#fbb428','#18bd87']
+const quarter=[[0,4],[1,4],[2,4],[3,4],[4,3],[4,2],[4,1],[4,0],[5,0],[6,0]]
+function rotateCell([x,y],turns){
+ for(let k=0;k<turns;k++)[x,y]=[11-y,x]
+ return [x,y]
+}
+function racePoint(i,j,x){
+ const corner=party.corner(i,g.players.length)
+ if(x<0||x===party.finish)return rotateCell([.61+j%2*1.78,.61+Math.floor(j/2)*1.78],corner)
+ if(x>=40)return rotateCell([x-39,6],corner)
+ const k=party.square(i,x,g.players.length)
+ return rotateCell(quarter[k%10],Math.floor(k/10))
+}
+function horsePage(restart){
+ const a=g.board,n=g.players.length,mine=g.me===g.turn,over=!!g.winner
+ const color=i=>racingColors[party.corner(i,n)]
+ const name=i=>escapeName(g.players[i].name)
+ const options=mine&&!over?(a.moves||[]).map(j=>party.raceOption(g,g.me,j)):[]
+ const place=([x,y])=>`left:${(x+.5)*100/12}%;top:${(y+.5)*100/12}%`
+ let map=''
+ for(let c=0;c<4;c++){
+   const tint=racingColors[c]
+   const active=g.players.some((_,i)=>party.corner(i,n)===c)
+   map+=`<div class="corral ${active?'':'empty'}" style="${place(rotateCell([1.5,1.5],c))};--silk:${tint}">${active?'':'✦'}</div>`
+   if(active)for(let j=0;j<4;j++)
+     map+=`<div class="stall" style="${place(rotateCell([.61+j%2*1.78,.61+Math.floor(j/2)*1.78],c))}"></div>`
+   quarter.forEach((point,k)=>{
+     map+=`<div class="raceTile" style="${place(rotateCell(point,c))};--silk:${k?'#f6efe1':tint};rotate:${90*c}deg">${k===0?'★':k===2?'➜':k===6?'⬆':''}</div>`
+   })
+   for(let k=1;k<=4;k++)map+=`<div class="raceGuide" style="${place(rotateCell([k,5],c))};color:${tint};rotate:${90*c}deg">›</div>`
+   for(let k=1;k<=4;k++)map+=`<div class="raceTile lane" style="${place(rotateCell([k,6],c))};--silk:${tint}">${k}</div>`
+ }
+ map+='<div class="raceTile raceGoal" style="left:50%;top:50%">🏁</div>'
+ const tokens=g.players.map((p,i)=>p.pawns.map((x,j)=>{
+   const can=i===g.me&&options.some(m=>m.j===j),done=x===party.finish
+   return `<button id="pony-${i}-${j}" aria-label="Ngựa ${j+1}, ghế ${i+1}" class="pony ${done?'parked':''}" style="${place(racePoint(i,j,x))};--silk:${color(i)}" ${can?`onclick="playMove('move',${j})"`:'disabled'}>
+    <svg viewBox="0 0 48 54" aria-hidden="true"><path d="M8 48L10 39Q23 30 20 23L9 29L3 22L15 8L15 2L23 6Q42 5 42 39L39 47Z" fill="currentColor" stroke="#142138" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M23 10Q36 14 36 32M8 20L13 25" stroke="white" opacity=".77" stroke-width="3" fill="none"/><circle cx="18" cy="14" r="2.3" fill="#142138"/><rect x="5" y="42" width="39" height="9" rx="4" fill="currentColor" stroke="#142138" stroke-width="3"/></svg>
+    <b>${done?'✓':j+1}</b></button>`
+ }).join('')).join('')
+ const targets=options.map(m=>`<div class="raceTarget" style="${place(m.to===party.finish?[5.5,5.5]:racePoint(m.i,m.j,m.to))}"></div>`).join('')
+ const roster=g.players.map((p,i)=>{
+   const count=p.pawns.filter(x=>x===party.finish).length
+   return `<div class="raceSeat ${!over&&g.turn===i?'running':''}" style="--silk:${color(i)}">${face(i)}<div><b>${name(i)}${i===g.me?' (Bạn)':''}</b><small>★ ${p.wins} · Đá ${p.kicks} · ${p.rolls} lần tung</small></div><strong>${count}/4</strong></div>`
+ }).join('')
+ const podium=over?`<div class="raceFinish"><strong>${mine?'Bạn vô địch!':'Cuộc đua kết thúc'}</strong>
+ <span>${name(g.turn)} đưa cả 4 ngựa về đích sau ${g.players[g.turn].rolls} lần tung.</span></div>`:''
+ const die=a.die||a.event?.die
+ const dots=Array.from({length:9},(_,i)=>`<i class="${['','4','08','048','0268','02468','023568'][die||1].includes(String(i))?'pip':''}"></i>`).join('')
+ const status=over?'🏆 '+escapeName(g.winner)+' thắng!':mine?(a.die?'Chọn ngựa phát sáng':'Đến lượt bạn!'):'Lượt '+name(g.turn)
+ const controls=over?(g.me===0?restart:'Chờ chủ phòng chơi lại'):options.map(m=>`<button onclick="playMove('move',${m.j})">${m.j+1} · ${m.hit?'Đá '+name(m.hit.i):m.from<0?'Ra sân':m.to===44?'Về đích':m.from+' → '+m.to}</button>`).join('')
+ $('table').innerHTML=`<article class="raceRoom" style="--turn:${color(g.turn)}">
+ <div class="raceTop"><button onclick="returnToLobby()">‹ Về sảnh</button><strong>Cờ cá ngựa</strong><b>${soloGame?'Đấu máy':g.code}</b></div>
+ ${podium}<div class="raceLayout"><div class="raceMap">${map+targets+tokens}</div>
+ <section class="raceSide"><div class="raceControl">
+ <div class="raceStatus"><h2 aria-live="polite">${status}</h2>${over?'':'<time id="timer"></time>'}</div>
+ ${over?'':`<button class="throwDice" ${mine&&!a.die?'onclick="playMove(\'roll\')"':'disabled'}><span class="raceDie">${dots}</span>${a.die?'Đã tung '+die:mine?'Tung xúc xắc':'Chờ tung'}</button>`}
+ <div class="raceChoices">${controls}</div>
+ <div class="raceNote">${escapeName(g.note||'Tung 1 hoặc 6 để xuất chuồng.')}</div></div>
+ <div class="raceSeats">${roster}</div>
+ <details><summary>Nhật ký đường đua</summary>${(a.log||[]).map(escapeName).join('<br>')}</details></section></div></article>`
+ if(!over)updateClock()
+ if(!a.event)return
+ const e=a.event
+ globalThis.gameSound?.race?.(e)
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ if(e.j==null){
+   document.querySelector('.raceDie')?.animate([{transform:'rotate(-230deg) scale(.55)'},{transform:'rotate(14deg) scale(1.12)'},{transform:'none'}],{duration:430})
+   return
+ }
+ function jump(m,steps,delay=0){
+   const frames=steps.map(x=>{
+     const [u,v]=x===44?[5.5,5.5]:racePoint(m.i,m.j,x)
+     return {left:(u+.5)*100/12+'%',top:(v+.5)*100/12+'%'}
+   })
+   if(steps.at(-1)===party.finish){
+     const [u,v]=racePoint(m.i,m.j,party.finish)
+     frames.push({left:(u+.5)*100/12+'%',top:(v+.5)*100/12+'%'})
+   }
+   const el=$('pony-'+m.i+'-'+m.j)
+   el.animate(frames,{duration:Math.max(300,115*(steps.length-1)),delay,fill:'backwards',easing:'ease-in-out'})
+ }
+ const steps=Array.from({length:e.to-e.from+1},(_,k)=>e.from+k)
+ jump(e,steps)
+ if(e.hit)jump(e.hit,[e.hit.from,-1],Math.max(270,110*e.die))
+}
 function trackPanel(){
- const horse=mode==='horse',a=g.board,n=horse?10:5,mine=g.turn===g.me
+ const a=g.board,n=5,mine=g.turn===g.me
  let cells=''
  for(let k=0;k<4*n;k++){
    const x=k<n?k:k<2*n?n:k<3*n?3*n-k:0
    const y=k<n?0:k<2*n?k-n:k<3*n?n:4*n-k
    const lot=a.lots?.[k]
-   const tint=horse?(k%10===0?seatColors[k/10]:null):seatColors[lot?.owner]
+   const tint=seatColors[lot?.owner]
    const tokens=g.players.map((p,i)=>{
      if(p.out)return ''
-     const j=horse?p.pawns.findIndex(d=>d>=0&&d<40&&party.square(i,d)===k):0
-     if(horse?j<0:p.pos!==k)return ''
-     return `<b style="color:${seatColors[i]}">${horse?'♞'+(j+1):'●'}</b>`
+     if(p.pos!==k)return ''
+     return `<b style="color:${seatColors[i]}">●</b>`
    }).join('')
-   const label=horse?(k%10?'·':'↻'):party.tiles[k]
-   const cost=horse?'':lot?'♜'+(lot.level+1)+' · '+party.rent(k,lot.level):['Quỹ','Chợ','Bến'].includes(label)?'':party.price(k)
-   cells+=`<div style="grid-area:${y+1}/${x+1};--land:${tint||'#302950'}">${horse&&tokens?'':label}<small>${cost}</small><div>${tokens}</div></div>`
+   const label=party.tiles[k]
+   const cost=lot?'♜'+(lot.level+1)+' · '+party.rent(k,lot.level):['Quỹ','Chợ','Bến'].includes(label)?'':party.price(k)
+   cells+=`<div style="grid-area:${y+1}/${x+1};--land:${tint||'#302950'}">${label}<small>${cost}</small><div>${tokens}</div></div>`
  }
  const p=g.players[g.turn]
  let controls=`<button class="gold" onclick="playMove('roll')">Tung xúc xắc</button>`
  if(a.offer)controls=`<button class="gold" onclick="playMove('buy')">${a.lots[p.pos]?'Nâng cấp':'Mua'} · ${a.offer}</button><button onclick="playMove('pass')">Bỏ qua</button>`
- if(horse&&a.die)controls=a.moves.map(j=>`<button class="gold" onclick="playMove('move',${j})">♞ ${j+1} · ${p.pawns[j]<0?'Ra sân':p.pawns[j]+' → '+(p.pawns[j]+a.die)}</button>`).join('')
  return `<div class="trackGrid ${mode}" style="--n:${n+1}">${cells}<section>
- <strong>${horse?'Đường đua · 40 bước':'Vòng '+a.cycle+'/20'}</strong>
+ <strong>${'Vòng '+a.cycle+'/20'}</strong>
  <div class="dice">${a.die?'⚀⚁⚂⚃⚄⚅'[a.die-1]:'🎲'}</div>
- <b>${horse?'↻ Theo chiều kim đồng hồ':party.tiles[p.pos]+' · Ví '+p.cash}</b>
+ <b>${party.tiles[p.pos]+' · Ví '+p.cash}</b>
  <div class="actions">${mine?controls:'Chờ '+escapeName(p.name)}</div></section></div>`
 }
 function renderParty(restart){
@@ -484,9 +568,10 @@ function renderParty(restart){
    animateStandings(restart)
    return showPaintPoints()
  }
- const horse=mode==='horse'
+ if(mode==='horse')return horsePage(restart)
+ const who=escapeName(g.players[g.turn].name)
  const roster=g.players.map((p,i)=>{
-   const stat=horse?p.pawns.map(x=>x<0?'⌂':x===40?'⚑':x).join(' · '):mode==='city'?'Ví '+p.cash+' · Tổng '+p.wealth:'★ '+p.wins
+   const stat=mode==='city'?'Ví '+p.cash+' · Tổng '+p.wealth:'★ '+p.wins
    return `<div class="${g.turn===i&&!g.winner?'on':''}" style="--seat:${seatColors[i]||'#fff'}">${escapeName(p.name)}${i===g.me?' (Bạn)':''}<small>${p.out?'Đã loại':stat}</small></div>`
  }).join('')
  const prompt=g.turn===g.me?'Đến lượt bạn!':'Lượt '+who

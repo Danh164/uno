@@ -355,34 +355,58 @@ const party=(()=>{
    }
    sketch(g,t)
  }
- const square=(i,x)=>(i*10+x)%40
+ const finish=44
+ const corner=(i,n)=>n===2?i*2:i
+ const square=(i,x,n)=>(corner(i,n)*10+x)%40
+ function raceOption(g,i,j){
+   const p=g.players[i],from=p.pawns[j],die=g.board.die
+   if(from<0&&die!==1&&die!==6)return
+   const to=from<0?0:from+die
+   if(to>finish||(to<finish&&p.pawns.includes(to)))return
+   const n=g.players.length
+   const move={i,j,from,to,die}
+   if(to<40)g.players.forEach((q,k)=>{
+     if(k===i)return
+     const index=q.pawns.findIndex(x=>x>=0&&x<40&&square(k,x,n)===square(i,to,n))
+     if(index>=0)move.hit={i:k,j:index,from:q.pawns[index]}
+   })
+   return move
+ }
  function race(g,b,t){
    const a=g.board,i=g.turn,p=g.players[i]
+   a.log??=[]
    if(!a.die){
      check(['roll','poll'].includes(b.action))
      a.die=1+rand(6)
-     a.moves=[]
-     p.pawns.forEach((x,j)=>{
-       if(x<0&&![1,6].includes(a.die))return
-       const dest=x<0?0:x+a.die
-       if(dest<=40&&(dest===40||!p.pawns.includes(dest)))a.moves.push(j)
-     })
+     a.moves=p.pawns.map((_,j)=>j).filter(j=>raceOption(g,i,j))
+     a.event={i,die:a.die}
+     p.rolls++
      g.note=p.name+' tung được '+a.die
      if(a.moves.length)return clock(g,t)
      g.note+=' · Không thể đi'
    }else{
-     const j=b.action==='poll'?pick(a.moves):b.target
+     const priority=m=>m.to===finish?1000:m.hit?500+m.hit.from:m.to>=40?200:m.from<0?100:m.to
+     const j=b.action==='poll'?a.moves.map(k=>raceOption(g,i,k)).sort((x,y)=>priority(y)-priority(x))[0].j:b.target
      check(['move','poll'].includes(b.action)&&a.moves.includes(j))
-     const dest=p.pawns[j]=p.pawns[j]<0?0:p.pawns[j]+a.die
-     g.note=p.name+' đi ngựa '+(j+1)+' · '+dest+'/40'
-     if(dest<40)g.players.forEach((q,k)=>q.pawns.forEach((x,l)=>{
-       if(k!==i&&x>=0&&x<40&&square(i,dest)===square(k,x)){
-         q.pawns[l]=-1;g.note+=' · Đá ngựa của '+q.name
-       }
-     }))
-     if(p.pawns.every(x=>x===40))return end(g,[i])
+     const move=raceOption(g,i,j)
+     check(move)
+     a.event=move
+     p.pawns[j]=move.to
+     g.note=p.name+' · Ngựa '+(j+1)+(move.to===finish?' về đích!':move.from<0?' xuất chuồng':' đi '+a.die+' bước')
+     if(move.hit){
+       const victim=g.players[move.hit.i]
+       victim.pawns[move.hit.j]=-1
+       p.kicks++
+       g.note+=' · Đá ngựa của '+victim.name
+     }
+     if(p.pawns.every(x=>x===finish)){
+       a.log.unshift(g.note)
+       return end(g,[i])
+     }
    }
    if(a.die!==6)g.turn=(i+1)%g.players.length
+   else g.note+=' · Tung tiếp'
+   a.log=[g.note,...a.log].slice(0,8)
    a.die=0;a.moves=[]
    clock(g,t)
  }
@@ -440,7 +464,7 @@ const party=(()=>{
      g.board={cycle:1}
      for(const p of g.players){
        p.out=false
-       if(g.mode==='horse')p.pawns=[-1,-1,-1,-1]
+       if(g.mode==='horse')Object.assign(p,{pawns:[-1,-1,-1,-1],rolls:0,kicks:0})
        if(g.mode==='city')Object.assign(p,{pos:0,cash:1000,wealth:1000})
        if(g.mode==='paint'){p.score=0;p.combo=0}
      }
@@ -491,7 +515,7 @@ const party=(()=>{
  }
  function view(g,me){
    const {mode,turn,version,round,board,deadline,winner,note}=g
-   const players=g.players.map(({name,wins=0,out,score,pawns,pos,cash,wealth})=>({name,wins,out,score,pawns,pos,cash,wealth}))
+   const players=g.players.map(({name,wins=0,out,score,pawns,kicks,rolls,pos,cash,wealth})=>({name,wins,out,score,pawns,kicks,rolls,pos,cash,wealth}))
    const v={mode,turn,version,round,board,deadline,winner,note,me,players}
    if(mode==='spy'&&board){
      v.keyword=g.words[+(me===g.spy)][0]
@@ -515,6 +539,6 @@ const party=(()=>{
    if(mode==='paint'&&turn===me){v.keyword=g.word;v.options=g.options}
    return v
  }
- return {names,action,view,reactions,square,price,rent,tiles,templateWords:Object.keys(sketches)}
+ return {names,action,view,reactions,finish,corner,raceOption,square,price,rent,tiles,templateWords:Object.keys(sketches)}
 })()
 if(typeof module==='object')module.exports=party

@@ -193,7 +193,17 @@ window.gameSound=(()=>{
    ping(560,930,.12,0,.12)
    ping(930,1440,.19,.09,.1)
  }
- return {turn,tick,extra,paintPoints}
+ function race(e){
+   if(!ready())return
+   if(e.j==null){
+     for(let i=0;i<5;i++)ping(350+i*53,110,.045,i*.07,.075)
+   }else{
+     for(let i=0;i<e.to-e.from;i++)ping(220,120,.06,i*.105,.08)
+     if(e.hit)ping(480,62,.38,e.die*.11,.17)
+     if(e.to===44)ping(390,1350,.6,.3,.18)
+   }
+ }
+ return {turn,tick,extra,paintPoints,race}
 })()
 
 // Music stays independent of the effects context, including when effects are muted.
