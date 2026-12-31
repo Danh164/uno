@@ -5,6 +5,14 @@ const party=(()=>{
  const pick=a=>a[rand(a.length)]
  const names={spy:'Ai là nội gián',paint:'Vẽ hình đoán chữ',horse:'Cờ cá ngựa',city:'Cờ tỉ phú'}
  const pairs=[
+ ['Guitar|Thường ôm trước ngực|Có sáu dây|Hay gặp ở lửa trại','Piano|Có phím trắng đen|Cần ghế ngồi|Có bàn đạp'],
+ ['Máy bay|Có cánh|Cần đường băng|Ở trên mây','Tàu hỏa|Nhiều toa|Chạy trên ray|Hay qua hầm'],
+ ['Phở|Sợi dẹt|Thường ăn với bò|Có mùi quế','Bún|Sợi tròn|Hay đi cùng chả|Có thể ăn với đậu'],
+ ['Dưa hấu|Ruột đỏ|Hạt đen|Vỏ sọc','Dừa|Có xơ|Chặt lấy nước|Mọc thành buồng'],
+ ['Kính râm|Đeo ngoài nắng|Thường màu đen|Hay mang đi biển','Kính cận|Giúp nhìn xa|Có số độ|Hay dùng trong lớp'],
+ ['Bút chì|Có thể tẩy|Có lõi than|Cần gọt','Bút bi|Dùng mực|Thường có nút bấm|Dùng để ký'],
+ ['Thư viện|Phải giữ yên lặng|Có thẻ mượn|Trả đúng hạn','Nhà sách|Có quầy tính tiền|Nhiều đồ văn phòng|Có giá niêm yết'],
+ ['Hổ|Có vằn|Hay sống một mình|Thích bơi','Sư tử|Có bờm|Sống theo đàn|Đồng cỏ'],
  ['Cà phê|Có thể pha phin|Tỉnh táo|Hơi đắng','Trà|Có lá|Hay uống nóng|Có vị chát'],
  ['Biển|Nước mặn|Có sóng|Bãi cát','Hồ|Thường nước ngọt|Mặt nước lặng|Có bờ bao quanh'],
  ['Xe đạp|Cần sức chân|Có bàn đạp|Không tốn xăng','Xe máy|Có động cơ|Cần bằng lái|Có tay ga'],
@@ -35,30 +43,58 @@ const party=(()=>{
    g.deadline=null
  }
  function clock(g,t,seconds=20){
-   g.deadline=t+(g.players[g.turn].bot&&g.mode!=='paint'&&g.board.step!=='vote'?750:seconds*1000)
+   g.deadline=t+(g.players[g.turn].bot&&g.mode!=='paint'&&g.board.step!=='vote'?(g.mode==='spy'?2400:750):seconds*1000)
+ }
+ function mentions(text,word){
+   const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim()
+   return (' '+clean(text)+' ').includes(' '+clean(word)+' ')||fold(text)===fold(word)
  }
  function describe(g,i,b,t){
    const a=g.board,p=g.players[i]
    if(a.step==='clue'){
      check(i===g.turn)
      const hints=g.words[+(i===g.spy)]
-     const text=p.bot?hints[1+(a.cycle+i-1)%3]:b.text||'Bỏ qua'
-     check(!fold(text).includes(fold(hints[0])),'Đừng nói thẳng từ khóa!')
-     a.lines.push({i,text})
+     const used=a.lines.filter(l=>l.cycle===a.cycle).map(l=>fold(l.text))
+     const options=hints.slice(1).filter(h=>!used.includes(fold(h)))
+     const text=p.bot?(options.length?pick(options):pick(['Mình nghĩ đến ','Liên quan tới ','Gợi nhớ đến '])+pick(hints.slice(1)).toLowerCase()):b.text||'Bỏ qua'
+     if(!p.bot&&b.action==='hint'){
+       check(!mentions(text,hints[0]),'Đừng nói thẳng từ khóa!')
+       check(fold(text)&&!used.includes(fold(text)),'Hãy đưa ra một gợi ý khác.')
+     }
+     a.lines.push({i,text,cycle:a.cycle})
      const next=seats(g).find(j=>j>i)
      if(next!=null)g.turn=next
      else{a.step='vote';g.votes={}}
-     return clock(g,t,30)
+     return clock(g,t,a.step==='vote'?(seats(g).every(j=>g.players[j].bot)?3:45):30)
    }
    const alive=seats(g)
+   const candidates=a.runoff||alive
+   if(b.action==='discuss'){
+     check(b.text&&!mentions(b.text,g.words[+(i===g.spy)][0]),'Giữ kín từ khóa của bạn.')
+     a.chat=[...(a.chat||[]),{i,text:b.text}].slice(-35)
+     return
+   }
    if(b.action!=='poll'){
-     check(b.action==='accuse'&&alive.includes(b.target)&&i!==b.target&&g.votes[i]==null)
+     check(b.action==='accuse'&&candidates.includes(b.target)&&i!==b.target&&g.votes[i]==null)
      g.votes[i]=b.target
      if(alive.some(j=>!g.players[j].bot&&g.votes[j]==null))return
    }
-   for(const j of alive)if(g.players[j].bot)g.votes[j]=pick(alive.filter(k=>k!==j))
+   for(const j of alive)if(g.players[j].bot){
+     const choices=candidates.filter(k=>k!==j)
+     const own=g.words[+(j===g.spy)].slice(1)
+     const familiar=new Set(a.lines.filter(l=>l.cycle===a.cycle&&own.some(h=>l.text.toLowerCase().includes(h.toLowerCase()))).map(l=>l.i))
+     const suspects=choices.filter(k=>!familiar.has(k))
+     g.votes[j]=pick(suspects.length&&rand(3)===0?suspects:choices)
+   }
    const tally=alive.map(j=>Object.values(g.votes).filter(k=>k===j).length)
-   const tied=alive.filter((j,k)=>tally[k]===Math.max(...tally))
+   const tied=alive.filter((j,k)=>candidates.includes(j)&&tally[k]===Math.max(...tally))
+   a.results=alive.map((j,k)=>({i:j,count:tally[k]})).filter(r=>candidates.includes(r.i))
+   if(tied.length>1&&!a.runoff){
+     a.runoff=tied;g.votes={}
+     g.note='Hòa phiếu · Bỏ phiếu lại giữa các ứng viên bằng điểm.'
+     return clock(g,t,alive.every(j=>g.players[j].bot)?3:20)
+   }
+   delete a.runoff
    const lost=pick(tied)
    g.players[lost].out=true
    g.note=(tied.length>1?'Hòa phiếu, bốc thăm. ':'')+g.players[lost].name+' bị loại.'
@@ -66,7 +102,7 @@ const party=(()=>{
      const caught=lost===g.spy
      return end(g,g.players.map((_,j)=>j).filter(j=>(j!==g.spy)===caught),caught?'Dân thường':'Nội gián')
    }
-   a.cycle++;a.step='clue';g.turn=seats(g)[0];g.votes={}
+   a.cycle++;a.step='clue';a.chat=[];g.turn=seats(g)[0];g.votes={}
    clock(g,t,30)
  }
  function champ(g,key){
@@ -198,7 +234,7 @@ const party=(()=>{
      }
      clock(g,t)
      if(g.mode==='spy'){
-       g.spy=rand(n);g.words=pick(pairs).slice();if(rand(2))g.words.reverse()
+       g.spy=rand(n);g.words=pick(pairs.filter(pair=>!g.words?.some(w=>w[0]===pair[0][0]))).slice();if(rand(2))g.words.reverse()
        g.votes={};Object.assign(g.board,{step:'clue',lines:[]});clock(g,t,30)
      }
      if(g.mode==='paint'){
@@ -215,7 +251,7 @@ const party=(()=>{
    else{
      check(!g.players[i].out&&b.round===g.round,'Ván đã đổi')
      if(g.mode==='paint')check(b.page===g.board.page,'Tranh đã đổi')
-     else if(g.mode==='spy'&&g.board.step==='vote')check(b.cycle===g.board.cycle)
+     else if(g.mode==='spy'&&g.board.step==='vote')check(b.cycle===g.board.cycle&&!!b.runoff===!!g.board.runoff,'Đã chuyển lượt bỏ phiếu')
      else check(i===g.turn&&b.version===g.version,'Lượt đã đổi')
      if(t>=g.deadline)return action(g,i,{action:'poll'},t)
    }
@@ -236,6 +272,8 @@ const party=(()=>{
    if(mode==='spy'&&board){
      v.keyword=g.words[+(me===g.spy)][0]
      v.voted=g.votes[me]
+     v.voteCount=Object.keys(g.votes).length
+     if(winner)v.solution={spy:g.spy,common:g.words[0][0],different:g.words[1][0]}
      if(winner)v.reveal=players[g.spy].name+' là nội gián · '+g.words.map(w=>w[0]).join(' / ')
    }
    if(mode==='paint'&&turn===me)v.keyword=g.word

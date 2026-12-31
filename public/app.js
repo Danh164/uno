@@ -51,7 +51,7 @@ function join(code,solo){
 }
 async function send(action,data={}){
  if(busy){
-   if(['color','uno','catch','vote','draw','tool','place','switchTeam','chat','roll','move','buy','pass','hint','guess','ink','accuse'].includes(action))queuedInput={version:g.version,action,data}
+   if(['color','uno','catch','vote','draw','tool','place','switchTeam','chat','roll','move','buy','pass','hint','guess','ink','accuse','discuss'].includes(action))queuedInput={version:g.version,action,data}
    return
  }
  busy=true
@@ -88,7 +88,7 @@ async function send(action,data={}){
    busy=false
    const pick=queuedInput
    queuedInput=null
-   if(pick&&(g.version===pick.version||['vote','chat','guess','ink','accuse'].includes(pick.action)))send(pick.action,pick.data)
+   if(pick&&(g.version===pick.version||['vote','chat','guess','ink','accuse','discuss'].includes(pick.action)))send(pick.action,pick.data)
  }
 }
 function setTheme(value){

@@ -7,7 +7,7 @@ function playMove(action,target){
 function partyForm(e){
  e.preventDefault()
  const el=$('partyInput'),text=el.value.trim()
- if(text)send(mode==='spy'?'hint':'guess',{text,round:g.round,page:g.board.page})
+ if(text)send('guess',{text,round:g.round,page:g.board.page})
  el.value=''
 }
 function replyBox(prompt){
@@ -17,14 +17,85 @@ function partyLog(){
  $('partyLog').innerHTML=g.board.lines.map(({i,text})=>`<div><b>${escapeName(g.players[i].name)}</b>　${escapeName(text)}</div>`).join('')||'Chưa có câu trả lời'
  $('partyLog').scrollTop=$('partyLog').scrollHeight
 }
-function spyPanel(){
- const a=g.board
- let controls=''
- if(!g.players[g.me].out){
-   if(a.step==='vote')controls=g.voted!=null?'Đã bỏ phiếu cho '+escapeName(g.players[g.voted].name):g.players.map((p,i)=>p.out||i===g.me?'':`<button onclick="playMove('accuse',${i})">${escapeName(p.name)}</button>`).join('')
-   else if(g.me===g.turn)controls=replyBox('Gợi ý, đừng nói từ khóa')
+let suspect=null,spyStage='',spyShown=false
+function spySend(action,data){
+ send(action,{round:g.round,cycle:g.board.cycle,runoff:!!g.board.runoff,...data})
+}
+function spyPick(i){
+ suspect=i
+ document.querySelectorAll('.dossier button[data-id]').forEach(el=>el.setAttribute('aria-pressed',Number(el.dataset.id)===i))
+ $('confirmSpy').disabled=false
+ $('confirmSpy').textContent='Chốt phiếu · '+g.players[i].name
+}
+function toggleSecret(){
+ spyShown=!spyShown
+ $('keyWord').textContent=spyShown?g.keyword:'••••••'
+ $('flipKey').textContent=spyShown?'Ẩn từ':'Xem từ'
+}
+function spyPost(e){
+ e.preventDefault()
+ const input=$('spyText'),text=input.value.trim()
+ if(!text)return
+ spySend(g.board.step==='vote'?'discuss':'hint',{text})
+ input.value=''
+}
+function spyPage(restart){
+ const a=g.board,vote=a.step==='vote',me=g.players[g.me],over=!!g.winner
+ const stage=[g.round,a.cycle,a.step,!!a.runoff,over].join('/')
+ const changed=stage!==spyStage
+ if(changed){suspect=null;spyShown=false;spyStage=stage}
+ const history=$('spyHistory')?.open
+ const alive=g.players.filter(p=>!p.out).length
+ const name=i=>escapeName(g.players[i].name)
+ const canVote=vote&&!me.out&&!over&&g.voted==null
+ const canWrite=!me.out&&!over&&(vote||g.turn===g.me)
+ const log=lines=>lines.map(l=>`<div><b>${name(l.i)}</b>　${escapeName(l.text)}</div>`).join('')
+ // Preserve focus, composition and the selected suspect during online updates.
+ if(!changed&&vote&&!over&&$('spyChat')&&$('spyChat').dataset.voted===String(g.voted)){
+   $('spyCount').textContent=g.voteCount+'/'+alive+' phiếu đã chốt'
+   if(a.chat?.length){
+     $('spyChat').innerHTML=log(a.chat)
+     $('spyChat').scrollTop=$('spyChat').scrollHeight
+   }
+   return
  }
- return `<div class="secret">Từ của bạn · <strong>${escapeName(g.keyword)}</strong></div><div id="partyLog"></div><div class="actions">${controls}</div>`
+ const cards=g.players.map((p,i)=>{
+   const clue=a.lines.find(l=>l.cycle===a.cycle&&l.i===i)
+   const enabled=canVote&&i!==g.me&&!p.out&&(!a.runoff||a.runoff.includes(i))
+   const current=!vote&&g.turn===i
+   const mark=over?(i===g.solution.spy?'Nội gián':'Dân thường'):p.out?'Đã loại':current?'Đang mô tả':a.runoff?.includes(i)?'Bỏ phiếu lại':clue?'✓':'…'
+   return `<button type="button" data-id="${i}" class="${p.out&&!over?'removed':''} ${current?'speaking':''} ${over&&g.solution.spy===i?'exposed':''}" aria-pressed="${!over&&(g.voted??suspect)===i}" ${enabled?'onclick="spyPick('+i+')"':'disabled'}>
+   ${face(i)}<div><strong>${name(i)}${i===g.me?' (Bạn)':''}</strong><span>${mark} · ★ ${p.wins}</span></div>
+   <q>${clue?escapeName(clue.text):p.out?'—':current?'Đang nghĩ…':'Chờ gợi ý'}</q></button>`
+ }).join('')
+ const title=over?g.winner+' thắng!':me.out?'Bạn đang theo dõi':vote?a.runoff?'Bỏ phiếu lại':'Thảo luận & bỏ phiếu':g.turn===g.me?'Đến lượt bạn mô tả':name(g.turn)+' đang mô tả'
+ const status=vote?g.voteCount+'/'+alive+' phiếu đã chốt':a.lines.filter(l=>l.cycle===a.cycle).length+'/'+alive+' gợi ý'
+ const old=a.lines.filter(l=>l.cycle<a.cycle)
+ const buttons=canVote?`<button id="confirmSpy" class="gold" disabled onclick="spySend('accuse',{target:suspect})">Chọn một người bên dưới</button>`:!over&&g.voted!=null?'✓ Đã chọn '+name(g.voted):''
+ $('table').innerHTML=`<article class="spyCase">
+ <div class="caseTop"><button onclick="returnToLobby()">‹ Về sảnh</button><b>AI LÀ NỘI GIÁN</b><span>Vòng ${a.cycle}</span></div>
+ <section class="caseBanner">
+ <svg viewBox="0 0 210 175" aria-hidden="true"><circle cx="108" cy="88" r="76" fill="#ffd688"/><path fill="#cc7349" d="M30 90h155v5H30zm3 12h149v8H33zm6 15h136v11H39z"/>
+ <path fill="#091520" d="M49 71l26-9 8-44 27 6 26-6 8 44 31 11-37 8-4 26 31-8-11 32 47 29 9 15H0l12-17 51-28-15-31 34 8-6-27Z"/>
+ <path fill="#305064" d="M79 49h61l4 13H75zm-22 58 46 33-28-8 23 42zm101 0-41 33 25-8-23 42z"/>
+ <path fill="#88f6d7" d="M78 83l28 6-6 9H86zm62 0-28 6 6 9h14z"/></svg>
+ <div><small>HỒ SƠ #${String(g.round).padStart(2,'0')}　·　${alive}/${g.players.length} còn chơi</small>
+ <h2 role="status">${title}</h2>
+ ${over?`<b>${name(g.solution.spy)} là nội gián</b><p>Dân thường · ${g.solution.common}<br>Nội gián · ${g.solution.different}</p>${g.me===0?restart:'Chờ chủ phòng mở ván mới'}`:`<div><span id="spyCount">${status}</span>　<time id="timer"></time></div>
+ <div class="keyStrip"><span>Từ của bạn</span><b id="keyWord">${spyShown?g.keyword:'••••••'}</b><button id="flipKey" onclick="toggleSecret()">${spyShown?'Ẩn từ':'Xem từ'}</button></div>`}</div></section>
+ ${g.note?`<div class="caseNote">${escapeName(g.note)}<div>${a.results?.map(r=>name(r.i)+' · '+r.count).join('　')||''}</div></div>`:''}
+ ${buttons?`<div class="caseConfirm">${buttons}</div>`:''}
+ ${canWrite&&!vote?replyBoxSpy(false):''}
+ <div class="caseBody"><section class="dossier">${cards}</section>
+ ${vote&&!over?`<aside><b>Thảo luận</b><div id="spyChat" data-voted="${g.voted}" role="log">${log(a.chat||[])||'Ai có gợi ý khác biệt?'}</div>${canWrite?replyBoxSpy(true):''}</aside>`:''}</div>
+ ${old.length?`<details id="spyHistory" ${history?'open':''}><summary>Gợi ý vòng trước</summary>${log(old)}</details>`:''}
+ </article>`
+ if($('spyChat'))$('spyChat').scrollTop=$('spyChat').scrollHeight
+ if(canVote&&suspect!=null)spyPick(suspect)
+ if(!over)updateClock()
+}
+function replyBoxSpy(vote){
+ return `<form class="reply" onsubmit="spyPost(event)"><input id="spyText" maxlength="100" autocomplete="off" required placeholder="${vote?'Ý kiến của bạn…':'Mô tả mà không nói từ khóa…'}"><button>Gửi</button></form>`
 }
 function paintPanel(){
  const draw=g.me===g.turn,a=g.board
@@ -109,8 +180,8 @@ function trackPanel(){
  <div class="actions">${mine?controls:'Chờ '+escapeName(p.name)}</div></section></div>`
 }
 function renderParty(restart){
- const a=g.board,spy=mode==='spy',paint=mode==='paint',horse=mode==='horse'
- const voting=spy&&a.step==='vote'
+ if(mode==='spy')return spyPage(restart)
+ const a=g.board,paint=mode==='paint',horse=mode==='horse'
  const key=[g.code,g.round,a.page].join('-')
  if(paint&&!g.winner&&$('paper')?.dataset.page===key){
    if(g.turn!==g.me)redraw(a.strokes)
@@ -119,18 +190,18 @@ function renderParty(restart){
  }
  const roster=g.players.map((p,i)=>{
    const stat=horse?p.pawns.map(x=>x<0?'⌂':x===40?'⚑':x).join(' · '):mode==='city'?'Ví '+p.cash+' · Tổng '+p.wealth:paint?p.score+' điểm':'★ '+p.wins
-   return `<div class="${!voting&&g.turn===i&&!g.winner?'on':''}" style="--seat:${seatColors[i]||'#fff'}">${escapeName(p.name)}${i===g.me?' (Bạn)':''}<small>${p.out?'Đã loại':stat}</small></div>`
+   return `<div class="${g.turn===i&&!g.winner?'on':''}" style="--seat:${seatColors[i]||'#fff'}">${escapeName(p.name)}${i===g.me?' (Bạn)':''}<small>${p.out?'Đã loại':stat}</small></div>`
  }).join('')
  const who=g.turn===g.me?'Bạn':escapeName(g.players[g.turn].name)
- const prompt=voting?'Chọn người bị nghi ngờ':paint?(a.practice?'Đoán tranh mẫu':who+' đang vẽ'):spy?who+' mô tả · Vòng '+a.cycle:g.turn===g.me?'Đến lượt bạn!':'Lượt '+who
+ const prompt=paint?(a.practice?'Đoán tranh mẫu':who+' đang vẽ'):g.turn===g.me?'Đến lượt bạn!':'Lượt '+who
  $('table').innerHTML=`<article class="partyBoard">
  <div class="toolbar"><button onclick="returnToLobby()">‹ Về sảnh</button><b>${party.names[mode]}</b><time id="timer"></time></div>
  <div class="squad">${roster}</div>
  <h2 aria-live="polite">${g.winner?'🏆 '+escapeName(g.winner)+' thắng!':prompt}</h2>
  <p>${escapeName(g.note)}</p>
- ${g.winner?`<p>${escapeName(g.reveal||'')}</p>${restart}`:spy?spyPanel():paint?paintPanel():trackPanel()}</article>`
+ ${g.winner?`<p>${escapeName(g.reveal||'')}</p>${g.me===0?restart:'Chờ chủ phòng mở ván mới'}`:paint?paintPanel():trackPanel()}</article>`
  if(!g.winner){
-   if(spy||paint)partyLog()
+   if(paint)partyLog()
    if(paint){$('paper').dataset.page=key;bindPaper()}
    updateClock()
  }
