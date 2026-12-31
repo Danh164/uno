@@ -30,6 +30,9 @@ function selectMode(key){
  document.querySelectorAll('.gameTabs button').forEach((btn,i)=>btn.setAttribute('aria-pressed',Object.keys(games)[i]===key))
  selectBots(Number($('bots').value))
 }
+const motes=$('motes')
+if(motes)motes.innerHTML=Array.from({length:32},(_,i)=>
+ `<i style="left:${(i*37)%100}%;top:${(i*73)%100}%;--speed:${8+i%9}s;--lag:-${i%13}s;--size:${2+i%5}px"></i>`).join('')
 const requestedGame=new URLSearchParams(location.search).get('game')
 selectMode(requestedGame||'uno')
 if(!requestedGame||!Object.hasOwn(games,requestedGame))document.title='Board Game'
@@ -115,7 +118,7 @@ function wolfStats(){
  </section>`
 }
 function wolfFinale(restart,won){
- const mask=document.querySelector('.gameTabs svg').outerHTML
+ const mask=$('wolfMask').innerHTML
  const pack=g.players.map((p,i)=>p.role==='wolf'?`
    <div class="wolfIdentity">
      <div class="maskFlip">${wolfPortrait(i)}${mask}</div>
@@ -143,7 +146,7 @@ function showWolfRole(auto=false){
  const [icon,...name]=modes.roles[role].split(' ')
  box.dataset.role=role
  box.innerHTML=`<div>Ván ${g.round} · Vai bí mật của bạn</div>
-   <div class="roleSeal" aria-hidden="true">${role==='wolf'?document.querySelector('.gameTabs svg').outerHTML:icon}</div>
+   <div class="roleSeal" aria-hidden="true">${role==='wolf'?$('wolfMask').innerHTML:icon}</div>
    <h2 id="roleName">${name.join(' ')}</h2>
    <strong>${role==='wolf'?'Phe sói':'Phe dân'}</strong>
    <p>${task}</p>
