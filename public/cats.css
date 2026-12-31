@@ -190,3 +190,26 @@ body:has(.extra.cats){padding-block:12px}
  @keyframes mixCards{30%{transform:translateX(40%) rotate(14deg)}70%{transform:translateX(-20%) rotate(-10deg)}}
  @keyframes turnGauge{50%{scale:1.25}to{transform:rotate(-360deg)}}
 }
+
+/* Bomb impact and elimination */
+.catReveal:is(.saved,.exploded){overflow:hidden;border-radius:22px;animation-duration:1.39s;--flare:#59ffe9;background:radial-gradient(ellipse,#09356077,#061428ab)}
+.catReveal.exploded{--flare:#ff812c;background:radial-gradient(ellipse,#f7382840,#330018dd)}
+.catReveal:is(.saved,.exploded) b{max-width:92%;overflow-wrap:anywhere;font-size:clamp(17px,3.7vw,34px)}
+.catImpact{position:relative;display:grid;place-items:center;z-index:1}
+.catImpact strong{display:grid;place-items:center;width:1.38em;aspect-ratio:1;border-radius:50%;font:900 clamp(52px,10vw,88px)/1 system-ui;color:#fff6cd;background:#210d36;border:4px solid var(--flare);box-shadow:0 0 25px var(--flare)}
+.catImpact i{position:absolute;width:7px;height:18px;border-radius:5px;background:var(--flare);box-shadow:0 0 8px var(--flare);opacity:0}
+.catImpact i:nth-child(odd){background:#fff6a3;height:10px}
+@media(prefers-reduced-motion:no-preference){
+ .catImpact strong{animation:impactStamp .84s .32s both}
+ .catImpact i{animation:impactSpark .62s .32s both}
+ .exploded .catPrint{animation:drawUp .98s both,blastFade .26s .36s forwards}
+ .bombHit{animation:catShake .36s .32s}
+ .guardHit{animation:catShield .6s .32s}
+ .knockedOut{animation:catFall .66s .32s}
+ @keyframes impactStamp{from{transform:scale(.1) rotate(-24deg);opacity:0}25%{transform:scale(1.16)}45%{transform:scale(1)}to{transform:translateY(-15%) scale(.94)}}
+ @keyframes impactSpark{from{transform:rotate(var(--angle)) translateY(-28px);opacity:1}to{transform:rotate(var(--angle)) translateY(calc(-1 * var(--reach))) scale(.3);opacity:0}}
+ @keyframes blastFade{to{opacity:0}}
+ @keyframes catShake{15%,55%{transform:translate(-5px,2px)}35%,75%{transform:translate(4px,-2px)}}
+ @keyframes catShield{25%{box-shadow:inset 0 0 55px #44ffee}}
+ @keyframes catFall{35%{background:#ce143e;filter:none;transform:translateY(-5px) rotate(5deg)}65%{transform:translateY(6px) rotate(-4deg)}}
+}

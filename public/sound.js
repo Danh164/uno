@@ -124,20 +124,50 @@ window.gameSound=(()=>{
    if(master)master.gain.value=document.hidden?0:.48
  })
  display()
+ function bombCue(blocked){
+   // Fuse, impact and a filtered noise tail, timed to the card flip.
+   slide(0)
+   const burst=ctx.createBufferSource()
+   burst.buffer=paper
+   burst.loop=true
+   const filter=ctx.createBiquadFilter()
+   filter.type='lowpass'
+   const duration=blocked ? .32:.84
+   const t=envelope(filter,.32,duration,blocked ? .46:.78)
+   filter.frequency.setValueAtTime(3900,t)
+   filter.frequency.exponentialRampToValueAtTime(120,t+duration*.72)
+   burst.connect(filter)
+   burst.start(t)
+   burst.stop(t+duration)
+   ping(185,42,.52,.32,.38)
+   if(blocked){
+     ping(720,1450,.42,.39,.19)
+     ping(1800,1750,.54,.46,.09)
+   }else{
+     ping(100,32,.74,.43,.28)
+     ping(630,135,.59,.62,.17)
+   }
+ }
  let lastExtra
  function extra(state){
    const key=[state.round,state.phase,state.day,state.turn,state.note,state.winner,state.mode==='cats'?state.version:0].join('|')
    if(lastExtra===key)return
    lastExtra=key
    if(!ready())return
+   if(state.mode==='cats'&&state.catEvent?.card==='bomb'){
+     const fx=state.catEvent
+     bombCue(fx.blocked)
+     if(state.winner){
+       if(!state.players[state.me].out)ping(440,990,.52,1.23)
+     }else if(state.turn===state.me)ping(520,880,.23,fx.blocked ? .8:1.08)
+     return
+   }
    if(state.winner)ping(440,990,.52)
    else if(state.mode==='wolves')ping(state.phase==='night'?630:310,state.phase==='night'?255:780,.4)
    else{
      slide(0,true)
      const fx=state.catEvent
-     if(fx?.blocked){ping(330,1080,.28,.12);ping(1190,1370,.3,.27,.08)}
-     else if(fx?.card==='bomb'){ping(200,35,.45,.08,.26);slide(.18,true)}
-     else if(fx?.card==='fish')ping(640,1180,.19,.19,.13)
+     if(fx?.card==='fish')ping(640,1180,.19,.19,.13)
      else if(fx?.type==='scan')ping(350,1340,.32,.05,.12)
      else if(fx?.type==='reverse'){ping(910,380,.18);ping(380,910,.18,.17)}
      else if(fx?.type==='shuffle'){slide(.08);slide(.19);slide(.3)}

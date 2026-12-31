@@ -88,12 +88,20 @@ function renderCats(restart){
 function revealCat(event){
  const effect=document.createElement('div')
  const hit=event.card==='bomb'
- const label=event.blocked?'Khiên đỡ bom!':hit?'BÙM!':event.card==='fish'?'+1 cá':'+1 '+catLabels[event.card]
+ const actor=event.actor===g.me?'Bạn':g.players[event.actor].name
+ const label=hit?actor+(event.blocked?' đã đỡ bom!':' bị loại!'):event.card==='fish'?'+1 cá':'+1 '+catLabels[event.card]
  effect.className='catReveal '+(event.blocked?'saved':hit?'exploded':'found')
  effect.setAttribute('aria-hidden','true')
  effect.style.setProperty('--side',event.lane?'1':'-1')
- effect.innerHTML=`<div class="flashRing"></div><div class="catPrint">${catArt(event.card)}</div><b>${label}</b>`
+ effect.innerHTML=`<div class="flashRing"></div><div class="catPrint">${catArt(event.card)}</div><b>${escapeName(label)}</b>`
+ if(hit){
+   const sparks=Array.from({length:16},(_,i)=>
+     '<i style="--angle:'+i*22.5+'deg;--reach:'+(70+(i*37)%56)+'px"></i>').join('')
+   effect.insertAdjacentHTML('beforeend','<div class="catImpact">'+sparks+
+     '<strong>'+(event.blocked?'🛡️':'☠')+'</strong></div>')
+   document.querySelector('.catStage')?.classList.add(event.blocked?'guardHit':'bombHit')
+ }
  document.querySelector('.cats').append(effect)
- document.querySelector('.catSeats')?.children[event.actor]?.classList.add('justDrew')
- setTimeout(()=>effect.remove(),1300)
+ document.querySelector('.catSeats')?.children[event.actor]?.classList.add(hit&&!event.blocked?'knockedOut':'justDrew')
+ setTimeout(()=>effect.remove(),hit?1400:1300)
 }
