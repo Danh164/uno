@@ -34,3 +34,17 @@ require('node:test')('Chơi với máy và chơi lại không cần API',async()
  assert(vm.runInContext('!g.winner&&g.hand.length===6',ctx))
  assert.equal(elements.error.textContent,'')
 })
+test('Lá 9 chọn màu và tích điểm qua ván mới',()=>{
+ const {action,valid}=require('./public/engine')
+ const g={players:[{id:'a',name:'A',cards:[9,4]},{id:'b',name:'B',cards:[26]}],top:2,turn:0,version:1}
+ const play={id:'a',action:'play',version:1,index:0}
+ assert.throws(()=>action(g,{...play,color:7}))
+ action(g,{...play,color:2})
+ assert(valid(g,26))
+ assert(!valid(g,4))
+ action(g,{...play,id:'b'})
+ assert.equal(g.winner,'B')
+ action(g,{action:'start',id:'a'})
+ assert.equal(g.players[1].wins,1)
+ assert.equal(g.winner,null)
+})

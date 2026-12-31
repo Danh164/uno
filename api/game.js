@@ -30,6 +30,6 @@ module.exports=async(req,res)=>{
  check(saved,'Phòng vừa thay đổi, hãy thử lại')
  }
  const me=g.players.findIndex(x=>x.id===b.id)
- res.end(JSON.stringify({...g,code,me,hand:g.players[me].cards,players:g.players.map(x=>({name:x.name,count:x.cards.length}))}))
+ res.end(JSON.stringify({...g,code,me,hand:g.players[me].cards,players:g.players.map(x=>({name:x.name,count:x.cards.length,wins:x.wins||0}))}))
  }catch(e){res.statusCode=400;res.end(JSON.stringify({error:e.message}))}
 }
