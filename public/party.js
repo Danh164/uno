@@ -121,32 +121,62 @@ const party=(()=>{
    if(!g.pool.length)g.pool=a.practice?Object.keys(sketches):[
      ...Object.keys(sketches),'máy bay','bút chì','con voi','xe đạp','đồng hồ','mặt trời','cầu vồng',
      'quả táo','bông hoa','bánh sinh nhật','đàn guitar','kính mắt','con mèo','con bướm','ô tô',
-     'đèn pin','điện thoại','cái kéo','đôi giày','núi lửa','con rùa','cái ô','quả dứa','cánh diều'
+     'đèn pin','điện thoại','cái kéo','đôi giày','núi lửa','con rùa','cái ô','quả dứa','cánh diều',
+     'bàn chải','ti vi','xe buýt','con ong','tàu hỏa','con thỏ','cá mập','cá heo','quả chuối','trái tim',
+     'người tuyết','cà rốt','cây nấm','máy ảnh','đèn giao thông','bánh mì','hươu cao cổ','tên lửa',
+     'cây thông','bóng đá','cây dừa','kính lúp','con cua','con gà','trực thăng','quyển sách','xe cứu thương'
    ]
-   g.word=g.pool.splice(rand(g.pool.length),1)[0]
-   a.lines=[]
-   a.strokes=a.practice?sketches[g.word].map(points=>[0,6,...points]):[]
+   g.word=null
+   g.options=Array.from({length:a.practice?1:3},()=>g.pool.splice(rand(g.pool.length),1)[0])
+   Object.assign(a,{lines:[],strokes:[],solved:[],choosing:true,hint:'',revealed:0})
+   if(a.practice)choosePicture(g,0,t)
+   else clock(g,t,12)
+ }
+ function choosePicture(g,index,t){
+   const a=g.board
+   check(Number.isInteger(index)&&g.options[index],'Chọn một từ trong danh sách')
+   g.word=g.options[index]
+   delete g.options
+   a.choosing=false
    a.hint=g.word.replace(/\S/g,'_')
+   if(a.practice)a.strokes=sketches[g.word].map(points=>[0,6,...points])
    clock(g,t,60)
+ }
+ function hintTick(g,t){
+   const a=g.board
+   if(a.choosing||a.revealed>=Math.min(2,g.word.replace(/ /g,'').length-1)||g.deadline-t>40000-20000*a.revealed)return false
+   const k=pick([...a.hint].flatMap((c,i)=>c==='_'?[i]:[]))
+   a.hint=a.hint.slice(0,k)+g.word[k]+a.hint.slice(k+1)
+   a.revealed++
+   return true
  }
  function paint(g,i,b,t){
    const a=g.board
+   if(a.choosing){
+     check(b.action==='poll'||(b.action==='chooseWord'&&i===g.turn),'Chờ họa sĩ chọn từ')
+     return choosePicture(g,b.action==='poll'?0:b.target,t)
+   }
    if(b.action==='ink'){
      const s=b.strokes
-     check(i===g.turn&&Array.isArray(s)&&s.length<=120&&s.every(r=>Array.isArray(r)&&r.length>=4&&r.length<=602&&r.length%2===0&&r.every((n,j)=>Number.isInteger(n)&&n>=0&&n<=(j===0?6:j===1?32:j%2?360:600))),'Nét vẽ không hợp lệ')
+     check(i===g.turn&&Array.isArray(s)&&s.length<=120&&s.every(r=>Array.isArray(r)&&r.length>=4&&r.length<=602&&r.length%2===0&&r.every((n,j)=>Number.isInteger(n)&&n>=0&&n<=(j===0?13:j===1?32:j%2?360:600))),'Nét vẽ không hợp lệ')
      a.strokes=s
      return
    }
    if(b.action!=='poll'){
-     check(i!==g.turn&&b.action==='guess'&&b.text)
+     check(i!==g.turn&&b.action==='guess'&&b.text&&!a.solved.some(r=>r.i===i))
      if(fold(b.text)!==fold(g.word)){
        a.lines=[...a.lines,{i,text:b.text}].slice(-20)
        return
      }
-     g.players[i].score+=2
-     if(!a.practice)g.players[g.turn].score++
+     const points=40+Math.ceil((g.deadline-t)/1000)
+     a.solved.push({i,points})
+     g.players[i].score+=points
+     if(!a.practice)g.players[g.turn].score+=25
+     a.lines=[...a.lines,{i,text:'Đoán đúng! +'+points}].slice(-20)
+     if(a.solved.length<g.players.length-1)return
    }
-   g.note=(b.action==='poll'?'Hết giờ':g.players[i].name+' đoán đúng')+' · '+g.word
+   a.history.push({artist:g.turn,word:g.word,solved:a.solved})
+   g.note='Tranh '+(a.page+1)+' · '+g.word+' · '+a.solved.length+' người đoán đúng'
    if(++a.page===a.total){
      if(a.practice)return end(g,g.players[0].score?[0]:[1])
      return champ(g,'score')
@@ -245,12 +275,13 @@ const party=(()=>{
      }
      if(g.mode==='paint'){
        const practice=!!g.players[1].bot
-       g.board={page:0,total:practice?5:n,practice};g.pool=[];sketch(g,t)
+       g.board={history:[],page:0,total:practice?5:n,practice};g.pool=[];sketch(g,t)
      }
      if(g.mode==='city')g.board.lots={}
      return true
    }
    const poll=b.action==='poll'
+   if(poll&&g.mode==='paint'&&g.turn!=null&&!g.winner&&t<g.deadline)return hintTick(g,t)
    if(poll&&(g.turn==null||g.winner||t<g.deadline))return false
    check(g.turn!=null&&!g.winner)
    if(poll)i=g.turn
@@ -286,7 +317,7 @@ const party=(()=>{
      }
      if(winner)v.reveal=players[g.spy].name+' là nội gián · '+g.words.map(w=>w[0]).join(' / ')
    }
-   if(mode==='paint'&&turn===me)v.keyword=g.word
+   if(mode==='paint'&&turn===me){v.keyword=g.word;v.options=g.options}
    return v
  }
  return {names,action,view,square,price,rent,tiles}

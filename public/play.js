@@ -1,5 +1,5 @@
 const seatColors=['#ff7478','#61cfff','#ffda50','#75edab','#ff96dc','#c197ff','#ffae66','#f4f6ff']
-const inks=['#19213b','#eb375d','#0a91e3','#1d995b','#ffae16','#973eee','#ffffff']
+const inks=['#19213b','#eb375d','#0a91e3','#1d995b','#ffae16','#973eee','#ffffff','#ff782c','#ff80be','#925135','#84899a','#08c6bb','#86d441','#254ebd']
 function playMove(action,target){
  const {page,cycle}=g.board
  send(action,{round:g.round,page,cycle,target})
@@ -125,12 +125,45 @@ function spyPage(restart){
 function replyBoxSpy(vote){
  return `<form class="reply" onsubmit="spyPost(event)"><input id="spyText" maxlength="100" autocomplete="off" required placeholder="${vote?'Ý kiến của bạn…':'Mô tả mà không nói từ khóa…'}"><button>Gửi</button></form>`
 }
-function paintPanel(){
- const draw=g.me===g.turn,a=g.board
- return `<div class="secret">Tranh ${a.page+1}/${a.total}　<strong>${draw?g.keyword:a.hint}</strong></div>
- <canvas id="paper" width="600" height="360" aria-label="Bảng vẽ"></canvas>
- ${draw?`<div class="actions" id="brushes">${inks.map((c,i)=>`<button style="background:${c}" aria-label="${['Đen','Đỏ','Lam','Lục','Vàng','Tím','Tẩy'][i]}" aria-pressed="${!i}"></button>`).join('')}<button>↶ Hoàn tác</button><button>Xóa hết</button></div>`:replyBox('Nhập đáp án…')}
- <div id="partyLog"></div>`
+function studio(restart){
+ const a=g.board,artist=g.turn===g.me,solved=a.solved.find(r=>r.i===g.me)
+ const name=i=>escapeName(g.players[i].name)
+ const previous=a.history.at(-1)
+ const bonus=previous?.artist===g.me?25*previous.solved.length:previous?.solved.find(r=>r.i===g.me)?.points
+ const key=[g.round,a.page,a.choosing,!!solved].join('-')
+ const ranking=g.players.map((p,i)=>({i,score:p.score})).filter(r=>!a.practice||!r.i).sort((x,y)=>y.score-x.score)
+ const ranks=ranking.map(({i,score})=>`<div>${face(i)}<span>${name(i)}${i===g.me?' (Bạn)':''}</span><b>${!g.winner?(i===g.turn?'✎ ':a.solved.some(r=>r.i===i)?'✓ ':''):''}${score}</b></div>`).join('')
+ if(g.winner){
+   $('table').innerHTML=`<article class="studio studioEnd"><button onclick="returnToLobby()">‹ Về sảnh</button>
+   <h2>${a.practice?'Bạn đạt '+g.players[0].score+'/500 điểm':'🏆 '+escapeName(g.winner)+' thắng!'}</h2>
+   <div class="artRanks">${ranks}</div><h3>Nhật ký tranh</h3>
+   ${a.history.map((r,i)=>`<div class="artResult"><strong>${i+1}. ${r.word}</strong> · ${a.practice?'Tranh mẫu':name(r.artist)}<div>${r.solved.map(s=>name(s.i)+' +'+s.points).join(' · ')||'Chưa ai đoán đúng'}</div></div>`).join('')}
+   ${g.me===0?restart:'Chờ chủ phòng chơi lại'}</article>`
+   $('table').scrollIntoView({block:'start'})
+   return
+ }
+ const fresh=$('artStudio')?.dataset.key!==key
+ if(fresh){
+   const subject=a.practice?'Đoán tranh mẫu':artist?'Bạn là họa sĩ':name(g.turn)+(a.choosing?' đang chọn từ':' đang vẽ')
+   const select=artist?`<h2>Chọn từ để vẽ</h2>${g.options?.map((word,i)=>`<button onclick="playMove('chooseWord',${i})">${word}</button>`).join('')}<p>Hết giờ tự chọn từ đầu tiên</p>`:'<h2>Chuẩn bị đoán…</h2>'
+   $('table').innerHTML=`<article id="artStudio" class="studio" data-key="${key}">
+   <div class="artHead"><button onclick="returnToLobby()">‹ Về sảnh</button><b>Tranh ${a.page+1} / ${a.total}</b><time id="timer"></time></div>
+   <div class="artLayout"><section>
+   <div class="artTask"><b>${subject}</b><strong id="puzzle"></strong></div>
+   ${a.choosing?`<div class="artPick">${select}</div>`:`<canvas id="paper" width="600" height="360" aria-label="Bảng vẽ"></canvas>
+   ${artist?`<div id="brushes">${inks.map((c,i)=>`<button style="background:${c}" aria-label="${['Đen','Đỏ','Lam','Lục','Vàng','Tím','Tẩy','Cam','Hồng','Nâu','Xám','Xanh ngọc','Xanh lá','Xanh đậm'][i]}" aria-pressed="${!i}">${i===6?'⌫':''}</button>`).join('')}</div>
+   <div class="artTools"><select id="artTool" aria-label="Kiểu nét"><option>Bút</option><option>Đường thẳng</option><option>Hình chữ nhật</option><option>Hình elip</option></select>
+   <label>Cỡ nét <input id="artSize" type="range" min="2" max="30" value="5"></label>
+   <button id="artUndo">↶ Hoàn tác</button><button id="artRedo">↷ Làm lại</button><button id="artClear">Xóa hết</button></div>`:solved?`<div class="artCorrect">✓ Bạn đoán đúng! +${solved.points} điểm</div>`:replyBox('Đoán từ ở đây…')}`}
+   ${g.note?`<div class="artNote" role="status">${escapeName(g.note)}${bonus?' · Bạn +'+bonus:''}</div>`:''}</section>
+   <aside><b>Bảng điểm</b><div class="artRanks" id="artRanks"></div><b>Phòng đoán</b><div id="partyLog" role="log"></div></aside></div></article>`
+   if(!a.choosing)bindPaper()
+ }
+ $('artRanks').innerHTML=ranks
+ $('puzzle').textContent=a.choosing?'':artist?g.keyword:a.hint
+ if(!fresh&&!artist&&!a.choosing&&!a.practice)redraw(a.strokes)
+ partyLog()
+ updateClock()
 }
 function redraw(strokes){
  const c=$('paper').getContext('2d')
@@ -143,37 +176,92 @@ function redraw(strokes){
    c.stroke()
  }
 }
+function practiceSketch(el,strokes){
+ const count=strokes.reduce((n,s)=>n+s.length/2-1,0)
+ const started=performance.now()
+ function frame(){
+   if(!el.isConnected)return
+   const progress=Math.min(1,(performance.now()-started)/9500)
+   if(progress===1)return redraw(strokes)
+   let left=Math.ceil(count*progress)
+   redraw(strokes.flatMap(s=>{
+     const n=Math.min(left,s.length/2-1)
+     left-=n
+     if(!n)return []
+     const part=s.slice(0,2+n*2)
+     if(part.length<s.length){
+       const f=count*progress-Math.floor(count*progress)
+       for(let k=0;k<2;k++)part.push(Math.round(s[2*n+k]*(1-f)+s[2*n+2+k]*f))
+     }
+     return [part]
+   }))
+   if(progress<1)requestAnimationFrame(frame)
+ }
+ frame()
+}
 function bindPaper(){
  const el=$('paper'),strokes=g.board.strokes.slice()
+ if(g.board.practice)return practiceSketch(el,strokes)
  redraw(strokes)
  if(g.turn!==g.me)return
- let color=0,line,pointer
- const sync=()=>send('ink',{round:g.round,page:g.board.page,strokes:structuredClone(strokes)})
+ const {round,board:{page}}=g
+ let color=0,line,pointer,last=0,tool
+ const undo=[],redo=[]
+ function sync(){
+   $('artUndo').disabled=!undo.length
+   $('artRedo').disabled=!redo.length
+   $('artClear').disabled=!strokes.length
+   redraw(strokes)
+   send('ink',{round,page,strokes:structuredClone(strokes)})
+ }
+ function remember(){undo.push(strokes.slice());redo.length=0}
+ function restore(from,to){
+   if(line||!from.length)return
+   to.push(strokes.slice());strokes.splice(0,strokes.length,...from.pop());sync()
+ }
+ $('artUndo').disabled=$('artRedo').disabled=$('artClear').disabled=true
+ $('artUndo').onclick=()=>restore(undo,redo)
+ $('artRedo').onclick=()=>restore(redo,undo)
+ $('artClear').onclick=()=>{if(!line){remember();strokes.length=0;sync()}}
  const buttons=[...$('brushes').children]
  buttons.forEach((btn,i)=>btn.onclick=()=>{
-   if(i<inks.length){
-     buttons[color].setAttribute('aria-pressed',false)
-     color=i;btn.setAttribute('aria-pressed',true)
-   }else{
-     if(i===inks.length)strokes.pop()
-     else strokes.length=0
-     redraw(strokes);sync()
-   }
+   buttons[color].setAttribute('aria-pressed',false)
+   color=i;btn.setAttribute('aria-pressed',true)
  })
  el.style.touchAction='none'
  el.onpointerdown=e=>{
    if(line)return
    if(strokes.length>=120){$('error').textContent='Đã đủ 120 nét. Hãy hoàn tác hoặc xóa bảng.';return}
    pointer=e.pointerId;el.setPointerCapture(pointer)
-   line=[color,color===6?26:5];strokes.push(line);el.onpointermove(e)
+   remember()
+   tool=$('artTool').selectedIndex
+   line=[color,color===6?26:Number($('artSize').value)]
+   strokes.push(line);last=performance.now();el.onpointermove(e)
  }
  el.onpointermove=e=>{
    if(!line||e.pointerId!==pointer)return
    const r=el.getBoundingClientRect()
    const point=(v,size)=>Math.round(Math.min(1,Math.max(0,v))*size)
-   if(line.length>=602)line.splice(4,2)
-   line.push(point((e.clientX-r.left)/r.width,600),point((e.clientY-r.top)/r.height,360))
+   const x=point((e.clientX-r.left)/r.width,600),y=point((e.clientY-r.top)/r.height,360)
+   const [,,u,v]=line
+   if(!tool||u==null){
+     if(line.length>=602){
+       const reduced=line.filter((_,i)=>i<2||i%4>=2)
+       line.splice(0,line.length,...reduced)
+     }
+     line.push(x,y)
+   }else if(tool===1)line.splice(4,2,x,y)
+   else if(tool===2)line.splice(4,8,x,v,x,y,u,y,u,v)
+   else{
+     const pts=[]
+     for(let i=0;i<=48;i++){
+       const angle=i*Math.PI/24
+       pts.push(Math.round((x+u+(x-u)*Math.cos(angle))/2),Math.round((y+v+(y-v)*Math.sin(angle))/2))
+     }
+     strokes[strokes.length-1]=[line[0],line[1],...pts]
+   }
    redraw(strokes)
+   if(performance.now()-last>500){last=performance.now();sync()}
  }
  el.onpointercancel=el.onpointerup=e=>{
    if(line&&e.pointerId===pointer){line=null;sync()}
@@ -209,28 +297,20 @@ function trackPanel(){
 }
 function renderParty(restart){
  if(mode==='spy')return spyPage(restart)
- const a=g.board,paint=mode==='paint',horse=mode==='horse'
- const key=[g.code,g.round,a.page].join('-')
- if(paint&&!g.winner&&$('paper')?.dataset.page===key){
-   if(g.turn!==g.me)redraw(a.strokes)
-   partyLog()
-   return
- }
+ if(mode==='paint')return studio(restart)
+ const horse=mode==='horse'
  const roster=g.players.map((p,i)=>{
-   const stat=horse?p.pawns.map(x=>x<0?'⌂':x===40?'⚑':x).join(' · '):mode==='city'?'Ví '+p.cash+' · Tổng '+p.wealth:paint?p.score+' điểm':'★ '+p.wins
+   const stat=horse?p.pawns.map(x=>x<0?'⌂':x===40?'⚑':x).join(' · '):mode==='city'?'Ví '+p.cash+' · Tổng '+p.wealth:'★ '+p.wins
    return `<div class="${g.turn===i&&!g.winner?'on':''}" style="--seat:${seatColors[i]||'#fff'}">${escapeName(p.name)}${i===g.me?' (Bạn)':''}<small>${p.out?'Đã loại':stat}</small></div>`
  }).join('')
- const who=g.turn===g.me?'Bạn':escapeName(g.players[g.turn].name)
- const prompt=paint?(a.practice?'Đoán tranh mẫu':who+' đang vẽ'):g.turn===g.me?'Đến lượt bạn!':'Lượt '+who
+ const prompt=g.turn===g.me?'Đến lượt bạn!':'Lượt '+who
  $('table').innerHTML=`<article class="partyBoard">
  <div class="toolbar"><button onclick="returnToLobby()">‹ Về sảnh</button><b>${party.names[mode]}</b><time id="timer"></time></div>
  <div class="squad">${roster}</div>
  <h2 aria-live="polite">${g.winner?'🏆 '+escapeName(g.winner)+' thắng!':prompt}</h2>
  <p>${escapeName(g.note)}</p>
- ${g.winner?`<p>${escapeName(g.reveal||'')}</p>${g.me===0?restart:'Chờ chủ phòng mở ván mới'}`:paint?paintPanel():trackPanel()}</article>`
+ ${g.winner?`<p>${escapeName(g.reveal||'')}</p>${g.me===0?restart:'Chờ chủ phòng mở ván mới'}`:trackPanel()}</article>`
  if(!g.winner){
-   if(paint)partyLog()
-   if(paint){$('paper').dataset.page=key;bindPaper()}
    updateClock()
  }
 }

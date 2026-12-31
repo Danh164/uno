@@ -51,7 +51,7 @@ function join(code,solo){
 }
 async function send(action,data={}){
  if(busy){
-   if(['color','uno','catch','vote','draw','tool','place','switchTeam','chat','roll','move','buy','pass','hint','guess','ink','accuse','discuss'].includes(action))queuedInput={version:g.version,action,data}
+   if(['color','uno','catch','vote','draw','tool','place','switchTeam','chat','roll','move','buy','pass','hint','guess','chooseWord','ink','accuse','discuss'].includes(action))queuedInput={version:g.version,action,data}
    return
  }
  busy=true
@@ -88,7 +88,7 @@ async function send(action,data={}){
    busy=false
    const pick=queuedInput
    queuedInput=null
-   if(pick&&(g.version===pick.version||['vote','chat','guess','ink','accuse','discuss'].includes(pick.action)))send(pick.action,pick.data)
+   if(pick&&(g.version===pick.version||['vote','chat','guess','chooseWord','ink','accuse','discuss'].includes(pick.action)))send(pick.action,pick.data)
  }
 }
 function setTheme(value){
@@ -275,7 +275,8 @@ function updateClock(){
    }
    timer.className=left<=5000&&!(soloGame?.players[g.turn].bot)?'urgent':''
  }
- if((!left||(g.uno?.botAt&&Date.now()+clockOffset>=g.uno.botAt))&&!busy&&!document.hidden)send('poll')
+ const hintDue=soloGame&&mode==='paint'&&g.board.revealed<2&&left<=40000-20000*g.board.revealed
+ if((hintDue||!left||(g.uno?.botAt&&Date.now()+clockOffset>=g.uno.botAt))&&!busy&&!document.hidden)send('poll')
 }
 setInterval(updateClock,200)
 setInterval(()=>{if(g&&!soloGame&&!document.hidden)send('poll')},1200)

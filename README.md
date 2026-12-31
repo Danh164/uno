@@ -11,7 +11,7 @@ Chọn trò ở sảnh rồi chơi với máy hoặc tạo phòng. Mã phòng v�
 - Ma Sói cho 5–10 người. Bảo vệ, tiên tri và sói hành động trong đêm. Ban ngày cả làng có thể trò chuyện, bỏ phiếu và xem kết quả trong nhật ký. Khi hết thời gian, máy chủ xử lý giai đoạn tiếp theo ở lần cập nhật phòng kế tiếp.
 
 - Ai là nội gián cho 3–10 người. Mô tả từ riêng rồi bỏ phiếu kín.
-- Vẽ hình đoán chữ cho 2–10 người. Mỗi người vẽ một lượt 60 giây. Nét vẽ đồng bộ khi nhấc bút, tối đa 120 nét mỗi tranh. Chế độ luyện tập gồm 5 tranh mẫu.
+- Vẽ hình đoán chữ cho 2–10 người. Mỗi người có 12 giây chọn từ và 60 giây vẽ. Mỗi người đoán đúng nhận 40 điểm cộng số giây còn lại, họa sĩ được 25 điểm. Tranh đồng bộ theo từng đợt, tối đa 120 nét. Chế độ luyện tập gồm 5 tranh mẫu.
 - Cờ cá ngựa cho 2–4 người. Mỗi người đưa 4 quân đi đúng 40 bước.
 - Cờ tỉ phú cho 2–8 người. Mua và nâng cấp đất trên bản đồ Việt Nam, tính tổng tài sản sau 20 vòng.
 
