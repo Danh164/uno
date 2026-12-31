@@ -569,7 +569,7 @@ function horsePage(restart){
  globalThis.gameSound?.race?.(e)
  if(e.j==null)return throwRaceDie(e)
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
- function jump(m,steps,delay=0){
+ function jump(m,steps){
    const frames=steps.map(x=>{
      const [u,v]=racePoint(m.i,m.j,x,false)
      return {left:(u+.5)*100/16+'%',top:(v+.5)*100/16+'%'}
@@ -579,11 +579,54 @@ function horsePage(restart){
      frames.push({left:(u+.5)*100/16+'%',top:(v+.5)*100/16+'%'})
    }
    const el=$('pony-'+m.i+'-'+m.j)
-   el.animate(frames,{duration:Math.max(300,115*(steps.length-1)),delay,fill:'backwards',easing:'ease-in-out'})
+   const duration=Math.max(300,115*(steps.length-1))
+   el.animate(frames,{duration,easing:'ease-in-out'})
+   return duration
  }
  const steps=Array.from({length:e.to-e.from+1},(_,k)=>e.from+k)
- jump(e,steps)
- if(e.hit)jump(e.hit,[e.hit.from,-1],Math.max(270,110*e.die))
+ const arrival=jump(e,steps)
+ if(e.hit)kickHorse(e.hit,arrival,place)
+}
+function kickHorse({i,j,from},delay,place){
+ const horse=$('pony-'+i+'-'+j)
+ const map=horse.parentElement
+ const start=racePoint(i,j,from),end=racePoint(i,j,-1)
+ const spin=start[0]<end[0]?1:-1
+ // Curve inward near the top edge so the horse stays on the board.
+ const lift=Math.min(start[1],end[1])<3? -3:3
+ const flight=720
+ horse.style.zIndex=6
+ const frames=Array.from({length:25},(_,k)=>{
+   const t=k/24,arc=4*t*(1-t)
+   const x=start[0]+(end[0]-start[0])*t
+   const y=start[1]+(end[1]-start[1])*t-lift*arc
+   return {left:(x+.5)*100/16+'%',top:(y+.5)*100/16+'%',
+     transform:'rotate('+spin*360*t+'deg) scale('+(.68+.32*t+.75*arc)+')'}
+ })
+ horse.animate(frames,{delay,duration:flight,fill:'backwards'}).onfinish=()=>{
+   horse.style.zIndex=''
+   horse.animate([{scale:'1.15 .8'},{scale:'.9 1.15'},{scale:'1'}],{duration:220})
+ }
+ function effect(point,content,frames,wait,duration){
+   const fx=document.createElement('span')
+   fx.className='kickFx'
+   fx.setAttribute('aria-hidden','true')
+   fx.textContent=content
+   fx.style.cssText=place(point)
+   map.append(fx)
+   fx.animate(frames,{delay:wait,duration,fill:'both',easing:'ease-out'}).onfinish=()=>fx.remove()
+ }
+ const ring=[{opacity:0,scale:'.3'},{opacity:1,scale:'1',offset:.22},{opacity:0,scale:'2.5'}]
+ effect(start,'',ring,delay,390)
+ effect(end,'',ring,delay+flight-40,330)
+ for(let k=0;k<10;k++){
+   const angle=k*Math.PI/5,r=k%2?7:11
+   const dx=Math.cos(angle)*r,dy=Math.sin(angle)*r
+   effect(start,k%2?'✦':'★',[
+     {opacity:0,transform:'scale(.2)'},{opacity:1,offset:.15},
+     {opacity:0,transform:'translate('+dx+'cqw,'+dy+'cqw) rotate(130deg)'}
+   ],delay,480)
+ }
 }
 function trackPanel(){
  const a=g.board,n=5,mine=g.turn===g.me

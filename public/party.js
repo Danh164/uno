@@ -92,7 +92,7 @@ const party=(()=>{
    g.deadline=null
  }
  function clock(g,t,seconds=20){
-   g.deadline=t+(g.players[g.turn].bot&&g.mode!=='paint'&&g.board.step!=='vote'?(g.mode==='spy'?2400:g.mode==='horse'&&g.board.event?.j==null?1500:750):seconds*1000)
+   g.deadline=t+(g.players[g.turn].bot&&g.mode!=='paint'&&g.board.step!=='vote'?(g.mode==='spy'?2400:g.mode==='horse'&&(g.board.event?.j==null||g.board.event.hit)?1500:750):seconds*1000)
  }
  function mentions(text,word){
    const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim()

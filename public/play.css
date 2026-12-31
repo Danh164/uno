@@ -446,3 +446,11 @@ body:has(.raceRoom){max-width:1230px;background:radial-gradient(ellipse at 25% 3
  @keyframes diceExit{0%,85%{opacity:1}100%{opacity:0}}
  @keyframes diceLand{0%,36%{opacity:0}63%,100%{opacity:1}78%{opacity:.45}}
 }
+.raceMap .kickFx{
+ pointer-events:none;z-index:7;color:#fff68b;font:900 4cqw/1 system-ui;
+ text-shadow:0 0 .3cqw #ff5400,0 0 1cqw #ff9500
+}
+.raceMap .kickFx:empty{
+ width:7%;border:.6cqw solid #fff9c8;border-radius:50%;
+ box-shadow:0 0 1cqw #ff9d00,inset 0 0 .8cqw #ff9d00
+}
