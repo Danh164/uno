@@ -346,7 +346,11 @@ body:has(.raceRoom){max-width:1230px;background:radial-gradient(ellipse at 25% 3
 .pony.parked svg{opacity:.45}
 .pony.parked b{background:#104238;color:#ffeb9b;font-size:4cqw}
 .raceMap .pony:enabled{background:#fff5b7;box-shadow:0 0 0 3px #ffe967,0 0 18px #ffe03b;z-index:3}
-.raceTarget{width:5.5%;border:3px dashed #143533;border-radius:50%;background:#ffdd5188;pointer-events:none;z-index:1}
+.raceMap .raceTarget{width:6.25%;padding:0;border:0;background:transparent;z-index:4;touch-action:manipulation}
+.raceTarget::after{content:'';position:absolute;inset:0;border:clamp(2px,.4cqw,4px) dashed #193526;border-radius:50%;background:#ffdd5188;box-shadow:0 0 0 2px #ffec75,0 0 10px #ffcd21}
+.raceTarget.capture::after{background:transparent;inset:-5%}
+.raceMap .raceTarget:hover:enabled{transform:none}
+.raceTarget:focus-visible{outline:3px solid #1326ae}
 .raceSide{display:grid;gap:14px;text-align:left}
 .raceControl,.raceSeat,.raceSide details{padding:15px;background:#0b1929cc;border-radius:20px;border:1px solid #ffffff24}
 .raceControl{border-top:4px solid var(--turn)}
@@ -383,7 +387,7 @@ body:has(.raceRoom){max-width:1230px;background:radial-gradient(ellipse at 25% 3
 }
 @media(prefers-reduced-motion:no-preference){
  .pony:enabled svg{animation:horseReady .68s alternate infinite ease-in-out}
- .raceTarget{animation:targetSpin 5s linear infinite}
+ .raceTarget::after{animation:targetSpin 5s linear infinite}
  @keyframes horseReady{to{transform:translateY(-10%)}}
  @keyframes targetSpin{to{rotate:360deg}}
 }

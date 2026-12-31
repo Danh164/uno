@@ -475,7 +475,7 @@ function horsePage(restart){
  const a=g.board,n=g.players.length,mine=g.me===g.turn,over=!!g.winner
  const color=i=>racingColors[party.corner(i,n)]
  const name=i=>escapeName(g.players[i].name)
- const options=mine&&!over?(a.moves||[]).map(j=>party.raceOption(g,g.me,j)):[]
+ const options=mine&&!over?(a.moves||[]).map(j=>party.raceOption(g,g.me,j)).filter(Boolean):[]
  const place=([x,y])=>`left:${(x+.5)*100/16}%;top:${(y+.5)*100/16}%`
  let map=''
  for(let c=0;c<4;c++){
@@ -497,7 +497,11 @@ function horsePage(restart){
     <path d="M23 10Q36 14 36 32M8 20L13 25" stroke="white" opacity=".77" stroke-width="3" fill="none"/><circle cx="18" cy="14" r="2.3" fill="#142138"/><rect x="5" y="42" width="39" height="9" rx="4" fill="currentColor" stroke="#142138" stroke-width="3"/></svg>
     <b>${done?'✓':j+1}</b></button>`
  }).join('')).join('')
- const targets=options.map(m=>`<div class="raceTarget" style="${place(racePoint(m.i,m.j,m.to,false))}"></div>`).join('')
+ // All horses in the stable share a gate. Clicking it releases the first eligible horse.
+ const targets=options.filter((m,k)=>options.findIndex(o=>o.to===m.to)===k).map(m=>{
+   const label=m.hit?'Đá ngựa đối thủ':m.from<0?'Xuất chuồng':m.to===party.finish?'Về đích':'Đi đến ô sáng'
+   return `<button type="button" class="raceTarget${m.hit?' capture':''}" aria-label="${label} bằng ngựa ${m.j+1}" style="${place(racePoint(m.i,m.j,m.to,false))}" onclick="playMove('move',${m.j})"></button>`
+ }).join('')
  const roster=g.players.map((p,i)=>{
    const count=p.pawns.filter(x=>x===party.finish).length
    return `<div class="raceSeat ${!over&&g.turn===i?'running':''}" style="--silk:${color(i)}">${face(i)}<div><b>${name(i)}${i===g.me?' (Bạn)':''}</b><small>★ ${p.wins} · Đá ${p.kicks} · ${p.rolls} lần tung</small></div><strong>${count}/4</strong></div>`
@@ -506,7 +510,7 @@ function horsePage(restart){
  <span>${name(g.turn)} đưa cả 4 ngựa về đích sau ${g.players[g.turn].rolls} lần tung.</span></div>`:''
  const die=a.die||a.event?.die
  const dots=Array.from({length:9},(_,i)=>`<i class="${['','4','08','048','0268','02468','023568'][die||1].includes(String(i))?'pip':''}"></i>`).join('')
- const status=over?'🏆 '+escapeName(g.winner)+' thắng!':mine?(a.die?'Chọn ngựa phát sáng':'Đến lượt bạn!'):'Lượt '+name(g.turn)
+ const status=over?'🏆 '+escapeName(g.winner)+' thắng!':mine?(a.die?'Chọn ngựa hoặc ô đích':'Đến lượt bạn!'):'Lượt '+name(g.turn)
  const controls=over?(g.me===0?restart:'Chờ chủ phòng chơi lại'):options.map(m=>`<button onclick="playMove('move',${m.j})">${m.j+1} · ${m.hit?'Đá '+name(m.hit.i):m.from<0?'Ra sân':m.to===party.finish?'Ô 6 · Về đích':m.to>=party.trackLength?'Vào ô '+(m.to-party.trackLength+1):m.from+' → '+m.to}</button>`).join('')
  $('table').innerHTML=`<article class="raceRoom" style="--turn:${color(g.turn)}">
  <div class="raceTop"><button onclick="returnToLobby()">‹ Về sảnh</button><strong>Cờ cá ngựa</strong><b>${soloGame?'Đấu máy':g.code}</b></div>

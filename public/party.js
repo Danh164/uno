@@ -367,11 +367,18 @@ const party=(()=>{
    if(to>finish||(to<finish&&p.pawns.includes(to)))return
    const n=g.players.length
    const move={i,j,from,to,die}
-   if(to<trackLength)g.players.forEach((q,k)=>{
-     if(k===i)return
-     const index=q.pawns.findIndex(x=>x>=0&&x<trackLength&&square(k,x,n)===square(i,to,n))
-     if(index>=0)move.hit={i:k,j:index,from:q.pawns[index]}
-   })
+   // Compare shared squares only, including the approach to the private lane.
+   for(let step=from+1;step<=to&&step<trackLength;step++){
+     const cell=square(i,step,n)
+     for(let k=0;k<n;k++){
+       if(k===i)continue
+       const pawns=g.players[k].pawns
+       const index=pawns.findIndex(x=>x>=0&&x<trackLength&&square(k,x,n)===cell)
+       if(index<0)continue
+       if(step<to)return
+       move.hit={i:k,j:index,from:pawns[index]}
+     }
+   }
    return move
  }
  function race(g,b,t){
@@ -388,10 +395,17 @@ const party=(()=>{
      g.note+=' · Không thể đi'
    }else{
      const priority=m=>m.to===finish?1000:m.hit?500+m.hit.from:m.to>=trackLength?200:m.from<0?100:m.to
-     const j=b.action==='poll'?a.moves.map(k=>raceOption(g,i,k)).sort((x,y)=>priority(y)-priority(x))[0].j:b.target
+     const legal=a.moves.map(k=>raceOption(g,i,k)).filter(Boolean)
+     const j=b.action==='poll'?legal.sort((x,y)=>priority(y)-priority(x))[0]?.j:b.target
+     if(b.action==='poll'&&!legal.length){
+       g.note=p.name+' · Đường đi bị chặn'
+       if(a.die!==6)g.turn=(i+1)%g.players.length
+       a.die=0;a.moves=[]
+       return clock(g,t)
+     }
      check(['move','poll'].includes(b.action)&&a.moves.includes(j))
-     const move=raceOption(g,i,j)
-     check(move)
+     const move=legal.find(m=>m.j===j)
+     check(move,'Đường đi bị chặn')
      a.event=move
      p.pawns[j]=move.to
      g.note=p.name+' · Ngựa '+(j+1)+(move.to===finish?' về đích!':move.from<0?' xuất chuồng':' đi '+a.die+' bước')

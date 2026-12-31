@@ -939,3 +939,30 @@ test('Cá ngựa · đi đủ sáu ô chuồng, ô 5 chưa thắng',()=>{
    assert.equal(!!g.winner,k===6)
  }
 })
+
+test('Cá ngựa · không vượt đối thủ, vẫn đá khi vừa đủ bước ở mọi màu',()=>{
+ const {raceOption,trackLength,square}=require('./public/party')
+ for(const n of [2,3,4]){
+   const g=setupMode('horse',n)
+   for(let i=0;i<n;i++){
+     const other=(i+1)%n
+     g.players[i].pawns[0]=12
+     const offset=(square(i,14,n)-square(other,0,n)+trackLength)%trackLength
+     g.players[other].pawns[0]=offset
+     g.board.die=4
+     assert.equal(raceOption(g,i,0),undefined)
+     g.board.die=2
+     assert.equal(raceOption(g,i,0).hit.i,other)
+     g.players[i].pawns[0]=g.players[other].pawns[0]=-1
+   }
+ }
+})
+test('Cá ngựa · chặn ở cửa chuồng, máy bỏ qua đường bị chặn',()=>{
+ const g=setupMode('horse',4)
+ g.players[0].pawns=[54,12,-1,-1]
+ g.players[1].pawns[0]=41
+ Object.assign(g.board,{die:3,moves:[0,1]})
+ assert.throws(()=>partyStep(g,0,'move',{target:0}),/chặn/)
+ modes.action(g,{action:'poll',id:'0'},g.deadline)
+ assert.deepEqual(g.players[0].pawns,[54,15,-1,-1])
+})
