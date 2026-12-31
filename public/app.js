@@ -23,7 +23,15 @@ function card(c,i,angle){
  const can=i!=null&&!g.winner&&g.turn===g.me&&gameEngine.playable(g,g.hand,i)
  return '<button class="card '+(wild?'wild':'')+'" aria-label="'+(wild?'Đổi màu':colors[gameEngine.suit(c)])+' '+label+'" style="--color:'+(color||'#271949')+';--angle:'+angle+'deg;'+(i==null?'opacity:1':'')+'" '+(can?'onclick="play('+i+')"':'disabled')+'><small>'+label+'</small>'+center+'<em>'+(['↻','','','','','','','','','✦','⊘','+2','⇄','+4'][gameEngine.rank(c)]||label)+'</em></button>'
 }
-$('nick').value=localStorage.nick||''
+const suggestedName=sessionStorage.suggestedName ||= gameEngine.randomName()
+$('nick').value=localStorage.nick?.trim()||suggestedName
+function playerName(){
+ return $('nick').value.trim()||sessionStorage.suggestedName
+}
+function rollName(){
+ $('nick').value=sessionStorage.suggestedName=gameEngine.randomName([{name:playerName()}])
+ $('nick').dispatchEvent(new Event('input'))
+}
 function returnToLobby(){
  const url=new URL(location.href)
  url.searchParams.set('game',mode)
@@ -36,8 +44,10 @@ function enterRoom(){
  else $('error').textContent='Nhập mã phòng để tham gia'
 }
 function join(code,solo){
- localStorage.nick=$('nick').value
- send('join',{code,solo,mode,teams:mode==='cats'&&teamPlayEnabled,publicRoom:!!$('listed').checked,bots:Number($('bots').value),name:localStorage.nick})
+ const name=playerName()
+ $('nick').value=name
+ localStorage.nick=name===sessionStorage.suggestedName?'':name
+ send('join',{code,solo,mode,teams:mode==='cats'&&teamPlayEnabled,publicRoom:!!$('listed').checked,bots:Number($('bots').value),name})
 }
 async function send(action,data={}){
  if(busy){

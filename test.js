@@ -29,7 +29,11 @@ require('node:test')('Chơi với máy và chơi lại không cần API',async()
  const elements={}
  const ctx=vm.createContext({crypto,sessionStorage:{},localStorage:{},location:{hash:''},setInterval(){},document:{getElementById:key=>elements[key]??={value:''}}})
  for(const file of ['engine','app'])vm.runInContext(fs.readFileSync('public/'+file+'.js','utf8'),ctx)
+ const nickname=elements.nick.value
+ assert.match(nickname,/^.+ \d{3}$/)
+ elements.nick.value='   '
  ctx.join('',true)
+ assert.equal(vm.runInContext('g.players[0].name',ctx),nickname)
  for(let i=0;i<500&&!vm.runInContext('g.winner',ctx);i++){
    if(vm.runInContext('g.turn!==0',ctx)){
      await vm.runInContext("soloGame.deadline=1;send('poll')",ctx)
@@ -143,10 +147,11 @@ test('Sảnh chỉ hiện phòng công khai còn chỗ và ẩn phòng đã chơ
    return data
  }
  const privateRoom=await call(30,'join')
- const {code}=await call(31,'join',null,true)
+ const {code,players}=await call(31,'join',null,true)
+ assert.match(players[0].name,/^.+ \d{3}$/)
  const list=async()=>(await call(32,'list')).rooms
  assert(!(await list()).some(r=>r.code===privateRoom.code))
- assert.deepEqual((await list()).find(r=>r.code===code),{code,host:'Khách',count:1})
+ assert.deepEqual((await list()).find(r=>r.code===code),{code,host:players[0].name,count:1})
  for(let i=32;i<=40;i++)await call(i,'join',code)
  assert(!(await list()).some(r=>r.code===code))
  await call(31,'leave',code)

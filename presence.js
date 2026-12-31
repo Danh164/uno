@@ -1,6 +1,6 @@
 const {randomBytes}=require('node:crypto')
 const {neon}=require('@neondatabase/serverless')
-const {check}=require('./public/engine')
+const {check,randomName}=require('./public/engine')
 
 const key=()=>randomBytes(12).toString('hex')
 const lifetime=30000
@@ -73,7 +73,7 @@ module.exports=url=>{
    const now=Date.now()
    if(b.action==='offline')return run(b,now)
    if(b.action==='presence'){
-     const name=String(b.name||'').trim().slice(0,18)||'Khách'
+     const name=String(b.name||'').trim().slice(0,18)||randomName()
      const invite=await run(b,now,name)
      if(!invite||invite.until<=now)return {}
      const room=await rooms.read(invite.code)

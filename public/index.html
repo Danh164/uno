@@ -74,7 +74,7 @@ window.addEventListener('load',()=>{
 <section class="panel">
 <div class="choice" aria-live="polite"><h2></h2><p></p></div>
 <label for="nick">Tên người chơi</label>
-<input id="nick" placeholder="Nhập tên của bạn" maxlength="18">
+<div class="row"><input id="nick" placeholder="Nhập tên của bạn" maxlength="18"><button type="button" onclick="rollName()" title="Đổi tên ngẫu nhiên" aria-label="Đổi tên ngẫu nhiên">🎲</button></div>
 <label class="lobbyOpt"><input type="checkbox" id="available" checked> Hiện tên ở sảnh để nhận lời mời</label>
 <div id="incoming" hidden role="status"></div>
 <div class="teamChoice">

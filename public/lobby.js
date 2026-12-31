@@ -13,7 +13,7 @@ async function publishLobby(){
  publishing=true
  const dismiss=dismissed
  try{
-   const {invite}=await roomRequest('presence',null,{name:$('nick').value,dismiss})
+   const {invite}=await roomRequest('presence',null,{name:playerName(),dismiss})
    if(g||!available.checked){leaveLobby();return}
    if(dismiss===dismissed)dismissed=null
    if(!invite||invite.token===dismissed){

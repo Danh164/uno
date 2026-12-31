@@ -1,5 +1,15 @@
 const gameEngine=(()=>{
 const randomInt=typeof module==='object'?require('node:crypto').randomInt:n=>Math.floor(Math.random()*n)
+function randomName(players=[]){
+ const animals=['Mèo','Cáo','Sóc','Gấu','Thỏ','Hổ','Cú','Sói','Rái Cá','Hươu','Cún','Nhím']
+ const traits=['Tinh Nghịch','Mơ Màng','Chớp','Lém Lỉnh','Đánh Úp','Tí Hon','Tàng Hình','Mặt Trăng','May Mắn','Nắng','Mây','Băng']
+ const animal=animals[randomInt(animals.length)]
+ const options=traits.filter(t=>animal.length+t.length<=13)
+ const base=animal+' '+options[randomInt(options.length)]
+ let suffix=randomInt(900)+100
+ while(players.some(p=>p.name===base+' '+suffix))suffix=suffix===999?100:suffix+1
+ return base+' '+suffix
+}
 function check(ok,msg='Thao tác không hợp lệ'){if(!ok)throw Object.assign(Error(msg),{client:true})}
 // 52 is the physical +4. Only the visible top uses 53–56 for its chosen color.
 const suit=c=>c>=52?c-53:c>=48?c-48:Math.floor(c/12)
@@ -166,7 +176,7 @@ function action(g,b,now=Date.now()){
  if(b.action==='join'&&!p){
  check(g.turn===undefined&&g.players.length<10,'Phòng đã chơi hoặc đã đầy')
  let name=String(b.name||'').trim().slice(0,18)
- if(!name){let i=1;do{name=i===1?'Khách':'Khách '+i;i++}while(g.players.some(x=>x.name===name))}
+ if(!name)name=randomName(g.players)
  check(!g.players.some(x=>x.name===name),'Tên đã được dùng')
  g.players.push({name,id:b.id,cards:[]})
  if(b.solo&&g.players.length===1){
@@ -223,6 +233,6 @@ function action(g,b,now=Date.now()){
  }
  return b.action!=='poll'
 }
-return {action,check,valid,suit,rank,next,playable}
+return {action,check,randomName,valid,suit,rank,next,playable}
 })()
 if(typeof module==='object')module.exports=gameEngine
