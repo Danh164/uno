@@ -4,7 +4,7 @@ const id=sessionStorage.player ||= Array.from(crypto.getRandomValues(new Uint8Ar
 const colors=['Đỏ','Lam','Vàng','Lục']
 let selected,clockOffset=0
 function play(index){
- if(gameEngine.rank(g.hand[index])===9&&g.hand.length>1){
+ if(g.hand[index]===52||(gameEngine.rank(g.hand[index])===9&&g.hand.length>1)){
    selected=index
    $('palette').showModal()
  }else send('play',{index})
@@ -14,10 +14,11 @@ function choose(color){
  send('play',{index:selected,color})
 }
 function card(c,i,angle){
- const label=[0,1,2,3,4,5,6,7,8,9,'⊘','+2','⇄'][gameEngine.rank(c)]
+ const label=[0,1,2,3,4,5,6,7,8,9,'⊘','+2','⇄','+4'][gameEngine.rank(c)]
  const color=['#ec4b50','#377aed','#e9a213','#13ae7f'][gameEngine.suit(c)]
+ const wild=c===52
  const can=i!=null&&!g.winner&&g.turn===g.me&&gameEngine.playable(g,g.hand,i)
- return '<button class="card" aria-label="'+colors[gameEngine.suit(c)]+' '+label+'" style="--color:'+color+';--angle:'+angle+'deg;'+(i==null?'opacity:1':'')+'" '+(can?'onclick="play('+i+')"':'disabled')+'><small>'+label+'</small>'+label+'<em>'+(['↻','','','','','','','','','✦','⊘','+2','⇄'][gameEngine.rank(c)]||label)+'</em></button>'
+ return '<button class="card '+(wild?'wild':'')+'" aria-label="'+(wild?'Đổi màu':colors[gameEngine.suit(c)])+' '+label+'" style="--color:'+(color||'#271949')+';--angle:'+angle+'deg;'+(i==null?'opacity:1':'')+'" '+(can?'onclick="play('+i+')"':'disabled')+'><small>'+label+'</small>'+label+'<em>'+(['↻','','','','','','','','','✦','⊘','+2','⇄','+4'][gameEngine.rank(c)]||label)+'</em></button>'
 }
 $('fan').innerHTML=card(19,null,-27)+card(27,null,27)+card(8,null,0)
 $('nick').value=localStorage.nick||''
@@ -135,6 +136,7 @@ function render(){
  <div id="hand" style="--count:${Math.max(1,g.hand.length-1)}">${cards}</div>
  ${g.winner?endScreen(restart):''}
  <details ${historyOpen?'open':''}><summary>Nhật ký</summary>${(g.events?.length?g.events.slice().reverse():[g.note]).map(escapeName).join('<br>')}</details></div>`
+ showEffects()
  animateMove()
  updateClock()
 }
@@ -148,7 +150,7 @@ function endScreen(restart){
  ${restart} <button onclick="location.href=location.pathname">Về sảnh</button></article></section>`
 }
 function animateMove(){
- if(g.last==null||!document.querySelector||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ if((g.lastCard==null&&!g.didDraw)||g.last==null||!document.querySelector||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
  const source=document.querySelector('[data-seat="'+g.last+'"]')
  const draw=g.lastCard==null
  const target=document.querySelector(draw?'.stock':'.pile .card')
@@ -252,4 +254,52 @@ function waitingRoom(restart){
  <div class="roster">${g.players.map((p,i)=>`<div>${face(i)}${escapeName(p.name)}${i===g.me?' (bạn)':''}${i===0?' ★':''}</div>`).join('')}</div>
  ${g.players.length===1?'<p>Cần thêm ít nhất một người để bắt đầu.</p>':''}
  ${restart}</section>`
+}
+
+// A poll may cover several actions. Replay the unseen events once, in order.
+let shownVersion=0
+function showEffects(){
+ if(!document.querySelector)return
+ const pending=(g.effects||[]).filter(e=>e.seq>shownVersion)
+ shownVersion=g.version
+ if(!g.lastCard&&g.last==null)document.querySelectorAll('.fxNotice,.fxBack').forEach(el=>el.remove())
+ for(const e of pending){
+   const penalty=e.rank===11||e.rank===13
+   const seat=penalty||e.rank===10?e.target:e.source
+   const name=seat===g.me?'Bạn':g.players[seat].name
+   const badge=document.querySelector('[data-seat="'+seat+'"]')
+   const notice=document.createElement('div')
+   notice.className='fxNotice'+(penalty?' penalty':'')
+   notice.setAttribute('role','status')
+   const label={0:'⟳ Đánh tiếp',9:'✦ Chọn '+colors[e.color],10:'⊘ Mất lượt',12:e.direction===1?'↻ Đảo chiều':'↺ Đảo chiều'}[e.rank]
+   notice.textContent=penalty?name+'  +'+e.count+' lá · '+e.before+' → '+e.after+' · Mất lượt':name+' · '+label
+   let tray=$('fxTray')
+   if(!tray){
+     tray=document.createElement('div')
+     tray.id='fxTray'
+     document.body.append(tray)
+   }
+   tray.append(notice)
+   setTimeout(()=>notice.remove(),penalty?2400:1400)
+   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)continue
+   badge.animate([{filter:'brightness(1)'},{filter:'brightness(1.8)',transform:'scale(1.1)'},{filter:'brightness(1)'}],{delay:300,duration:600})
+   if(!penalty)continue
+   const start=document.querySelector('.centerpile .stock').getBoundingClientRect()
+   const end=badge.getBoundingClientRect()
+   for(let j=0;j<e.count;j++){
+     const tile=document.createElement('i')
+     tile.className='fxBack'
+     tile.textContent='✦'
+     tile.setAttribute('aria-hidden','true')
+     document.body.append(tile)
+     const x=start.x+start.width/2-17,y=start.y+start.height/2-25
+     const tx=end.x+end.width/2-17,ty=end.y+end.height/2-25
+     const flight=tile.animate([
+       {transform:'translate('+x+'px,'+y+'px) rotate(-15deg)',opacity:1},
+       {transform:'translate('+((x+tx)/2)+'px,'+((y+ty)/2-40)+'px) rotate(25deg) scale(1.3)',opacity:1},
+       {transform:'translate('+tx+'px,'+ty+'px) scale(.55)',opacity:.45}
+     ],{delay:320+j*165,duration:500,easing:'ease-in-out'})
+     flight.onfinish=()=>tile.remove()
+   }
+ }
 }

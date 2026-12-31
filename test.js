@@ -19,7 +19,7 @@ test('Phòng hai người',async()=>{
  for(let n=0;n<500&&!g.winner;n++){
  const p=await call(g.turn,'poll')
  const index=p.hand.findIndex((c,i)=>require('./public/engine').playable(p,p.hand,i))
- g=await call(g.turn,'play',{version:p.version,index})
+ g=await call(g.turn,'play',{version:p.version,index,color:0})
  assert(!g.error)
  }
  assert(g.winner)
@@ -35,7 +35,7 @@ require('node:test')('Chơi với máy và chơi lại không cần API',async()
      await vm.runInContext("soloGame.deadline=1;send('poll')",ctx)
      continue
    }
-   await vm.runInContext("send('play',{index:g.hand.findIndex((c,i)=>gameEngine.playable(g,g.hand,i))})",ctx)
+   await vm.runInContext("send('play',{color:0,index:g.hand.findIndex((c,i)=>gameEngine.playable(g,g.hand,i))})",ctx)
  }
  assert(vm.runInContext('g.winner',ctx))
  await ctx.send('start')
@@ -117,12 +117,13 @@ test('Đảo chiều, +2 kết thúc ván và xáo lại bài',()=>{
  assert.equal(g.players[1].cards.length,4)
  assert.equal(g.winner,'C')
 })
-test('104 lá, mỗi loại có hai bản, đảo chiều hai người và +2 chặn lượt',()=>{
+test('108 lá, có bốn lá +4, đảo chiều hai người và +2 chặn lượt',()=>{
  const {action}=require('./public/engine')
  const g={players:['A','B'].map(name=>({id:name,name,cards:[]})),version:1}
  action(g,{action:'start',id:'A'})
  const cards=[...g.deck,g.face,...g.players.flatMap(p=>p.cards)]
- assert.equal(cards.length,104)
+ assert.equal(cards.length,108)
+ assert.equal(cards.filter(c=>c===52).length,4)
  for(let i=0;i<52;i++)assert.equal(cards.filter(c=>c===i).length,2)
  g.top=g.face=1
  g.players[0].cards=[48,11,2]
@@ -152,4 +153,80 @@ test('Sảnh chỉ hiện phòng công khai còn chỗ và ẩn phòng đã chơ
  assert.equal((await list()).find(r=>r.code===code).count,9)
  await call(32,'start',code)
  assert(!(await list()).some(r=>r.code===code))
+})
+test('+4 kiểm tra cả tay, chọn màu, rút đúng 4 theo chiều ngược và mất lượt',()=>{
+ const {action,playable,suit}=require('./public/engine')
+ const players=['A','B','C','D'].map(name=>({id:name,name,cards:[1,2]}))
+ const g={players,top:3,turn:0,version:5,direction:-1,deck:[1,2,3,4],used:[]}
+ const play={id:'A',action:'play',version:5,index:0,color:2}
+ players[0].cards=[52,48]
+ assert.throws(()=>action(g,play))
+ players[0].cards=[52,15]
+ assert.throws(()=>action(g,{...play,color:undefined}))
+ assert( playable(g,players[0].cards,0))
+ action(g,play)
+ assert.equal(suit(g.top),2)
+ assert.equal(g.turn,2)
+ assert.deepEqual(players[3].cards,[1,2,4,3,2,1])
+ assert.equal(g.effects.at(-1).count,4)
+ assert.equal(g.effects.at(-1).target,3)
+ assert.equal(g.face,52)
+})
+test('+4 vừa rút, kết thúc ván, vẫn phạt đủ khi phải xáo lại',()=>{
+ const {action}=require('./public/engine')
+ const g={players:[{id:'a',name:'A',cards:[52]},{id:'b',name:'B',cards:[11]}],top:2,turn:0,version:1,deck:[3],used:[6,7],drawn:true}
+ action(g,{action:'play',id:'a',index:0,version:1,color:3})
+ assert.equal(g.winner,'A')
+ assert.equal(g.players[1].cards.length,5)
+ assert.equal(g.effects[0].after-g.effects[0].before,4)
+ assert.equal(g.deadline,null)
+})
+test('+2 không cộng dồn, chỉ người kế tiếp nhận phạt',()=>{
+ const {action}=require('./public/engine')
+ const g={players:['A','B','C'].map(name=>({id:name,name,cards:[11,3]})),top:2,turn:0,version:1,deck:[3,4],used:[]}
+ action(g,{action:'play',id:'A',index:0,version:1})
+ assert.equal(g.players[1].cards.length,4)
+ assert.equal(g.turn,2)
+ assert.equal(g.effects[0].count,2)
+ assert.throws(()=>action(g,{action:'play',id:'B',index:0,version:1}))
+})
+test('Phòng online đồng bộ số lá thực nhận +2 và +4 cho người bị phạt',async()=>{
+ const engine=require('./public/engine')
+ const saved=engine.action
+ const path=require.resolve('./api/game')
+ const original=require.cache[path]
+ let game,code
+ async function request(n,action,params={}){
+   let out
+   await game({method:'POST',body:{action,id:String(n).repeat(32),code,name:'T'+n,...params}},
+     {setHeader(){},end(s){out=JSON.parse(s)}})
+   assert(!out.error,out.error)
+   return out
+ }
+ // Seed a deterministic opening hand only in this local test process.
+ engine.action=(g,b)=>{
+   const changed=saved(g,b)
+   if(b.action==='start'){
+     g.players[0].cards=[11,52,14]
+     g.top=g.face=1
+     g.deck=[1,2,3,4,5,6]
+   }
+   return changed
+ }
+ try{
+   delete require.cache[path]
+   game=require(path)
+   code=(await request(4,'join')).code
+   await request(5,'join')
+   let state=await request(4,'start')
+   for(const amount of [2,4]){
+     state=await request(4,'play',{index:0,color:3,version:state.version})
+     const victim=await request(5,'poll')
+     assert.equal(victim.hand.length,amount===2?9:13)
+     assert.equal(victim.hand.length,state.players[1].count)
+     assert.equal(victim.turn,0)
+     assert.equal(victim.effects.at(-1).count,amount)
+     assert.equal(victim.effects.at(-1).target,victim.me)
+   }
+ }finally{engine.action=saved;require.cache[path]=original}
 })

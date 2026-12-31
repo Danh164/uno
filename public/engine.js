@@ -1,8 +1,9 @@
 const gameEngine=(()=>{
 const randomInt=typeof module==='object'?require('node:crypto').randomInt:n=>Math.floor(Math.random()*n)
 function check(ok,msg='Thao tác không hợp lệ'){if(!ok)throw Object.assign(Error(msg),{client:true})}
-const suit=c=>c>=48?c-48:Math.floor(c/12)
-const rank=c=>c>=48?12:c%12
+// 52 is the physical +4. Only the visible top uses 53–56 for its chosen color.
+const suit=c=>c>=52?c-53:c>=48?c-48:Math.floor(c/12)
+const rank=c=>c>=52?13:c>=48?12:c%12
 const next=(g,k=1)=>(g.turn+(g.direction||1)*k+g.players.length)%g.players.length
 function shuffle(cards){
  for(let i=cards.length-1;i>0;i--){
@@ -11,8 +12,12 @@ function shuffle(cards){
  }
  return cards
 }
+function freshDeck(){
+ return shuffle([...Array.from({length:104},(_,i)=>i%52),52,52,52,52])
+}
 function deal(g){
- g.deck=shuffle(Array.from({length:104},(_,i)=>i%52))
+ g.deck=freshDeck()
+ g.effects=[]
  g.used=[]
  g.direction=1
  g.drawn=false
@@ -35,19 +40,28 @@ function valid(g,c){
  return Number.isInteger(c)&&(suit(c)===suit(g.top)||rank(c)===rank(g.top))
 }
 function playable(g,hand,i){
- return (!g.drawn||i===hand.length-1)&&valid(g,hand[i])
+ if(g.drawn&&i!==hand.length-1)return false
+ if(hand[i]===52)return !hand.some(c=>suit(c)===suit(g.top))
+ return valid(g,hand[i])
 }
 function move(g,i,color,timeout=false){
  const p=g.players[g.turn],target=g.players[next(g)]
+ if(i!==-1){
+   check(Number.isInteger(i)&&playable(g,p.cards,i),'Hãy chọn lá hợp lệ')
+   if(p.cards[i]===52||(rank(p.cards[i])===9&&color!==undefined))
+     check(Number.isInteger(color)&&color>=0&&color<4,'Hãy chọn màu tiếp theo')
+ }
  g.last=g.turn
  g.lastCard=i===-1?null:p.cards[i]
+ g.didDraw=false
  let step=1
  if(i===-1){
    if(g.drawn)g.note=p.name+' giữ lá vừa rút'
    else{
      const count=draw(g,p)
+     g.didDraw=count>0
      g.note=p.name+(count?' rút 1 lá':' hết bài để rút, qua lượt')
-     if(!timeout&&count&&valid(g,p.cards.at(-1))){
+     if(!timeout&&count&&playable(g,p.cards,p.cards.length-1)){
        g.drawn=true
        return
      }
@@ -55,18 +69,23 @@ function move(g,i,color,timeout=false){
    if(timeout)g.note+=' (hết giờ)'
  }else{
    const c=p.cards[i],r=rank(c)
-   check(Number.isInteger(i)&&playable(g,p.cards,i),'Hãy chọn lá hợp lệ')
-   if(r===9&&color!==undefined)check(Number.isInteger(color)&&color>=0&&color<4)
    p.cards.splice(i,1)
    g.used.push(g.face??g.top)
    g.top=g.face=c
    g.note=p.name+' đánh '+r+' '+['đỏ','lam','vàng','lục'][suit(c)]
    if(r===9&&color!==undefined){g.top=color*12+9;g.note=p.name+' chọn màu '+['đỏ','lam','vàng','lục'][color]}
    if(r===10){step=2;g.note=p.name+' bỏ lượt '+target.name}
-   if(r===11){
+   const effect={seq:g.version+1,rank:r,source:g.turn,target:next(g),count:0}
+   if(r===11||r===13){
      step=2
-     const count=draw(g,target,2)
-     g.note=p.name+' đánh +2, '+target.name+' rút '+count+' lá và mất lượt'
+     const amount=r===13?4:2
+     if(r===13)g.top=53+color
+     effect.before=target.cards.length
+     effect.count=draw(g,target,amount)
+     effect.after=target.cards.length
+     const chosen=r===13?' chọn '+['đỏ','lam','vàng','lục'][color]:''
+     const missing=effect.count<amount?' (hết bài rút)':''
+     g.note=p.name+' đánh +'+amount+chosen+', '+target.name+' rút '+effect.count+' lá'+missing+' ('+effect.before+' → '+effect.after+') và mất lượt'
    }
    if(r===12){
      g.direction=-(g.direction||1)
@@ -74,6 +93,11 @@ function move(g,i,color,timeout=false){
      g.note=p.name+' đảo chiều'
    }
    if(r===0){step=0;g.note=p.name+' đánh 0, đi tiếp'}
+   if(r===0||r>=9){
+     effect.color=suit(g.top)
+     effect.direction=g.direction||1
+     g.effects=[...(g.effects||[]),effect].slice(-12)
+   }
    if(p.cards.length===1)g.note+=' • Còn 1 lá!'
    if(!p.cards.length){g.drawn=false;g.winner=p.name;p.wins=(p.wins||0)+1;return}
  }
@@ -83,14 +107,14 @@ function move(g,i,color,timeout=false){
 function botMove(g){
  const hand=g.players[g.turn].cards
  const counts=[0,0,0,0]
- for(const c of hand)counts[suit(c)]++
+ for(const c of hand)if(c!==52)counts[suit(c)]++
  const threat=g.players[next(g)].cards.length<=2
- const score=c=>counts[suit(c)]+({0:7,10:5,11:threat?10:3,12:4}[rank(c)]||0)
+ const score=c=>c===52?(threat?12:0):counts[suit(c)]+({0:7,10:5,11:threat?10:3,12:4}[rank(c)]||0)
  let best=-1
  for(let i=0;i<hand.length;i++){
    if(playable(g,hand,i)&&(best<0||score(hand[i])>score(hand[best])))best=i
  }
- if(best>=0)counts[suit(hand[best])]--
+ if(best>=0&&hand[best]!==52)counts[suit(hand[best])]--
  move(g,best,counts.indexOf(Math.max(...counts)))
 }
 function clock(g,now){
@@ -117,7 +141,7 @@ function action(g,b,now=Date.now()){
  }
  }else{
  check(p,'Bạn chưa vào phòng')
- if(g.turn!=null&&!g.deck&&!g.winner){g.deck=shuffle(Array.from({length:104},(_,i)=>i%52));g.used=[];g.direction=1}
+ if(g.turn!=null&&!g.deck&&!g.winner){g.deck=freshDeck();g.used=[];g.direction=1}
  if(g.deadline&&now>=g.deadline&&!g.winner){
    const bot=g.players[g.turn].bot
    if(bot)botMove(g)
