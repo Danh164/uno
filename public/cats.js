@@ -20,14 +20,24 @@ function catLane(count,i,mine){
  <span class="catPrint">${catArt(item)}<b>${count}</b><em>${catLabels[item]}</em></span>
  </button>`
 }
-function catTool(key,mine){
- const qty=g.hand.filter(c=>c===key).length
- const hints={scan:'Soi hai đỉnh',swap:'Đổi hai đỉnh',reverse:'Đổi hướng',shuffle:'Trộn hai bộ'}
+function catHand(mine,shields){
  const allowed={scan:!g.memo.length,swap:g.piles.every(Boolean),reverse:g.players.filter(p=>!p.out).length>2,shuffle:true}
- const can=mine&&qty&&allowed[key]
- const icon={shuffle:'🔀',reverse:'↶'}[key]
- return `<button onclick="send('tool',{tool:'${key}'})" ${can?'':'disabled'}>
- ${icon?'<i class="toolGlyph">'+icon+'</i>':catArt(key)}<span><b>${catLabels[key]} ×${qty}</b><small>${hints[key]}</small></span></button>`
+ const faces={
+   shield:['Khiên','Tự đỡ bom','midnight','🛡️'],
+   scan:['Soi bài','Xem hai lá đầu','scan',''],
+   swap:['Đổi lá','Đổi hai lá đầu','swap',''],
+   reverse:['Đảo chiều','Đổi hướng lượt','ginger','↶'],
+   shuffle:['Xáo bài','Trộn hai chồng','fish','⇄']
+ }
+ const cards=g.hand.map((key,i)=>{
+   const [label,hint,art,icon]=faces[key]
+   const tilt=Math.max(-3,Math.min(3,i-(g.hand.length-1)/2))
+   return `<button class="pawCard paw-${key}" data-tool="${key}" style="--tilt:${tilt};--drop:${tilt*tilt}px"
+     aria-label="${label} · ${hint}" title="${hint}" ${mine&&allowed[key]?`onclick="send('tool',{tool:'${key}'})"`:'disabled'}>
+     ${catArt(art)}${icon?`<i aria-hidden="true">${icon}</i>`:''}<b>${label}</b><span>${hint}</span></button>`
+ }).join('')
+ return `<div class="pawTitle"><b>Bài của bạn · ${g.hand.length} lá</b><span>${shields?'🛡️ '+shields+' khiên':'Không còn khiên'}</span></div>
+ <div class="pawScroll"><div class="pawHand" role="group" aria-label="Bài trên tay">${cards||'Hết bài trên tay'}</div></div>`
 }
 function catResult(restart){
  const awards=[['saves','🛡️ Gỡ bom'],['toolsUsed','⚡ Dùng dụng cụ'],['fish','🐟 Săn cá']].map(([key,label])=>{
@@ -58,7 +68,7 @@ function renderCats(restart){
  const players=g.players.map(catPlayer)
  const active=g.catEvent
  const deckAction=active?.type||''
- const guide=me.out?'Bạn đã bị loại · Đang theo dõi':g.memo.length?'Chỉ bạn thấy hai lá này':mine?'Chọn một chồng hoặc dùng dụng cụ':'Chờ người chơi rút bài'
+ const guide=mine&&!g.hand.length?'Chọn một chồng để rút':me.out?'Bạn đã bị loại · Đang theo dõi':g.memo.length?'Chỉ bạn thấy hai lá này':mine?'Chạm lá bài để dùng hoặc rút một lá':'Chờ người chơi rút bài'
  $('table').innerHTML=`<article class="extra cats ${mine?'myPaw':''}">
  <section class="catBar"><button onclick="location.href=location.pathname">‹ Về sảnh</button>
  <h2>MÈO NỔ</h2><details ${open?'open':''}><summary>Nhật ký</summary><div>${g.events.map(e=>'<p>'+escapeName(e)+'</p>').join('')}</div></details></section>
@@ -73,8 +83,7 @@ function renderCats(restart){
  </div>
  <section class="catDock">
  <div class="catStats"><b>🐟 ${me.fish} cá</b><span class="fishMeter">${[0,1,2].map(i=>'<i class="'+(me.fish%3>i?'filled':'')+'"></i>').join('')}</span><span>Thêm ${3-me.fish%3} cá nhận khiên</span></div>
- <div class="tools"><div class="guard ${shields?'':'danger'}"><b>🛡️ ×${shields}</b><small>${shields?'Tự bảo vệ':'Coi chừng bom!'}</small></div>
- ${catTool('scan',mine)}${catTool('shuffle',mine)}${g.players.length>2?catTool('reverse',mine):''}${catTool('swap',mine)}</div></section>
+ ${catHand(mine,shields)}</section>
  `}</article>`
  const focused=$('table').querySelector('.catPlayer.playing')
  if(focused){

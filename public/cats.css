@@ -21,7 +21,7 @@ body:has(.extra.cats){padding-block:12px}
  background:linear-gradient(155deg,#321754,#170f35);border:2px solid #11092b;
  box-shadow:inset 0 0 0 2px #9054bc,0 12px 0 #10072166,0 22px 40px #14052777;
 }
-.catBar,.catLine,.catSeats,.catTurn,.catStats,.cats .tools{display:flex;align-items:center;justify-content:center}
+.catBar,.catLine,.catSeats,.catTurn,.catStats{display:flex;align-items:center;justify-content:center}
 .catBar{justify-content:space-between;position:relative;z-index:6}
 .catBar button,.catBar summary{font-size:14px;font-weight:800;padding:9px 14px;background:#ffffff13;border-radius:13px;list-style:none;color:white}
 .catBar h2{font-size:clamp(25px,3vw,38px);margin:0 0 6px;line-height:1.2}
@@ -73,15 +73,6 @@ body:has(.extra.cats){padding-block:12px}
 .fishMeter{display:flex;gap:4px;transform:skew(-14deg)}
 .fishMeter i{width:24px;height:10px;background:#ffffff25;border-radius:2px}
 .fishMeter .filled{background:#66ffd8;box-shadow:0 0 9px #42ffcb99}
-.cats .tools{gap:12px;margin:0;flex-wrap:nowrap}
-.cats .tools>*{background:#39245a;border:2px solid #634885;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:9px;min-height:68px;padding:6px 16px;font-size:16px;box-shadow:0 4px #12072c}
-.cats .tools button:enabled{background:linear-gradient(#335db1,#262568);border-color:#77eaff}
-.cats .tools button:last-child:enabled{background:linear-gradient(#a23795,#572462);border-color:#ff94e5}
-.cats .tools button:disabled{opacity:.68}
-.tools .catArt{width:35px;aspect-ratio:2/3;border-radius:6px;transform:rotate(-8deg);box-shadow:0 0 0 2px ivory}
-.cats .tools small{position:static;display:block;font:500 12px system-ui;color:#f0ebff}
-.cats .tools .guard{display:grid;gap:0;background:#173757;border-color:#287585}
-.cats .tools .danger{background:#641635;border-color:#ef5470}
 .catResult{padding:16px 0;max-width:440px;margin:auto}
 .catAward{width:115px;height:115px;border-radius:50%;overflow:hidden;border:5px solid #ffe277;box-shadow:0 0 35px #ffb824aa;margin:auto}
 .catAward i{height:100%;background-size:302% 302%;background-position:.3% 12%}
@@ -127,11 +118,6 @@ body:has(.extra.cats){padding-block:12px}
  .catPrint{border-width:4px}
  .catStats{gap:7px;font-size:12px}
  .fishMeter i{width:14px}
- .cats .tools{gap:5px}
- .cats .tools>*{font-size:13px;padding:5px 2px;flex:1;min-height:68px;gap:4px}
- .cats .tools button{flex-direction:column}
- .tools .catArt{width:26px;height:28px;background-size:302% 300%;background-position-y:88%}
- .cats .tools small{font-size:10px}
  .cats .story{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){
@@ -171,17 +157,11 @@ body:has(.extra.cats){padding-block:12px}
 .cats .catLine b{max-width:36%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cats .versus{width:clamp(44px,6vw,74px);height:auto;aspect-ratio:1;background:conic-gradient(#ff4563 var(--risk),#56efcd 0);transform:none;font:900 clamp(12px,1.6vw,19px) system-ui;pointer-events:none}
 .versus b{display:grid;place-items:center;background:#231139;color:white;width:79%;aspect-ratio:1;border-radius:50%}
-.cats .tools>*{flex:1;min-width:0;padding:6px 3px}
-.toolGlyph{display:grid;place-items:center;font:900 32px/1 system-ui;color:#ffec91}
 .catHonors{display:flex;justify-content:center;gap:6px;margin:12px auto}
 .catHonors div{flex:1;overflow-wrap:anywhere;background:#301749;border:1px solid #ad7fdd;border-radius:12px;padding:8px;font-size:13px}
 .catHonors b{display:block;color:#ffdf71;margin-bottom:5px}
 @media(max-width:850px){
- .cats .tools button{flex-direction:column;gap:4px}
- .cats .tools>*{font-size:clamp(10px,2.8vw,14px);padding:4px 0}
- .cats .tools small{font-size:clamp(9px,2.4vw,12px)}
  .cats .lanes{gap:58px}
- .toolGlyph{font-size:28px}
 }
 @media(prefers-reduced-motion:no-preference){
  .lanes.shuffle .catPrint{animation:mixCards .55s ease-in-out}
@@ -212,4 +192,36 @@ body:has(.extra.cats){padding-block:12px}
  @keyframes catShake{15%,55%{transform:translate(-5px,2px)}35%,75%{transform:translate(4px,-2px)}}
  @keyframes catShield{25%{box-shadow:inset 0 0 55px #44ffee}}
  @keyframes catFall{35%{background:#ce143e;filter:none;transform:translateY(-5px) rotate(5deg)}65%{transform:translateY(6px) rotate(-4deg)}}
+}
+
+/* Personal hand */
+.catDock{min-width:0}
+.pawTitle{display:flex;justify-content:space-between;align-items:center;max-width:644px;margin:auto;padding:6px 5px 0;border-top:1px solid #fff2;font-size:13px}
+.pawTitle span{color:#ffdb82;font-weight:700}
+.pawScroll{overflow-x:auto;scrollbar-width:thin;scrollbar-color:#9264c7 transparent}
+.pawHand{display:flex;align-items:center;justify-content:center;width:max-content;min-width:100%;padding:20px 8px 16px;gap:clamp(3px,1vw,12px);color:#ccb8ef}
+.cats .pawCard{--tone:#1262a2;position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;width:clamp(50px,16.25vw,min(116px,14svh));aspect-ratio:2/3;padding:0;border-radius:10%;border:3px solid #fff4ce;overflow:hidden;background:var(--tone);color:white;opacity:1;box-shadow:0 4px #090722,0 6px 10px #0c041faa;transform:translateY(var(--drop)) rotate(calc(var(--tilt)*2.2deg));container-type:inline-size;isolation:isolate}
+.pawCard.paw-reverse{--tone:#c33620}
+.pawCard.paw-shuffle{--tone:#067360}
+.pawCard.paw-swap{--tone:#982790}
+.pawCard.paw-shield{--tone:#4134ae}
+.pawCard .catArt{position:absolute;inset:0;z-index:-2}
+.pawCard:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 47%,var(--tone) 73%)}
+.pawCard i:not(.catArt){position:absolute;top:3%;left:4%;border-radius:50%;background:var(--tone);font:900 30cqw/1.2 system-ui;width:37%;box-shadow:0 0 0 1px white}
+.pawCard b{font:950 18cqw/1.25 system-ui;white-space:nowrap;letter-spacing:-.6cqw;text-shadow:0 2px #160e4599}
+.pawCard span{font:650 11cqw/1.6 system-ui;margin-bottom:6%;white-space:nowrap}
+.cats .pawCard:enabled{box-shadow:0 0 0 2px #ffcf44,0 5px 12px #0b0626}
+.cats .pawCard:disabled:not(.paw-shield){filter:saturate(.65) brightness(.83)}
+.cats .pawCard:focus-visible,.cats .pawCard:enabled:hover{transform:translateY(-11px) scale(1.06);z-index:2;outline:2px solid #fff079;outline-offset:1px}
+@media(prefers-reduced-motion:no-preference){
+ .pawCard{transition:transform .19s ease-out}
+}
+@media(max-width:540px){
+ .cats .pawCard{border-width:2px}
+ .pawCard span{display:none}
+ .pawCard b{margin-bottom:10%;font-size:19cqw}
+ .pawCard.paw-shield span{display:block;font-size:14cqw}
+ .pawCard.paw-shield b{margin-bottom:0}
+ .pawTitle{font-size:12px}
+ .pawHand{padding-inline:5px;gap:3px}
 }
