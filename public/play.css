@@ -277,3 +277,6 @@ body:has(#artStudio){max-width:clamp(1160px,145svh,1840px);padding:clamp(10px,1.
  .activeArtist svg{animation:artistLight 1.7s infinite alternate ease-in-out}
  @keyframes artistLight{to{box-shadow:0 0 14px 3px #ffd46c99}}
 }
+.artPick button span{display:block;font:700 12px system-ui;opacity:.8;margin-bottom:2px}
+.artPick button{min-width:215px;max-width:100%;overflow-wrap:anywhere}
+.artPick{padding:16px 10px}

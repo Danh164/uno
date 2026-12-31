@@ -816,3 +816,38 @@ test('Vẽ với máy · máy đoán tranh mẫu, không thưởng bảng trắn
  assert.equal(g.players[0].score,75)
  assert.equal(g.turn,2)
 })
+
+test('Kho vẽ · 500 đáp án không trùng kể cả khi gõ không dấu, ba mức và mười chủ đề',()=>{
+ const {info,levels}=require('./public/paint-library')
+ const words=Object.keys(info)
+ assert.equal(words.length,500)
+ const clean=w=>w.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/^(con|cai|chiec|ngoi|cay) +/,'').replace(/[^a-z0-9]/g,'')
+ assert.equal(new Set(words.map(clean)).size,500)
+ assert.equal(new Set(words.map(w=>info[w].topic)).size,10)
+ const g=setupMode('paint',10)
+ const seen=new Set()
+ for(let i=0;i<10;i++){
+   assert.deepEqual(g.options.map(w=>info[w].level),levels)
+   for(const w of g.options){assert.ok(!seen.has(w));seen.add(w)}
+   for(let k=0;k<2;k++)modes.action(g,{action:'poll',id:'0'},g.deadline)
+ }
+ assert.ok(g.winner)
+})
+test('Kho vẽ · 200 tranh khác nhau, nét nằm trong bảng, máy nhận ra mẫu gốc',()=>{
+ const {templateWords}=require('./public/party')
+ const signatures=new Set()
+ assert.equal(templateWords.length,200)
+ for(const word of templateWords){
+   const g={mode:'paint',version:0,players:[],pictureHistory:templateWords.filter(w=>w!==word)}
+   modes.action(g,{action:'join',id:'0',solo:true,bots:2})
+   modes.action(g,{action:'start',id:'0'},0)
+   assert.equal(g.word,word)
+   const strokes=g.board.strokes
+   signatures.add(JSON.stringify(strokes))
+   assert.ok(strokes.length>0&&strokes.every(s=>s.length>=6&&s.length%2===0&&s.slice(2).every((v,j)=>Number.isInteger(v)&&v>=0&&v<=(j%2?360:600))),word)
+   g.guessers[0].at=15000
+   modes.action(g,{action:'poll',id:'0'},15000)
+   assert.equal(g.board.solved.length,1,word)
+ }
+ assert.equal(signatures.size,200)
+})

@@ -203,7 +203,7 @@ function studio(restart){
    $('table').innerHTML=`<article class="studio studioEnd"><button onclick="returnToLobby()">‹ Về sảnh</button>
    <h2>🏆 ${escapeName(g.winner)} thắng!</h2>
    <div class="artRanks">${ranks}</div><h3>Nhật ký tranh</h3>
-   ${a.history.map((r,i)=>`<div class="artResult"><strong>${i+1}. ${r.word}</strong> · ${name(r.artist)+' +'+25*r.solved.length+' điểm'}<div>${r.solved.map(s=>name(s.i)+' +'+s.points).join(' · ')||'Chưa ai đoán đúng'}</div></div>`).join('')}
+   ${a.history.map((r,i)=>`<div class="artResult"><strong>${i+1}. ${r.word}</strong> · ${paintLibrary.info[r.word].level} · ${name(r.artist)+' +'+25*r.solved.length+' điểm'}<div>${r.solved.map(s=>name(s.i)+' +'+s.points).join(' · ')||'Chưa ai đoán đúng'}</div></div>`).join('')}
    ${g.me===0?restart:'Chờ chủ phòng chơi lại'}</article>`
    $('table').scrollIntoView({block:'start'})
    return
@@ -211,7 +211,7 @@ function studio(restart){
  const fresh=$('artStudio')?.dataset.key!==key
  if(fresh){
    const subject=artist?(a.choosing?'Đến lượt bạn chọn từ':'Bạn đang vẽ'):name(g.turn)+(a.choosing?' đang chọn từ':' đang vẽ')
-   const select=artist?`<h2>Chọn từ để vẽ</h2>${g.options?.map((word,i)=>`<button onclick="playMove('chooseWord',${i})">${word}</button>`).join('')}<p>Hết giờ tự chọn từ đầu tiên</p>`:'<h2>Chuẩn bị đoán…</h2>'
+   const select=artist?`<h2>Chọn từ để vẽ</h2>${g.options?.map((word,i)=>`<button onclick="playMove('chooseWord',${i})"><span>${paintLibrary.info[word].level} · ${paintLibrary.info[word].topic}</span>${word}</button>`).join('')}<p>Hết giờ tự chọn từ đầu tiên</p>`:'<h2>Chuẩn bị đoán…</h2>'
    $('table').innerHTML=`<article id="artStudio" class="studio" data-key="${key}">
    <div class="artHead"><button onclick="returnToLobby()">‹ Về sảnh</button><b>${a.practice?'Vòng '+(1+Math.floor(a.page/g.players.length))+'/2 · ':''}Tranh ${a.page+1} / ${a.total}</b><time id="timer"></time></div>
    <div class="artLayout"><section>

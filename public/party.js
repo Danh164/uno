@@ -79,6 +79,8 @@ const party=(()=>{
    'chiếc ghế':[box(183,38,36,277),box(219,186,201,36),box(385,222,35,93)],
    'quyển sách':[[300,89,201,51,72,51,72,266,201,266,300,304,399,266,528,266,528,51,399,51,300,89,300,304],[113,105,192,105,259,129],[341,129,408,105,487,105]]
  })
+ const library=node?require('./paint-library'):paintLibrary
+ Object.assign(sketches,library.drawings)
  const fold=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/^(con|cai|chiec|ngoi|cay) +/,'').replace(/[^a-z0-9]/g,'')
  const tiles=['Bến','Hà Nội','Sa Pa','Quỹ','Huế','Hội An','Đà Nẵng','Đà Lạt','Quỹ','Nha Trang','Chợ','Cần Thơ','Hạ Long','Quỹ','Phú Quốc','Vũng Tàu','Ninh Bình','Sa Đéc','Quỹ','Sài Gòn']
  const price=k=>100+20*k
@@ -216,38 +218,29 @@ const party=(()=>{
    paint(g,job.i,{action:'guess',text:best.word},t)
    return true
  }
- function nextTemplate(g){
-   // Carry the bag across rematches. Never offer a played word again in this match.
-   const used=new Set([...g.board.history.map(h=>h.word),...g.options])
-   let available=g.bag.filter(w=>!used.has(w))
-   if(!available.length){
-     g.bag=Object.keys(sketches).filter(w=>!g.options.includes(w))
-     available=g.bag.filter(w=>!used.has(w))
+ function pictureOptions(g){
+   const a=g.board
+   const words=Object.keys(a.practice?sketches:library.info)
+   const recent=new Map(g.pictureHistory.map((word,i)=>[word,i]))
+   const available=words.filter(w=>!g.offered.includes(w))
+   const choose=pool=>{
+     const fresh=pool.filter(w=>!recent.has(w))
+     if(fresh.length)return pick(fresh)
+     // When a level is exhausted, return to the least recently played word.
+     return pool.reduce((x,y)=>recent.get(x)<recent.get(y)?x:y)
    }
-   return pick(available)
+   const options=a.autoDraw?[choose(available)]:library.levels.map(level=>
+     choose(available.filter(w=>library.info[w].level===level)))
+   g.offered.push(...options)
+   return options
  }
  function sketch(g,t){
    const a=g.board
    const seat=a.page%g.players.length
    g.turn=a.practice&&seat<2?1-seat:seat
    a.autoDraw=!!g.players[g.turn].bot
-   if(!a.practice&&!g.pool.length)g.pool=[
-     ...Object.keys(sketches),'máy bay','bút chì','con voi','xe đạp','đồng hồ','mặt trời','cầu vồng',
-     'quả táo','bông hoa','bánh sinh nhật','đàn guitar','kính mắt','con mèo','con bướm','ô tô',
-     'đèn pin','điện thoại','cái kéo','đôi giày','núi lửa','con rùa','cái ô','quả dứa','cánh diều',
-     'bàn chải','ti vi','xe buýt','con ong','tàu hỏa','con thỏ','cá mập','cá heo','quả chuối','trái tim',
-     'người tuyết','cà rốt','cây nấm','máy ảnh','đèn giao thông','bánh mì','hươu cao cổ','tên lửa',
-     'cây thông','bóng đá','cây dừa','kính lúp','con cua','con gà','trực thăng','quyển sách','xe cứu thương'
-   ]
    g.word=null
-   if(a.practice){
-     g.options=[]
-     while(g.options.length<(a.autoDraw?1:3)){
-       const word=nextTemplate(g)
-       g.options.push(word)
-       g.bag.splice(g.bag.indexOf(word),1)
-     }
-   }else g.options=Array.from({length:3},()=>g.pool.splice(rand(g.pool.length),1)[0])
+   g.options=pictureOptions(g)
    Object.assign(a,{lines:[],strokes:[],solved:[],choosing:true,hint:'',revealed:0})
    if(a.autoDraw)choosePicture(g,0,t)
    else clock(g,t,12)
@@ -256,7 +249,8 @@ const party=(()=>{
    const a=g.board
    check(Number.isInteger(index)&&g.options[index],'Chọn một từ trong danh sách')
    g.word=g.options[index]
-   if(a.practice)g.bag.push(...g.options.filter(w=>w!==g.word))
+   g.pictureHistory=g.pictureHistory.filter(w=>w!==g.word)
+   g.pictureHistory.push(g.word)
    delete g.options
    a.choosing=false
    a.hint=g.word.replace(/\S/g,'_')
@@ -399,8 +393,8 @@ const party=(()=>{
      }
      if(g.mode==='paint'){
        const practice=!!g.players[1].bot
-       g.bag??=[]
-       g.board={history:[],page:0,total:practice?2*n:n,practice};g.pool=[];sketch(g,t)
+       g.pictureHistory??=[];g.offered=[]
+       g.board={history:[],page:0,total:practice?2*n:n,practice};sketch(g,t)
      }
      if(g.mode==='city')g.board.lots={}
      return true
@@ -445,6 +439,6 @@ const party=(()=>{
    if(mode==='paint'&&turn===me){v.keyword=g.word;v.options=g.options}
    return v
  }
- return {names,action,view,square,price,rent,tiles}
+ return {names,action,view,square,price,rent,tiles,templateWords:Object.keys(sketches)}
 })()
 if(typeof module==='object')module.exports=party
