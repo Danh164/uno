@@ -125,6 +125,37 @@ function spyPage(restart){
 function replyBoxSpy(vote){
  return `<form class="reply" onsubmit="spyPost(event)"><input id="spyText" maxlength="100" autocomplete="off" required placeholder="${vote?'Ý kiến của bạn…':'Mô tả mà không nói từ khóa…'}"><button>Gửi</button></form>`
 }
+let paintScores
+function showPaintPoints(){
+ const key=[g.code,g.round].join('/')
+ const totals=g.players.map(p=>p.score)
+ const before=paintScores
+ paintScores={key,totals,artist:g.turn}
+ if(before?.key!==key){
+   $('paintReward')?.remove()
+   return
+ }
+ const gains=totals.map((total,i)=>total-before.totals[i])
+ document.querySelectorAll('[data-art-seat]').forEach(row=>{
+   if(gains[row.dataset.artSeat]>0)row.classList.add('scoreUp')
+ })
+ const points=gains[g.me]
+ if(points<=0)return
+ const artist=before.artist===g.me
+ $('paintReward')?.remove()
+ const badge=document.createElement('div')
+ badge.id='paintReward'
+ badge.setAttribute('role','status')
+ badge.innerHTML=`<span>${artist?'✦ Tranh được đoán đúng!':'✓ Đoán chính xác!'}</span><strong>+${points} điểm</strong>`
+ for(let i=0;i<16;i++){
+   const spark=document.createElement('i')
+   spark.style.setProperty('--angle',i*22.5+'deg')
+   badge.append(spark)
+ }
+ document.body.append(badge)
+ globalThis.gameSound?.paintPoints?.()
+ setTimeout(()=>badge.remove(),1700)
+}
 function studio(restart){
  const a=g.board,artist=g.turn===g.me,solved=a.solved.find(r=>r.i===g.me)
  const name=i=>escapeName(g.players[i].name)
@@ -132,7 +163,7 @@ function studio(restart){
  const bonus=previous?.artist===g.me?25*previous.solved.length:previous?.solved.find(r=>r.i===g.me)?.points
  const key=[g.round,a.page,a.choosing,!!solved].join('-')
  const ranking=g.players.map((p,i)=>({i,score:p.score})).filter(r=>!a.practice||!r.i).sort((x,y)=>y.score-x.score)
- const ranks=ranking.map(({i,score})=>`<div>${face(i)}<span>${name(i)}${i===g.me?' (Bạn)':''}</span><b>${!g.winner?(i===g.turn?'✎ ':a.solved.some(r=>r.i===i)?'✓ ':''):''}${score}</b></div>`).join('')
+ const ranks=ranking.map(({i,score})=>`<div data-art-seat="${i}">${face(i)}<span>${name(i)}${i===g.me?' (Bạn)':''}</span><b>${!g.winner?(i===g.turn?'✎ ':a.solved.some(r=>r.i===i)?'✓ ':''):''}${score}</b></div>`).join('')
  if(g.winner){
    $('table').innerHTML=`<article class="studio studioEnd"><button onclick="returnToLobby()">‹ Về sảnh</button>
    <h2>${a.practice?'Bạn đạt '+g.players[0].score+'/500 điểm':'🏆 '+escapeName(g.winner)+' thắng!'}</h2>
@@ -159,7 +190,10 @@ function studio(restart){
    <aside><b>Bảng điểm</b><div class="artRanks" id="artRanks"></div><b>Phòng đoán</b><div id="partyLog" role="log"></div></aside></div></article>`
    if(!a.choosing)bindPaper()
  }
- $('artRanks').innerHTML=ranks
+ if($('artRanks').lastRanks!==ranks){
+   $('artRanks').innerHTML=ranks
+   $('artRanks').lastRanks=ranks
+ }
  $('puzzle').textContent=a.choosing?'':artist?g.keyword:a.hint
  if(!fresh&&!artist&&!a.choosing&&!a.practice)redraw(a.strokes)
  partyLog()
@@ -297,7 +331,10 @@ function trackPanel(){
 }
 function renderParty(restart){
  if(mode==='spy')return spyPage(restart)
- if(mode==='paint')return studio(restart)
+ if(mode==='paint'){
+   studio(restart)
+   return showPaintPoints()
+ }
  const horse=mode==='horse'
  const roster=g.players.map((p,i)=>{
    const stat=horse?p.pawns.map(x=>x<0?'⌂':x===40?'⚑':x).join(' · '):mode==='city'?'Ví '+p.cash+' · Tổng '+p.wealth:'★ '+p.wins

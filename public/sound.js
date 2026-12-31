@@ -188,7 +188,12 @@ window.gameSound=(()=>{
      if(state.turn===state.me&&(!fx||fx.type==='draw'))ping(520,880,.23,.52)
    }
  }
- return {turn,tick,extra}
+ function paintPoints(){
+   if(!ready())return
+   ping(560,930,.12,0,.12)
+   ping(930,1440,.19,.09,.1)
+ }
+ return {turn,tick,extra,paintPoints}
 })()
 
 // Music stays independent of the effects context, including when effects are muted.
