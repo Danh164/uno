@@ -221,3 +221,27 @@ body:has(.arena) nav{pointer-events:auto}
  .status{font-size:13px;padding:4px 10px}
 }
 @media(prefers-reduced-motion:reduce){.trace,#timer.urgent,.lit .badge{animation:none}}
+
+.orbit.reverse{transform:translate(-50%,-50%) scaleX(-1)}
+.myturn .status{background:linear-gradient(#fff597,#ffbe32);color:#301449;border:2px solid #fffbd4;box-shadow:0 0 22px #ffc62499,0 4px #a64c0f;animation:turnIn .42s ease-out}
+.myturn .status span{background:#211433;padding:3px 7px;border-radius:20px}
+.myturn #timer:not(.urgent){background:#371b55;color:#fff}
+.myturn .self .badge{outline:3px solid #fff494}
+.stock.required{outline:4px solid #fff587;animation:drawGlow .85s infinite alternate;filter:brightness(1.28)}
+.stock.required:after{content:'↓';position:absolute;top:-28%;left:30%;width:40%;font-size:1.7em;color:#fff688;text-shadow:0 2px 4px #331150}
+@keyframes turnIn{from{transform:translate(-50%,-50%) scale(.75);opacity:.5}}
+@keyframes drawGlow{from{box-shadow:0 0 16px 6px #ffcd17,0 8px white}to{box-shadow:0 0 34px 12px #ffed59,0 8px white}}
+.results{position:fixed;inset:0;background:#110529bc;backdrop-filter:blur(5px);z-index:12;display:grid;place-items:center;overflow:hidden}
+.results article{position:relative;border:2px solid #ffea97;background:linear-gradient(150deg,var(--edge),#1f103a 70%);border-radius:30px;box-shadow:0 0 45px #ffc55b55;padding:22px;width:min(92vw,410px);max-height:90svh;overflow:auto;animation:pop .6s ease-out}
+.results h2{color:#fff49b;text-shadow:0 2px 4px #351138;margin:6px 0;font-size:28px}
+.results p{color:white}
+.cup{font-size:62px;filter:drop-shadow(0 0 18px #ffd253)}
+.scores{background:#11062988;padding:10px 14px;margin-bottom:18px;border-radius:16px}
+.scores div{display:flex;justify-content:space-between;padding:5px;gap:10px;overflow-wrap:anywhere}
+.scores span{white-space:nowrap}
+.scores div:first-child{color:#ffe676;font-weight:800}
+.results i{position:absolute;top:-24px;width:8px;height:17px;pointer-events:none;animation:celebrate 3s var(--delay) ease-in 2}
+@keyframes celebrate{to{transform:translate(38px,110vh) rotate(780deg)}}
+@keyframes pop{from{opacity:0;transform:scale(.6)}70%{transform:scale(1.04)}}
+@media(max-width:680px){.myturn .status{font-size:12px;gap:4px;padding:4px 6px}.results article{padding:16px}}
+@media(prefers-reduced-motion:reduce){.stock.required,.myturn .status,.results article,.results i{animation:none}}

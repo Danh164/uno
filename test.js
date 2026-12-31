@@ -12,12 +12,13 @@ test('Phòng hai người',async()=>{
  code=(await call(0,'join')).code
  await call(1,'join')
  let g=await call(0,'start')
- assert.equal(g.hand.length,6)
+ assert.equal(g.hand.length,7)
+ assert(!('deck' in g)&&!('used' in g))
  assert(!('cards' in g.players[1]))
  assert((await call(1,'play',{index:-1,version:g.version})).error)
  for(let n=0;n<500&&!g.winner;n++){
  const p=await call(g.turn,'poll')
- const index=p.hand.findIndex(c=>c%12===p.top%12||Math.floor(c/12)===Math.floor(p.top/12))
+ const index=p.hand.findIndex((c,i)=>require('./public/engine').playable(p,p.hand,i))
  g=await call(g.turn,'play',{version:p.version,index})
  assert(!g.error)
  }
@@ -34,11 +35,11 @@ require('node:test')('Chơi với máy và chơi lại không cần API',async()
      await vm.runInContext("soloGame.deadline=1;send('poll')",ctx)
      continue
    }
-   await vm.runInContext("send('play',{index:g.hand.findIndex(c=>c%12===g.top%12||Math.floor(c/12)===Math.floor(g.top/12))})",ctx)
+   await vm.runInContext("send('play',{index:g.hand.findIndex((c,i)=>gameEngine.playable(g,g.hand,i))})",ctx)
  }
  assert(vm.runInContext('g.winner',ctx))
  await ctx.send('start')
- assert(vm.runInContext('!g.winner&&g.hand.length===6',ctx))
+ assert(vm.runInContext('!g.winner&&g.hand.length===7',ctx))
  assert.equal(elements.error.textContent,'')
 })
 test('Lá 9 chọn màu và tích điểm qua ván mới',()=>{
@@ -64,7 +65,7 @@ test('10 ghế, hết giờ đúng một lần và bỏ lượt khi đi qua gh�
  assert.equal(room.deadline,20100)
  assert.equal(action(room,{action:'poll',id:'9'},20099),false)
  action(room,{action:'play',index:0,id:'0',version:1},20100)
- assert.equal(room.players[0].cards.length,7)
+ assert.equal(room.players[0].cards.length,8)
  assert.equal(room.turn,1)
  assert.match(room.note,/hết giờ/)
  assert.equal(action(room,{action:'poll',id:'2'},20100),false)
@@ -73,7 +74,7 @@ test('10 ghế, hết giờ đúng một lần và bỏ lượt khi đi qua gh�
  room.top=2
  action(room,{action:'play',id:'9',index:0,version:1},20200)
  assert.equal(room.turn,1)
- assert.match(room.events.at(-1),/P9 bỏ lượt P0 → P1/)
+ assert.match(room.events.at(-1),/P9 bỏ lượt P0 • Còn 1 lá! → P1/)
  assert.equal(room.deadline,40200)
 })
 test('9 máy đi lần lượt, mỗi máy chờ 1,5 giây',()=>{
@@ -82,6 +83,7 @@ test('9 máy đi lần lượt, mỗi máy chờ 1,5 giây',()=>{
  action(room,{action:'join',solo:true,bots:9,id:'a'})
  action(room,{action:'start',id:'a'},0)
  room.top=1
+ room.deck.push(14)
  for(const p of room.players)p.cards=[1,2]
  action(room,{action:'play',id:'a',version:1,index:-1},100)
  for(let i=1;i<=9;i++){
@@ -92,4 +94,42 @@ test('9 máy đi lần lượt, mỗi máy chờ 1,5 giây',()=>{
  }
  assert.equal(room.turn,0)
  assert.equal(room.deadline,33600)
+})
+test('Rút được lá hợp lệ, chỉ đánh lá mới hoặc giữ, hết giờ không rút hai lần',()=>{
+ const {action}=require('./public/engine')
+ const g={players:[{id:'a',name:'A',cards:[1,4]},{id:'b',name:'B',cards:[26]}],deck:[5],used:[],top:2,turn:0,version:1,deadline:20000}
+ const play={id:'a',action:'play',version:1,index:-1}
+ action(g,play,100)
+ assert.equal(g.drawn,true)
+ assert.equal(g.deadline,20000)
+ assert.throws(()=>action(g,{...play,index:0},200))
+ action(g,{action:'poll',id:'b'},20001)
+ assert.equal(g.turn,1)
+ assert.equal(g.players[0].cards.length,3)
+})
+test('Đảo chiều, +2 kết thúc ván và xáo lại bài',()=>{
+ const {action}=require('./public/engine')
+ const g={players:['A','B','C'].map(name=>({id:name,name,cards:[48,4]})),deck:[],used:[3,5],top:2,turn:0,version:1}
+ action(g,{id:'A',action:'play',index:0,version:1})
+ assert.equal(g.turn,2)
+ g.players[2].cards=[11]
+ action(g,{id:'C',action:'play',index:0,version:1})
+ assert.equal(g.players[1].cards.length,4)
+ assert.equal(g.winner,'C')
+})
+test('104 lá, mỗi loại có hai bản, đảo chiều hai người và +2 chặn lượt',()=>{
+ const {action}=require('./public/engine')
+ const g={players:['A','B'].map(name=>({id:name,name,cards:[]})),version:1}
+ action(g,{action:'start',id:'A'})
+ const cards=[...g.deck,g.face,...g.players.flatMap(p=>p.cards)]
+ assert.equal(cards.length,104)
+ for(let i=0;i<52;i++)assert.equal(cards.filter(c=>c===i).length,2)
+ g.top=g.face=1
+ g.players[0].cards=[48,11,2]
+ const b={id:'A',action:'play',index:0,version:1}
+ action(g,b)
+ assert.equal(g.turn,0)
+ action(g,b)
+ assert.equal(g.turn,0)
+ assert.equal(g.players[1].cards.length,9)
 })

@@ -25,7 +25,8 @@ module.exports=async(req,res)=>{
        }
      }
      const me=g.players.findIndex(x=>x.id===b.id)
-     return res.end(JSON.stringify({...g,serverTime:Date.now(),code,me,hand:g.players[me].cards,
+     const {deck,used,...view}=g
+     return res.end(JSON.stringify({...view,serverTime:Date.now(),code,me,hand:g.players[me].cards,
        players:g.players.map(x=>({name:x.name,count:x.cards.length,wins:x.wins||0}))}))
    }
    check(false,'Phòng vừa thay đổi, hãy thử lại')

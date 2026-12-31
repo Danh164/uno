@@ -4,7 +4,7 @@ const id=sessionStorage.player ||= Array.from(crypto.getRandomValues(new Uint8Ar
 const colors=['Đỏ','Lam','Vàng','Lục']
 let selected,clockOffset=0
 function play(index){
- if(g.hand[index]%12===9&&g.hand.length>1){
+ if(gameEngine.rank(g.hand[index])===9&&g.hand.length>1){
    selected=index
    $('palette').showModal()
  }else send('play',{index})
@@ -14,10 +14,10 @@ function choose(color){
  send('play',{index:selected,color})
 }
 function card(c,i,angle){
- const label=[0,1,2,3,4,5,6,7,8,9,'⊘','+2'][c%12]
- const color=['#ec4b50','#377aed','#e9a213','#13ae7f'][Math.floor(c/12)]
- const can=i!=null&&!g.winner&&g.turn===g.me&&gameEngine.valid(g,c)
- return '<button class="card" aria-label="'+colors[Math.floor(c/12)]+' '+label+'" style="--color:'+color+';--angle:'+angle+'deg;'+(i==null?'opacity:1':'')+'" '+(can?'onclick="play('+i+')"':'disabled')+'><small>'+label+'</small>'+label+'<em>'+(['↻','','','','','','','','','✦','⊘','+2'][c%12]||label)+'</em></button>'
+ const label=[0,1,2,3,4,5,6,7,8,9,'⊘','+2','⇄'][gameEngine.rank(c)]
+ const color=['#ec4b50','#377aed','#e9a213','#13ae7f'][gameEngine.suit(c)]
+ const can=i!=null&&!g.winner&&g.turn===g.me&&gameEngine.playable(g,g.hand,i)
+ return '<button class="card" aria-label="'+colors[gameEngine.suit(c)]+' '+label+'" style="--color:'+color+';--angle:'+angle+'deg;'+(i==null?'opacity:1':'')+'" '+(can?'onclick="play('+i+')"':'disabled')+'><small>'+label+'</small>'+label+'<em>'+(['↻','','','','','','','','','✦','⊘','+2','⇄'][gameEngine.rank(c)]||label)+'</em></button>'
 }
 $('fan').innerHTML=card(19,null,-27)+card(27,null,27)+card(8,null,0)
 $('nick').value=localStorage.nick||''
@@ -111,29 +111,40 @@ function render(){
  ['left3','left2','left1','nw','north','ne','right1','right2','right3']][n-1]
  const historyOpen=$('table').querySelector?.('details')?.open
  if($('palette').open)$('palette').close()
- const next=escapeName(g.players[(g.turn+1)%n].name)
+ const next=escapeName(g.players[gameEngine.next(g)].name)
  const mine=g.turn===g.me
- const turn=mine?(g.hand.some(c=>gameEngine.valid(g,c))?'Đến lượt bạn':'Hãy rút bài'):'Lượt của '+escapeName(g.players[g.turn].name)
- const color=Math.floor(g.top/12)
+ const mustDraw=mine&&!g.winner&&!g.hand.some((c,i)=>gameEngine.playable(g,g.hand,i))
+ const turn=mine?(mustDraw?'Đến lượt bạn · Rút 1 lá':g.drawn?'Đánh lá mới hoặc giữ':'Đến lượt bạn!'):'Lượt của '+escapeName(g.players[g.turn].name)
+ const color=gameEngine.suit(g.top)
  const cards=g.hand.map((c,i)=>{
    const offset=(i-(g.hand.length-1)/2)/Math.max(1,g.hand.length-1)
    return card(c,i,offset*18).replace('style="','style="--lift:'+Math.round(offset*offset*50)+'px;')
  }).join('')
- $('table').innerHTML=`<div class="arena ${n>6?'crowded':''}" data-n="${g.players.length}">
+ $('table').innerHTML=`<div class="arena ${mine&&!g.winner?'myturn':''} ${n>6?'crowded':''}" data-n="${g.players.length}">
  ${scenery()}<div class="rink"></div>
- <svg class="orbit" viewBox="0 0 500 260" aria-hidden="true"><g fill="currentColor"><path id="arc" d="M28 117Q100 -24 395 38L399 18 452 62 386 75 391 54Q122 -9 28 117"/><use href="#arc" transform="rotate(180 250 130)"/></g></svg>
+ <svg class="orbit ${g.direction===-1?'reverse':''}" viewBox="0 0 500 260" aria-hidden="true"><g fill="currentColor"><path id="arc" d="M28 117Q100 -24 395 38L399 18 452 62 386 75 391 54Q122 -9 28 117"/><use href="#arc" transform="rotate(180 250 130)"/></g></svg>
  ${bar}${positions.map((pos,j)=>seat((g.me+j+1)%g.players.length,pos)).join('')}
  <div class="centerpile"><div class="pile">${card(g.top)}</div>
- <button class="stock" onclick="send('play',{index:-1})" ${g.winner||!mine?'disabled':''}><i>✦</i>Rút bài</button></div>
+ <button class="stock ${mustDraw?'required':''}" onclick="send('play',{index:-1})" ${g.winner||!mine?'disabled':''}><i>✦</i>${g.drawn?'Giữ bài':'Rút bài'}</button></div>
  <div class="trace">${escapeName(g.note)}${g.winner?'':' → '+escapeName(g.players[g.turn].name)}</div>
  <div class="status" aria-live="polite"><b>${g.winner?'🏆 '+escapeName(g.winner)+' thắng!':turn}</b>
  ${g.winner?restart:`<span data-c="${color}">● ${colors[color]}</span><strong id="timer"></strong>`}</div>
- ${g.winner?'':'<div class="order">↻ Chiều kim đồng hồ · Tiếp theo '+next+'</div>'}
+ ${g.winner?'':'<div class="order">'+(g.direction===-1?'↺ Ngược chiều':'↻ Thuận chiều')+' · Tiếp theo '+next+'</div>'}
  ${seat(g.me,'self')}
  <div id="hand" style="--count:${Math.max(1,g.hand.length-1)}">${cards}</div>
+ ${g.winner?endScreen(restart):''}
  <details ${historyOpen?'open':''}><summary>Nhật ký</summary>${(g.events?.length?g.events.slice().reverse():[g.note]).map(escapeName).join('<br>')}</details></div>`
  animateMove()
  updateClock()
+}
+function endScreen(restart){
+ const won=g.winner===g.players[g.me].name
+ const confetti=Array.from({length:48},(_,i)=>`<i style="left:${i*37%100}%;--delay:${(i%9)/9}s;background:hsl(${i*53} 95% 65%)"></i>`).join('')
+ return `<section class="results" role="dialog" aria-label="Kết quả ván chơi">${confetti}
+ <article><div class="cup">🏆</div><h2>${won?'Bạn thắng rồi!':escapeName(g.winner)+' thắng!'}</h2>
+ <p>${escapeName(g.note)}</p>
+ <div class="scores">${[...g.players].sort((a,b)=>a.count-b.count).map(p=>`<div>${escapeName(p.name)} <span>${p.count} lá · ★ ${p.wins}</span></div>`).join('')}</div>
+ ${restart} <button onclick="location.href=location.pathname">Về sảnh</button></article></section>`
 }
 function animateMove(){
  if(g.last==null||!document.querySelector||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
