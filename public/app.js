@@ -149,6 +149,7 @@ function render(){
  ${g.winner?endScreen(restart):''}
  <details ${historyOpen?'open':''}><summary onclick="this.parentElement.nextElementSibling.open=false">Nhật ký</summary>${(g.events?.length?g.events.slice().reverse():[g.note]).map(escapeName).join('<br>')}</details>
  <details class="ranking" ${rankOpen?'open':''} ontoggle="if(this.open)this.previousElementSibling.open=false"><summary>🏆 Xếp hạng</summary>${ranking()}</details></div>`
+ globalThis.gameSound?.turn(g)
  showEffects()
  if(!alreadyPlayed)animateMove()
  updateClock()
@@ -194,6 +195,7 @@ function updateClock(){
  const left=Math.max(0,g.deadline-Date.now()-clockOffset)
  const timer=$('timer')
  if(timer){
+   globalThis.gameSound?.tick(g,Math.ceil(left/1000))
    timer.textContent=Math.ceil(left/1000)+'s'
    timer.className=left<=5000&&!(soloGame?.players[g.turn].bot)?'urgent':''
  }

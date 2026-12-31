@@ -369,3 +369,8 @@ nav .guide b{width:26px;height:34px;font-size:15px}
  .arena:has(.pickFour) #hand{top:82%}
 }
 .status span[data-c="-1"]{color:#fff}
+#sound{display:grid;place-items:center;padding:0;width:40px;flex:none;font-size:17px}
+#sound[aria-pressed=false]{background:#231537bb}
+@media(max-width:680px){#sound{width:34px;font-size:15px}}
+@media(max-width:400px){header span img{display:none}header nav{gap:3px}nav summary{padding-inline:7px}}
+@media(max-width:350px){header span{font-size:13px}nav summary{padding-inline:5px}#sound{width:28px}.toolbar button{padding-inline:5px}}

@@ -2,6 +2,7 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 <header><span><img src="/icon.svg" alt="" width="36"> Uno FO</span><nav aria-label="Tùy chọn bàn chơi">
+<button id="sound" aria-label="Âm thanh hiệu ứng">🔊</button>
 <details name="quick">
 <summary id="theme">Tinh vân</summary>
 <div class="box quick" id="scenes" aria-label="Chọn bàn chơi">
@@ -53,4 +54,4 @@
 <div id="roomList" aria-live="polite"></div></dialog>
 <dialog id="palette"><h2>Chọn màu tiếp theo</h2><div class="choices"><button data-c="0" onclick="choose(0)">● Đỏ</button><button data-c="1" onclick="choose(1)">● Lam</button><button data-c="2" onclick="choose(2)">● Vàng</button><button data-c="3" onclick="choose(3)">● Lục</button></div><button onclick="palette.close()">Hủy</button></dialog>
 <main id="table" hidden></main>
-<script src="/engine.js"></script><script src="/app.js"></script></html>
+<script src="/engine.js"></script><script src="/sound.js"></script><script src="/app.js"></script></html>
