@@ -471,7 +471,6 @@ body:has(.raceRoom){max-width:1230px;background:radial-gradient(ellipse at 25% 3
 }
 .horseHeading,.horseSculpt{display:block}
 .angled .horseHeading{position:absolute;inset:0;transform-style:preserve-3d}
-.pony .horseLayer{display:none}
 .angled .raceMap{
  isolation:auto;transform-style:preserve-3d;
  transform:perspective(max(1600px,300vw)) rotateX(34deg) scale(.94);
@@ -484,31 +483,30 @@ body:has(.raceRoom){max-width:1230px;background:radial-gradient(ellipse at 25% 3
 .angled .raceTile.lane,.angled .raceTile.raceGoal{transform:translateZ(.5cqw)}
 .angled .raceMap .pony{transform-style:preserve-3d;overflow:visible}
 .angled .pony::before{
- content:'';position:absolute;inset:8%;border-radius:50%;pointer-events:none;
- background:radial-gradient(ellipse at 40% 32%,#fff8,transparent 50%),var(--silk);
- box-shadow:inset 0 0 0 .35cqw #ffd975,0 .45cqw var(--shade),0 .72cqw #ae7128,1cqw 1cqw 1.2cqw #2f140e77;
- transform:translateZ(.85cqw)
+ content:'';position:absolute;inset:21% 9% 9%;border-radius:50%;pointer-events:none;
+ background:radial-gradient(ellipse,#31190dbb,transparent 72%);transform:translateZ(.18cqw)
 }
 .angled .horseSculpt{
- position:absolute;inset:0;transform-origin:50% 90%;transform-style:preserve-3d;
- transform:translateY(-32%) translateZ(1cqw) rotateX(-34deg) rotateY(0deg) scale(.95)
+ position:absolute;inset:-14%;transform-origin:50% 94%;
+ transform:translateY(-29%) translateZ(.5cqw) rotateX(-34deg);
+ background:url('/knights.webp') var(--view) var(--row)/300% 400% no-repeat;
+ filter:url(#knightEdge) drop-shadow(.2cqw .34cqw .21cqw #220e0877)
 }
-.angled .horseSculpt svg{position:absolute;inset:0;animation:none;transform:none;filter:none}
-.angled .horseSculpt .horseLayer{
- display:block;pointer-events:none;transform:translateZ(calc(var(--depth)*-.26cqw));
- filter:brightness(.62);stroke:var(--shade);stroke-width:2
-}
+.angled .pony.inStall .horseSculpt{inset:-8%;transform:translateY(-24%) translateZ(.5cqw) rotateX(-34deg)}
+.angled .horseSculpt svg{display:none}
+.angled .pony.parked .horseSculpt{opacity:.6}
 .angled .pony b{transform:translateZ(1.7cqw) rotateX(-34deg)}
 .angled .raceTarget{transform:translateZ(.75cqw)}
 .angled .raceTarget.capture{transform:translateZ(1.6cqw)}
 .angled .kickFx{translate:-50% -50% 5cqw}
 .angled .pony.movePreview .horseSculpt{translate:0 0 1.3cqw}
-.angled .pony.movePreview .horseSculpt svg:first-child{transform:none;filter:brightness(1.2)}
+.angled .pony.movePreview .horseSculpt{filter:url(#knightEdge) brightness(1.15) drop-shadow(0 0 .5cqw #fff)}
 @media(prefers-reduced-motion:no-preference){
  .raceMap{transition:transform .45s ease,box-shadow .45s ease}
  .horseSculpt{transition:translate .18s ease}
 }
-.angled .pony:enabled .horseSculpt svg:first-child path{pointer-events:visiblePainted}
+.angled .pony:enabled .horseSculpt{pointer-events:none}
+.angled .pony:enabled .horseSculpt::after{content:'';position:absolute;inset:6% 22% 12%;pointer-events:auto}
 .angled .raceMap .pony:enabled:hover{transform:none}
 .angled .raceMap .raceTarget:hover:enabled{transform:translateZ(.75cqw)}
 .angled .raceMap .raceTarget.capture:hover:enabled{transform:translateZ(1.6cqw)}

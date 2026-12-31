@@ -483,6 +483,7 @@ function horseFacing(i,j,x){
 function horsePose(direction){
  return {
    transform:direction==='right'?'scaleX(-1)':'none',
+   '--view':direction==='front'?'50%':direction==='back'?'100%':'0%',
    '--profile':direction==='left'||direction==='right'?'1':'0',
    '--front':direction==='front'?'1':'0',
    '--back':direction==='back'?'1':'0'
@@ -540,11 +541,6 @@ function carvedHorse(i,j){
  <path d="M13 56H51L56 62V67H8V62Z" fill="url(#${id})" stroke="#152033" stroke-width="3"/>
  <path d="M10 62H54" stroke="#ffe789" stroke-width="3"/></g></svg>`
 }
-function horseDepth(i,j){
- return Array.from({length:6},(_,k)=>`<svg class="horseLayer" viewBox="0 0 64 72" aria-hidden="true" style="--depth:${k+1}"><use href="#profile-coat-${i}-${j}" opacity="var(--profile)"/>
- <use href="#front-coat-${i}-${j}" fill="var(--shade)" opacity="var(--front)"/>
- <use href="#back-coat-${i}-${j}" opacity="var(--back)"/></svg>`).join('')
-}
 function horsePage(restart){
  const angled=localStorage.raceView!=='2d'
  const a=g.board,n=g.players.length,mine=g.me===g.turn,over=!!g.winner
@@ -568,7 +564,7 @@ function horsePage(restart){
  const tokens=g.players.map((p,i)=>p.pawns.map((x,j)=>{
    const can=i===g.me&&options.some(m=>m.j===j),done=x===party.finish
    return `<button id="pony-${i}-${j}" aria-label="Ngựa ${j+1}, ghế ${i+1}" class="pony ${x<0||done?'inStall':''} ${done?'parked':''}" style="${place(racePoint(i,j,x))};--silk:${color(i)}" ${can?`data-pony="${j}" onclick="playMove('move',${j})"`:'disabled'}>
-    <span class="horseHeading" style="${Object.entries(horsePose(horseFacing(i,j,x))).map(([k,v])=>k+':'+v).join(';')}"><span class="horseSculpt">${carvedHorse(i,j)}</span></span>
+    <span class="horseHeading" style="${Object.entries(horsePose(horseFacing(i,j,x))).map(([k,v])=>k+':'+v).join(';')}"><span class="horseSculpt" style="--row:${party.corner(i,n)*100/3}%">${carvedHorse(i,j)}</span></span>
     <b>${done?'✓':j+1}</b></button>`
  }).join('')).join('')
  // All horses in the stable share a gate. Clicking it releases the first eligible horse.
@@ -587,6 +583,10 @@ function horsePage(restart){
  const status=over?'🏆 '+escapeName(g.winner)+' thắng!':mine?(a.die?'Chọn ngựa hoặc ô đích':'Đến lượt bạn!'):'Lượt '+name(g.turn)
  const controls=over?(g.me===0?restart:'Chờ chủ phòng chơi lại'):options.map(m=>`<button data-choice="${m.j}" onclick="playMove('move',${m.j})">${m.j+1} · ${m.hit?'Đá '+name(m.hit.i):m.from<0?'Ra sân':m.to===party.finish?'Ô 6 · Về đích':m.to>=party.trackLength?'Vào ô '+(m.to-party.trackLength+1):m.from+' → '+m.to}</button>`).join('')
  $('table').innerHTML=`<article class="raceRoom${angled?' angled':''}" style="--turn:${color(g.turn)}">
+ <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <filter id="knightEdge" color-interpolation-filters="sRGB">
+ <feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1.45"/></feComponentTransfer>
+ </filter></defs></svg>
  <div class="raceTop"><button onclick="returnToLobby()">‹ Về sảnh</button><strong>Cờ cá ngựa</strong><div class="raceView"><b>${soloGame?'Đấu máy':g.code}</b><button id="raceAngle" aria-label="Bàn cờ 3D" aria-pressed="${angled}" title="Bật hoặc tắt góc nhìn 3D">◇ 3D</button></div></div>
  ${podium}<div class="raceLayout"><div class="raceMap">${map+targets+tokens}</div>
  <section class="raceSide"><div class="raceControl">
@@ -597,16 +597,8 @@ function horsePage(restart){
  <div class="raceSeats">${roster}</div>
  <details><summary>Nhật ký đường đua</summary>${(a.log||[]).map(escapeName).join('<br>')}</details></section></div></article>`
  const room=$('table').querySelector('.raceRoom')
- function addDepth(){
-   if(room.querySelector('.horseLayer'))return
-   g.players.forEach((p,i)=>p.pawns.forEach((_,j)=>{
-     $('pony-'+i+'-'+j).querySelector('.horseSculpt').insertAdjacentHTML('beforeend',horseDepth(i,j))
-   }))
- }
- if(angled)addDepth()
  $('raceAngle').onclick=event=>{
    const on=room.classList.toggle('angled')
-   if(on)addDepth()
    event.currentTarget.setAttribute('aria-pressed',String(on))
    localStorage.raceView=on?'3d':'2d'
  }
