@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id)
-let g,busy=false
+let g,soloGame,busy=false
 const id=sessionStorage.player ||= Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')
 function card(c,i,angle){
  const label=[0,1,2,3,4,5,6,7,8,9,'⊘','+2'][c%12]
@@ -23,6 +23,20 @@ async function send(action,data={}){
  if(busy)return
  busy=true
  try{
+ if(data.solo||soloGame){
+   if(data.solo){
+     soloGame={players:[],version:0}
+     gameEngine.action(soloGame,{action,id,...data})
+     action='start'
+   }
+   gameEngine.action(soloGame,{action,id,version:soloGame.version,...data})
+   soloGame.version++
+   g={...soloGame,me:0,hand:soloGame.players[0].cards,
+      players:soloGame.players.map(p=>({name:p.name,count:p.cards.length}))}
+   $('error').textContent=''
+   render()
+   return
+ }
  const r=await fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,id,code:g?.code,version:g?.version,...data})})
  const result=await r.json()
  if(result.error)throw Error(result.error)
@@ -40,11 +54,11 @@ function render(){
  $('table').hidden=false
  const waiting=g.turn==null
  const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;')
- $('table').innerHTML=`<div class="row"><b>Phòng · ${g.code}</b><button onclick="location.href=location.pathname">Về sảnh</button></div>
+ $('table').innerHTML=`<div class="row"><b>${soloGame?'Chơi với máy':'Phòng · '+g.code}</b><button onclick="location.href=location.pathname">Về sảnh</button></div>
  <div class="players">${g.players.map((p,i)=>'<span class="'+(i===g.turn?'active':'')+'">'+escape(p.name)+(i===g.me?' (bạn)':'')+' · '+p.count+' lá</span>').join('')}</div>
  ${waiting?'<h2>Mời bạn bè bằng mã '+g.code+'</h2>':`<h2>${g.winner?escape(g.winner)+' thắng!':g.turn===g.me?'Đến lượt bạn':'Lượt của '+escape(g.players[g.turn].name)}</h2>
  <p>${escape(g.note)}</p><div class="middle">${card(g.top)}<button onclick="send('play',{index:-1})" ${g.winner||g.turn!==g.me?'disabled':''}>Rút bài</button></div>`}
  ${waiting||g.winner?g.me===0?'<button class="gold" onclick="send(\'start\')" '+(g.players.length<2?'disabled':'')+'>'+(waiting?'Bắt đầu':'Chơi lại')+'</button>':'Chờ chủ phòng bắt đầu':''}
  <div id="hand">${g.hand.map((c,i)=>card(c,i)).join('')}</div>`
 }
-setInterval(()=>{if(g&&!document.hidden)send('poll')},1800)
+setInterval(()=>{if(g&&!soloGame&&!document.hidden)send('poll')},1800)

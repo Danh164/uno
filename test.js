@@ -20,3 +20,17 @@ test('Phòng hai người',async()=>{
  }
  assert(g.winner)
 })
+require('node:test')('Chơi với máy và chơi lại không cần API',async()=>{
+ const vm=require('node:vm'),fs=require('node:fs')
+ const elements={}
+ const ctx=vm.createContext({crypto,sessionStorage:{},localStorage:{},location:{hash:''},setInterval(){},document:{getElementById:key=>elements[key]??={value:''}}})
+ for(const file of ['engine','app'])vm.runInContext(fs.readFileSync('public/'+file+'.js','utf8'),ctx)
+ ctx.join('',true)
+ for(let i=0;i<500&&!vm.runInContext('g.winner',ctx);i++){
+   await vm.runInContext("send('play',{index:g.hand.findIndex(c=>c%12===g.top%12||Math.floor(c/12)===Math.floor(g.top/12))})",ctx)
+ }
+ assert(vm.runInContext('g.winner',ctx))
+ await ctx.send('start')
+ assert(vm.runInContext('!g.winner&&g.hand.length===6',ctx))
+ assert.equal(elements.error.textContent,'')
+})

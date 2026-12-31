@@ -7,7 +7,7 @@ require('http').createServer(async(req,res)=>{
  try{req.body=JSON.parse(s)}catch{res.writeHead(400).end();return}
  return game(req,res)
  }
- if(!['/','/app.js'].includes(path))return res.writeHead(404).end()
+ if(!['/','/app.js','/engine.js'].includes(path))return res.writeHead(404).end()
  res.setHeader('Content-Type',path==='/'?'text/html':'text/javascript')
  res.end(require('fs').readFileSync('public/'+(path==='/'?'index.html':'app.js')))
 }).listen(3000)
