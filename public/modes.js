@@ -31,6 +31,7 @@ const modes=(()=>{
    g.ballot=[]
    for(const p of g.players)Object.assign(p,{out:false,cards:[],memo:[],fish:0,protected:null})
    if(g.mode==='cats'){
+     g.catEvent=null
      const n=g.players.length
      const pile=shuffle(Array.from({length:n*5},(_,i)=>['fish','fish','fish','scan','swap'][i%5]))
      pile.push(...Array(n*2-1).fill('bomb'))
@@ -66,6 +67,7 @@ const modes=(()=>{
        p.memo.reverse()
        log(g,p.name+' đổi hai lá trên cùng.')
      }
+     g.catEvent={actor:g.turn,type:b.tool}
      p.cards.splice(k,1)
      return
    }
@@ -82,6 +84,7 @@ const modes=(()=>{
      message+='🐟 Thêm một cá'
      if(p.fish%3===0){p.cards.push('shield');message+=' và nhận khiên'}
    }else{p.cards.push(card);message+=items[card]}
+   g.catEvent={actor:g.turn,type:'draw',lane,card,blocked:card==='bomb'&&!p.out}
    log(g,message)
    const left=alive(g)
    if(left.length===1||!g.piles.some(a=>a.length)){
@@ -203,6 +206,7 @@ const modes=(()=>{
    const active=g.turn!=null&&!g.winner
    return {mode:g.mode,me,version:g.version,turn:g.turn,deadline:g.deadline,winner:g.winner,note:g.note,
      events:g.events,round:g.round,phase:g.phase,day:g.day,messages:g.messages,
+     catEvent:g.catEvent,bombs:g.piles?.reduce((sum,pile)=>sum+pile.filter(c=>c==='bomb').length,0),
      hand:p.cards,memo:p.memo,piles:g.piles?.map(a=>a.length),
      voted:g.votes?.[me],choices:wolves&&active?choices(g,me):[],
      players:g.players.map((q,i)=>({name:q.name,wins:q.wins||0,out:q.out,fish:q.fish,

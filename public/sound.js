@@ -126,7 +126,7 @@ window.gameSound=(()=>{
  display()
  let lastExtra
  function extra(state){
-   const key=[state.round,state.phase,state.day,state.turn,state.note,state.winner].join('|')
+   const key=[state.round,state.phase,state.day,state.turn,state.note,state.winner,state.mode==='cats'?state.version:0].join('|')
    if(lastExtra===key)return
    lastExtra=key
    if(!ready())return
@@ -134,8 +134,13 @@ window.gameSound=(()=>{
    else if(state.mode==='wolves')ping(state.phase==='night'?630:310,state.phase==='night'?255:780,.4)
    else{
      slide(0,true)
-     if(state.note.includes('💥'))ping(200,35,.45,.08,.26)
-     else if(state.turn===state.me)ping(520,880,.23,.15)
+     const fx=state.catEvent
+     if(fx?.blocked){ping(330,1080,.28,.12);ping(1190,1370,.3,.27,.08)}
+     else if(fx?.card==='bomb'){ping(200,35,.45,.08,.26);slide(.18,true)}
+     else if(fx?.card==='fish')ping(640,1180,.19,.19,.13)
+     else if(fx?.type==='scan')ping(350,1340,.32,.05,.12)
+     else if(fx?.type==='swap')slide(.15)
+     if(state.turn===state.me&&(!fx||fx.type==='draw'))ping(520,880,.23,.52)
    }
  }
  return {turn,tick,extra}

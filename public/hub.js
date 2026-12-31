@@ -2,12 +2,12 @@ const initialRules=$('rules').innerHTML
 const initialFan=$('fan').innerHTML
 const games={
  uno:{fan:initialFan,tag:'Ghép màu, nối số, hết bài là thắng!',rules:initialRules},
- cats:{fan:'🐱',tag:'Hai chồng bài, một đàn mèo săn cá.',rules:`
+ cats:{tag:'Hai chồng bài, một đàn mèo săn cá.',rules:`
  <h2>🐱 Mèo Nổ</h2><p>2–10 người · 20 giây mỗi lượt</p>
  <h3>Rút một lá bên trái hoặc phải</h3>
  <p>Ai sống sót cuối cùng sẽ thắng. Nếu hết bài, mèo còn sống có nhiều cá nhất thắng. Bằng điểm thì cùng thắng.</p>
  <p>🐟 Cứ 3 cá bạn nhận một khiên. Bom phá một khiên, nếu không còn khiên bạn bị loại.</p>
- <p>🔦 Soi hai lá trên cùng rồi quyết định. 🔀 Đổi vị trí hai lá trên cùng. Mỗi dụng cụ dùng một lần trước khi rút. Hết giờ, máy tự rút.</p>`},
+ <p>🔦 Soi hai lá trên cùng rồi quyết định. 🔀 Đổi vị trí hai lá trên cùng. Mỗi dụng cụ dùng một lần trước khi rút. Chỉ bạn thấy kết quả soi. Bộ đếm bom cho biết tổng số bom còn lại trong cả hai chồng. Hết giờ, máy tự rút.</p>`},
  wolves:{fan:'🐺',tag:'Giữ kín vai trò, tìm sói trước bình minh.',rules:`
  <h2>🌙 Ma Sói</h2><p>5–10 người · Từ 7 người có 2 sói.</p>
  <h3>Ban đêm · 25 giây</h3><p>🐺 Sói chọn nạn nhân. 🔮 Tiên tri soi một người. 🛡️ Bảo vệ cứu một người, không bảo vệ cùng người hai đêm liền. 🌾 Dân làng ngủ.</p>
@@ -22,7 +22,7 @@ function selectMode(key){
  document.querySelector('.hero h1').textContent=modes.names[key]
  document.querySelector('.hero p').textContent=data.tag
  $('rules').innerHTML=data.rules
- $('fan').innerHTML=key==='uno'?data.fan:'<div class="mascot">'+data.fan+'</div>'
+ $('fan').innerHTML=key==='cats'?catHero():key==='uno'?data.fan:'<div class="mascot">'+data.fan+'</div>'
  document.querySelectorAll('.gameTabs button').forEach((btn,i)=>btn.setAttribute('aria-pressed',Object.keys(games)[i]===key))
  selectBots(Number($('bots').value))
 }
@@ -51,37 +51,25 @@ function wolfPanel(){
  ${me.out?'':'<form onsubmit="chat(event)"><input id="chatText" placeholder="Nhắn cho cả làng…" maxlength="160" autocomplete="off"><button>Gửi</button></form>'}</section>`:''}
  ${g.winner?'':'<h3>'+hint+'</h3>'}`
 }
-function catPanel(){
- const mine=g.turn===g.me&&!g.winner
- const tools=['scan','swap'].map(k=>{
-   const count=g.hand.filter(item=>item===k).length
-   return `<button onclick="send('tool',{tool:'${k}'})" ${mine&&count&&(k!=='swap'||g.piles.every(Boolean))?'':'disabled'}>${modes.items[k]} ×${count}</button>`
- }).join('')
- return `<h3>${mine?'Lượt bạn · Chọn chồng để rút':'Lượt của '+escapeName(g.players[g.turn].name)}</h3>
- <div class="lanes">${g.piles.map((count,i)=>`<button onclick="send('draw',{lane:${i}})" ${mine&&count?'':'disabled'}>
- <strong>${count?(g.memo[i]==='bomb'?'💣':modes.items[g.memo[i]]?.split(' ')[0]||'🐾'):'–'}</strong>
- ${i?'Phải':'Trái'} · ${count} lá</button>`).join('')}</div>
- <div class="tools"><span>🛡️ ×${g.hand.filter(k=>k==='shield').length}</span>${tools}</div>`
-}
 function renderExtra(restart){
- const cats=g.mode==='cats'
- const title=cats?'🐱 Mèo Nổ':(g.phase==='day'?'☀️ Ngày ':'🌙 Đêm ')+g.day
+ if(g.mode==='cats')return renderCats(restart)
+ const title=(g.phase==='day'?'☀️ Ngày ':'🌙 Đêm ')+g.day
  const input=$('chatText')
  const focused=input&&document.activeElement===input
  const historyOpen=$('table').querySelector('details')?.open
  const scroll=$('chatLog')?.scrollTop
  const players=g.players.map((p,i)=>{
-   const selectable=!cats&&g.choices.includes(i)&&g.voted==null
-   const label=cats?'🐟 '+p.fish:modes.roles[p.role]||'Chưa rõ vai'
-   return `<button class="villager ${p.out?'out':''} ${cats&&g.turn===i?'playing':''}" ${selectable?'onclick="wolfAction(\'vote\',{target:'+i+'})"':'disabled'}>
+   const selectable=g.choices.includes(i)&&g.voted==null
+   const label=modes.roles[p.role]||'Chưa rõ vai'
+   return `<button class="villager ${p.out?'out':''}" ${selectable?'onclick="wolfAction(\'vote\',{target:'+i+'})"':'disabled'}>
      ${face(i)}<div><b>${escapeName(p.name)}${g.me===i?' (bạn)':''}</b><small>${p.out?'☠ ':''}${label} · ★ ${p.wins}</small></div>
    </button>`
  }).join('')
- $('table').innerHTML=`<article class="extra ${cats?'cats':g.phase}">
+ $('table').innerHTML=`<article class="extra ${g.phase}">
  <div class="row"><button onclick="location.href=location.pathname">‹ Về sảnh</button><b>${title}</b>${g.winner?'🏆':'<strong id="timer"></strong>'}</div>
  <p class="story" aria-live="polite">${escapeName(g.note)}</p>
  ${g.winner?'<div class="finish"><h2>🏆 '+escapeName(g.winner)+' thắng!</h2>'+restart+'</div>':''}
- ${cats?(g.winner?'':catPanel()):wolfPanel()}
+ ${wolfPanel()}
  <section class="people">${players}</section>
  <details ${historyOpen?'open':''}><summary>Nhật ký ván chơi</summary>${g.events.map(escapeName).join('<br>')}</details></article>`
  if($('chatText')&&input){

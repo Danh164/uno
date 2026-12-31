@@ -1,0 +1,169 @@
+/* Comic card art, three columns by two rows */
+.catArt,.catThumb{display:block;background-image:url('/cats.jpg');background-size:302% 201%;background-position:.2% .4%;background-repeat:no-repeat}
+.art-midnight{background-position:50% .4%}
+.art-bomb{background-position:99.8% .4%}
+.art-fish{background-position:.2% 99.6%}
+.art-scan{background-position:50% 99.6%}
+.art-swap{background-position:99.8% 99.6%}
+.art-empty{background:none}
+.catThumb{width:34px;height:34px;background-size:302% 452%;background-position:0 12%;margin:auto;border:2px solid ivory;border-radius:10px;transform:rotate(-6deg)}
+.catPrint{display:block;position:relative;aspect-ratio:2/3;border-radius:9%;border:5px solid #fff5d9;background:#fff5d9;box-shadow:0 0 0 3px #210f38,0 8px 16px #110b2c80;isolation:isolate}
+.catPrint .catArt{position:absolute;inset:0;border-radius:6%;overflow:hidden}
+#fan .catPrint{width:124px;position:absolute;left:50%;top:45%;transform:translate(-50%,-50%) rotate(6deg)}
+#fan .catPrint:first-child{transform:translate(-115%,-44%) rotate(-19deg)}
+#fan .catPrint:nth-child(2){transform:translate(15%,-44%) rotate(19deg)}
+[data-game=cats] .hero h1,.catBar h2,.catResult h2{font-weight:1000;font-style:italic;color:#ffdf53;letter-spacing:-.055em;text-shadow:0 3px #d94922,0 6px #230f36,2px -2px #240e32,-2px -2px #240e32}
+body:has(.extra.cats){padding-block:12px}
+#table:has(.extra.cats){margin:10px auto 0}
+.extra.cats{
+ --ink:#1c1036;--paper:#fff3cf;--deckSize:clamp(126px,min(20vw,22svh),208px);
+ isolation:isolate;position:relative;max-width:980px;padding:12px 24px 16px;
+ background:linear-gradient(155deg,#321754,#170f35);border:2px solid #11092b;
+ box-shadow:inset 0 0 0 2px #9054bc,0 12px 0 #10072166,0 22px 40px #14052777;
+}
+.catBar,.catLine,.catSeats,.catTurn,.catStats,.cats .tools{display:flex;align-items:center;justify-content:center}
+.catBar{justify-content:space-between;position:relative;z-index:6}
+.catBar button,.catBar summary{font-size:14px;font-weight:800;padding:9px 14px;background:#ffffff13;border-radius:13px;list-style:none;color:white}
+.catBar h2{font-size:clamp(25px,3vw,38px);margin:0 0 6px;line-height:1.2}
+.catBar details>div{position:absolute;top:100%;right:0;width:min(365px,82vw);max-height:52svh;overflow:auto;padding:15px;background:#24143c;border:1px solid #ffffff50;box-shadow:0 15px 30px #160720aa;border-radius:18px}
+.catBar details p{color:white;text-align:left;padding-bottom:7px;border-bottom:1px solid #ffffff24;font-size:14px;margin:5px 0}
+.catLine{gap:16px;color:#e4cff7;font-size:13px;font-weight:750;margin-top:4px}
+.catLine span{border-left:1px solid #fff4;padding-left:16px}
+.catLine b{color:#ffe985}
+.catSeats{position:relative;gap:10px;overflow:auto;scrollbar-width:thin;padding:10px 4px 13px;justify-content:safe center}
+.catPlayer{display:flex;align-items:center;gap:8px;background:#170c2faa;border:1px solid #eee3ff33;border-radius:14px;padding:5px 12px 5px 5px;flex:none;text-align:left;font-size:14px;font-weight:800}
+.catPlayer svg{width:41px;border-radius:10px}
+.catPlayer b{display:block;max-width:106px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.catPlayer span{font-size:12px;color:#ffe798}
+.catPlayer.playing{color:#30113c;background:linear-gradient(#fff49c,#ffb934);border-color:white;box-shadow:0 0 0 2px #ffb300,0 0 13px #ffac00aa}
+.catPlayer.playing span{color:#41172a}
+.catPlayer.eliminated{filter:grayscale(1);opacity:.58}
+.catStage{position:relative;isolation:isolate;border-radius:23px;border:3px solid #13092d;overflow:hidden;background:radial-gradient(ellipse at center,var(--mid),var(--edge) 62%,var(--deep));box-shadow:inset 0 2px 0 #fff4,inset 0 0 34px #13062b99;padding:14px 10px 12px}
+.catStage:before,.catStage:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1}
+.catStage:before{background:repeating-conic-gradient(from 6deg,#ffdf9b16 0 7deg,transparent 7.5deg 19deg);mask-image:radial-gradient(ellipse,#000 30%,#0005)}
+.catStage:after{background:radial-gradient(#170a3677 1.5px,transparent 2px) 0 0/8px 8px;mask-image:radial-gradient(ellipse,transparent 42%,black)}
+.catTurn{gap:14px;width:fit-content;max-width:100%;margin:auto;padding:6px 7px 6px 20px;background:#201033e8;border:1px solid #fff6;border-radius:32px;text-align:left}
+.catTurn h3,.catTurn p{margin:0;line-height:1.25;overflow-wrap:anywhere}
+.catTurn h3{font-size:18px;font-weight:950;color:white}
+.catTurn p{font-size:13px;color:#f9dbff}
+.myPaw .catTurn{background:linear-gradient(160deg,#fff4a7,#ffc447);border:2px solid ivory;box-shadow:0 4px #963937,0 0 15px #ffdd5390}
+.myPaw .catTurn :is(h3,p){color:#2b1136}
+#catClock{background:conic-gradient(#fffbe7 calc(var(--remaining,1)*1turn),#150a2738 0);padding:3px;border-radius:50%;flex:none}
+#catClock #timer{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;font-size:15px;padding:0}
+#catClock #timer:not(.urgent){background:#251037;color:white}
+.cats .lanes{gap:clamp(52px,7vw,100px);margin:26px auto 32px;position:relative}
+.cats .lanes .catDeck{width:var(--deckSize);height:auto;aspect-ratio:2/3;border:none;background:none;box-shadow:none;opacity:1;perspective:900px;transition:transform .18s;transform:rotate(-5deg)}
+.cats .lanes .catDeck:nth-child(2){transform:rotate(5deg)}
+.catDeck .catPrint{box-shadow:0 0 0 3px var(--ink),0 6px #fff6d7,0 8px var(--ink),0 11px #efddcd,0 14px var(--ink),0 20px 20px #130929aa}
+.catDeck:enabled .catPrint{border-color:#fffce2;outline:2px solid #ffdb64;outline-offset:3px}
+.catDeck .catPrint:after{content:'';position:absolute;inset:0;border-radius:6%;background:linear-gradient(115deg,transparent 32%,#fff5 47%,transparent 60%) 105% 0/300% 100%}
+.catDeck:enabled .catPrint:after{animation:foil 4.2s ease-in-out infinite}
+.catDeck:nth-child(2) .catPrint:after{animation-delay:.4s}
+.catDeck b,.catDeck em{position:absolute;z-index:1;background:var(--ink);color:#fff;border:2px solid #fff;border-radius:20px;line-height:1.2;box-shadow:0 3px var(--ink);font-weight:950}
+.catDeck b{top:-9px;right:-9px;min-width:36px;padding:5px;font-size:16px}
+.catDeck em{bottom:3%;left:7%;right:7%;padding:5px 0;font-size:clamp(14px,1.5vw,19px);text-transform:uppercase}
+.catDeck:enabled em{background:#ffdd56;border-color:var(--ink);color:var(--ink)}
+.catDeck.spent .catPrint{background:#21153e;border:2px dashed #fff6;box-shadow:none}
+.catDeck:enabled:is(:hover,:focus-visible){transform:translateY(-7px) scale(1.04)!important}
+.catDeck:enabled:active{transform:scale(.95)!important}
+.versus{position:absolute;display:grid;place-items:center;background:#ffdf50;border:3px solid var(--ink);box-shadow:0 3px var(--ink);width:42px;height:42px;border-radius:50%;color:var(--ink);font-size:24px;font-style:italic;font-weight:1000;transform:rotate(9deg)}
+.cats .story{margin:0 auto;background:#190c30df;width:fit-content;padding:7px 16px;border-radius:16px;color:#fff4d5;font-weight:700;font-size:14px}
+.catStats{gap:12px;font-size:13px;color:#e6d3ff;margin:14px 0 10px}
+.catStats b{color:#fff6b1;font-size:16px}
+.fishMeter{display:flex;gap:4px;transform:skew(-14deg)}
+.fishMeter i{width:24px;height:10px;background:#ffffff25;border-radius:2px}
+.fishMeter .filled{background:#66ffd8;box-shadow:0 0 9px #42ffcb99}
+.cats .tools{gap:12px;margin:0;flex-wrap:nowrap}
+.cats .tools>*{background:#39245a;border:2px solid #634885;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:9px;min-height:68px;padding:6px 16px;font-size:16px;box-shadow:0 4px #12072c}
+.cats .tools button:enabled{background:linear-gradient(#335db1,#262568);border-color:#77eaff}
+.cats .tools button:last-child:enabled{background:linear-gradient(#a23795,#572462);border-color:#ff94e5}
+.cats .tools button:disabled{opacity:.68}
+.tools .catArt{width:35px;aspect-ratio:2/3;border-radius:6px;transform:rotate(-8deg);box-shadow:0 0 0 2px ivory}
+.cats .tools small{position:static;display:block;font:500 12px system-ui;color:#f0ebff}
+.cats .tools .guard{display:grid;gap:0;background:#173757;border-color:#287585}
+.cats .tools .danger{background:#641635;border-color:#ef5470}
+.catResult{padding:16px 0;max-width:440px;margin:auto}
+.catAward{width:115px;height:115px;border-radius:50%;overflow:hidden;border:5px solid #ffe277;box-shadow:0 0 35px #ffb824aa;margin:auto}
+.catAward i{height:100%;background-size:302% 302%;background-position:.3% 12%}
+.catResult h2{font-size:34px;margin:12px 0}
+.catResult p{color:white}
+.catReveal{position:absolute;pointer-events:none;z-index:5;inset:0;display:grid;place-items:center;animation:revealFog 1.28s both}
+.catReveal>*{grid-area:1/1}
+.catReveal .catPrint{width:var(--deckSize);animation:drawUp 1.2s both}
+.catReveal b{z-index:2;font-size:clamp(22px,4vw,40px);font-style:italic;font-weight:1000;background:#ffe343;color:var(--ink);border:3px solid var(--ink);padding:6px 20px;box-shadow:0 5px var(--ink);transform:translateY(calc(var(--deckSize)*.6)) rotate(-6deg);border-radius:12px}
+.exploded b{background:#ff4355;color:white}
+.saved b{background:#7bffed}
+.flashRing{width:calc(var(--deckSize)*2.5);max-width:100%;aspect-ratio:1;background:repeating-conic-gradient(#ffde4d 0 6deg,transparent 6deg 15deg);mask-image:radial-gradient(#000 28%,transparent 68%);animation:catFlash .95s both}
+.saved .flashRing{background:radial-gradient(circle,#00e7ff88 40%,white 44%,#36ffe9 48%,transparent 52%);mask:none}
+.exploded .flashRing{background:repeating-conic-gradient(#ff502d 0 9deg,#ffdc47 9deg 15deg);mask-image:radial-gradient(black 42%,transparent 70%)}
+.scan .catPrint{animation:showFace .4s ease-out}
+.swap .catPrint{animation:trade .46s ease-in-out}
+.swap .catDeck:last-of-type{--way:-1}
+.catPlayer.justDrew{animation:reward .4s .66s}
+@keyframes foil{0%,60%{background-position:105% 0}100%{background-position:-5% 0}}
+@keyframes revealFog{0%,100%{opacity:0}14%,76%{opacity:1}}
+@keyframes drawUp{0%{transform:translateX(calc(var(--side)*70%)) rotateY(95deg) scale(.6)}33%{transform:scale(1.09) rotate(4deg)}70%{transform:rotate(-3deg)}100%{transform:translateY(-30%) scale(.75)}}
+@keyframes catFlash{from{transform:scale(.4) rotate(-15deg)}to{transform:scale(1.12) rotate(8deg)}}
+@keyframes showFace{from{transform:rotateY(85deg)}}
+@keyframes trade{from{transform:translateX(calc(135% * var(--way,1))) scale(.8)}}
+@keyframes reward{50%{filter:brightness(1.8);transform:translateY(-5px)}}
+@media(max-width:680px){
+ body:has(.extra.cats){padding:10px 8px}
+ .extra.cats{padding:9px 8px 14px;--deckSize:clamp(102px,32vw,152px);border-radius:20px}
+ .catBar button,.catBar summary{font-size:12px;padding:7px 10px}
+ .catBar h2{font-size:24px}
+ .catLine{font-size:12px;gap:9px}
+ .catLine span{padding-left:9px}
+ .catPlayer{font-size:12px;gap:4px;padding:4px 7px 4px 4px}
+ .catPlayer svg{width:30px}
+ .catPlayer span{font-size:10px}
+ .catSeats{gap:6px;justify-content:flex-start}
+ .catPlayer b{max-width:63px}
+ .catStage{padding:10px 5px}
+ .catTurn h3{font-size:16px}
+ .catTurn p{font-size:12px}
+ .cats .lanes{gap:42px;margin:22px auto 30px}
+ .versus{width:32px;height:32px;font-size:19px}
+ .catPrint{border-width:4px}
+ .catStats{gap:7px;font-size:12px}
+ .fishMeter i{width:14px}
+ .cats .tools{gap:5px}
+ .cats .tools>*{font-size:13px;padding:5px 2px;flex:1;min-height:68px;gap:4px}
+ .cats .tools button{flex-direction:column}
+ .tools .catArt{width:26px;height:28px;background-size:302% 300%;background-position-y:88%}
+ .cats .tools small{font-size:10px}
+ .cats .story{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ .cats *,.cats .catPrint:after{animation:none!important;transition:none!important}
+}
+.cats .lanes{display:flex;justify-content:center;align-items:center}
+.cats .lanes .catDeck{padding:0}
+.cats .lanes .catDeck:focus-visible{outline:4px solid #fff;outline-offset:8px}
+.catSeats{scrollbar-color:#ffcd78 #ffffff0d}
+.catStage:has(.art-bomb) .art-bomb~em{background:#b91037;color:white}
+@media(min-width:681px) and (max-height:850px){
+ .extra.cats{--deckSize:clamp(114px,calc((100svh - 515px)/1.5),182px)}
+ .catStage{padding-block:9px}
+ .cats .lanes{margin:21px auto 28px}
+ .catStats{margin:9px 0 7px}
+}
+@media(max-width:680px){
+ .catSeats.compact{justify-content:center;gap:4px}
+ .compact .catPlayer{display:grid;justify-items:center;text-align:center;flex:1;min-width:0;padding:3px;gap:2px}
+ .compact .catPlayer b{max-width:18vw}
+ .compact .catPlayer svg{width:30px}
+ .compact .catPlayer span{font-size:10px}
+ .catTurn h3{font-size:15px}
+}
+@media(max-width:680px) and (max-height:720px){
+ .catBar button,.catBar summary{padding-block:5px}
+ .catSeats{padding-block:7px}
+ .catStats{margin:7px 0}
+ .catStage{padding-block:6px}
+ .catTurn p{display:none}
+ .catTurn{padding:4px 6px 4px 12px}
+ #catClock #timer{width:31px;height:31px;font-size:13px}
+ .cats .lanes{margin:18px auto 26px}
+ .extra.cats{--deckSize:min(30vw,105px)}
+}

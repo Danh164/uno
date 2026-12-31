@@ -226,6 +226,7 @@ function updateClock(){
  if(g.uno?.botAt&&g.uno.seat===g.me){
    $('unoTime').textContent=Math.max(0,Math.ceil((g.uno.botAt-Date.now()-clockOffset)/1000))+'s'
  }
+ if(mode==='cats')$('catClock')?.style.setProperty('--remaining',Math.min(1,left/(soloGame?.players[g.turn].bot?1400:20000)))
  const timer=$('timer')
  if(timer){
    if(mode!=='wolves'||(g.choices.length&&g.voted==null))globalThis.gameSound?.tick(mode==='wolves'?{...g,turn:g.me}:g,Math.ceil(left/1000))

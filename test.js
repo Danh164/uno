@@ -373,3 +373,24 @@ test('Hai trò có thể kết thúc với 9 máy',()=>{
    assert(g.winner)
  }
 })
+test('Mèo Nổ · chỉ công khai số bom và lá đã rút, tách hiệu ứng đỡ bom và bị loại',()=>{
+ const g=setupMode('cats',3)
+ g.piles=[['fish','bomb'],['bomb','fish']]
+ const act=(id,action,data)=>modes.action(g,{id,action,version:g.version,...data},100)
+ act('0','tool',{tool:'scan'})
+ const observer=modes.view(g,1)
+ assert.equal(observer.bombs,2)
+ assert.deepEqual(observer.catEvent,{type:'scan',actor:0})
+ assert.deepEqual(observer.memo,[])
+ act('0','draw',{lane:0})
+ assert.equal(modes.view(g,2).bombs,1)
+ assert.equal(g.catEvent.blocked,true)
+ g.players[1].fish=2
+ act('1','draw',{lane:1})
+ assert.equal(g.players[1].cards.filter(c=>c==='shield').length,2)
+ g.players[2].cards=[]
+ act('2','draw',{lane:1})
+ assert.equal(g.catEvent.blocked,false)
+ assert.equal(g.players[2].out,true)
+ assert.equal(modes.view(g,0).bombs,0)
+})
