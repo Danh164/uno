@@ -720,3 +720,30 @@ test('Nội gián · giữ từ bí mật, chặn lặp gợi ý',()=>{
  partyStep(g,0,'hint',{text:'Rất quen thuộc'})
  assert.throws(()=>partyStep(g,1,'hint',{text:'rat quen thuoc'}))
 })
+test('Nội gián · kết quả theo phe tính cả người đã loại, cộng dồn qua ván',()=>{
+ const g=setupMode('spy',4)
+ g.spy=3
+ function ballot(target){
+   const alive=g.players.flatMap((p,i)=>p.out?[]:[i])
+   for(const i of alive)partyStep(g,i,'hint',{text:'Ý '+i})
+   for(const i of alive)partyStep(g,i,'accuse',{target:i===target?alive.find(j=>i!==j):target})
+ }
+ ballot(0)
+ assert.equal(modes.view(g,0).won,undefined)
+ ballot(3)
+ const v=modes.view(g,0)
+ assert.equal(v.won,true)
+ assert.equal(modes.view(g,3).won,false)
+ assert.deepEqual(v.spyWins,{civilian:1,spy:0})
+ assert.deepEqual(v.board.ballots.map(b=>b.eliminated),[0,3])
+ assert.equal(v.board.ballots[0].counts[0].count,3)
+ assert.ok(!('votes' in v.board.ballots[0]))
+ modes.action(g,{action:'start',id:'0'},0)
+ assert.equal(g.board.ballots,undefined)
+ g.spy=3
+ ballot(0);ballot(1)
+ assert.equal(modes.view(g,3).won,true)
+ assert.equal(modes.view(g,2).won,false)
+ assert.deepEqual(modes.view(g,0).spyWins,{civilian:1,spy:1})
+ assert.deepEqual(g.players.map(p=>p.wins),[1,1,1,1])
+})

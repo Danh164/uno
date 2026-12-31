@@ -89,6 +89,9 @@ const party=(()=>{
    const tally=alive.map(j=>Object.values(g.votes).filter(k=>k===j).length)
    const tied=alive.filter((j,k)=>candidates.includes(j)&&tally[k]===Math.max(...tally))
    a.results=alive.map((j,k)=>({i:j,count:tally[k]})).filter(r=>candidates.includes(r.i))
+   const ballot={cycle:a.cycle,runoff:!!a.runoff,counts:a.results,draw:tied.length>1}
+   a.ballots??=[]
+   a.ballots.push(ballot)
    if(tied.length>1&&!a.runoff){
      a.runoff=tied;g.votes={}
      g.note='Hòa phiếu · Bỏ phiếu lại giữa các ứng viên bằng điểm.'
@@ -96,10 +99,13 @@ const party=(()=>{
    }
    delete a.runoff
    const lost=pick(tied)
+   ballot.eliminated=lost
    g.players[lost].out=true
    g.note=(tied.length>1?'Hòa phiếu, bốc thăm. ':'')+g.players[lost].name+' bị loại.'
    if(lost===g.spy||alive.length===3){
      const caught=lost===g.spy
+     g.spyWins??={civilian:0,spy:0}
+     g.spyWins[caught?'civilian':'spy']++
      return end(g,g.players.map((_,j)=>j).filter(j=>(j!==g.spy)===caught),caught?'Dân thường':'Nội gián')
    }
    a.cycle++;a.step='clue';a.chat=[];g.turn=seats(g)[0];g.votes={}
@@ -273,7 +279,11 @@ const party=(()=>{
      v.keyword=g.words[+(me===g.spy)][0]
      v.voted=g.votes[me]
      v.voteCount=Object.keys(g.votes).length
-     if(winner)v.solution={spy:g.spy,common:g.words[0][0],different:g.words[1][0]}
+     if(winner){
+       v.won=(me===g.spy)===(winner==='Nội gián')
+       v.spyWins={...g.spyWins}
+       v.solution={spy:g.spy,common:g.words[0][0],different:g.words[1][0]}
+     }
      if(winner)v.reveal=players[g.spy].name+' là nội gián · '+g.words.map(w=>w[0]).join(' / ')
    }
    if(mode==='paint'&&turn===me)v.keyword=g.word

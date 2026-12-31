@@ -162,6 +162,12 @@ window.gameSound=(()=>{
      }else if(state.turn===state.me)ping(520,880,.23,fx.blocked ? .8:1.08)
      return
    }
+   if(state.winner&&state.mode==='spy'){
+     slide(0,true)
+     ping(state.won?330:380,state.won?1100:78,.65,.12,.16)
+     ping(state.won?710:165,state.won?1320:60,.42,.55,.1)
+     return
+   }
    if(state.winner&&state.mode==='wolves'){
      const won=modes.wolfVictory(state,state.players[state.me])
      ping(won?360:280,won?960:64,.78,0,.18)

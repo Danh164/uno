@@ -39,6 +39,29 @@ function spyPost(e){
  spySend(g.board.step==='vote'?'discuss':'hint',{text})
  input.value=''
 }
+function spyReport(){
+ const {spyWins,players,board,solution}=g
+ const total=spyWins.spy+spyWins.civilian
+ const ballots=board.ballots||[]
+ const name=i=>escapeName(players[i].name)
+ const rows=players.map((p,i)=>({
+   i,wins:p.wins,
+   received:ballots.reduce((n,b)=>n+(b.counts.find(r=>r.i===i)?.count||0),0)
+ })).sort((a,b)=>b.wins-a.wins)
+ const history=ballots.map(b=>{
+   const result=b.eliminated==null?'Hòa phiếu':(b.draw?'Bốc thăm loại ':'Loại ')+name(b.eliminated)
+   return `<div><b>Vòng ${b.cycle}${b.runoff?' · Bỏ phiếu lại':''} · ${result}</b>
+     <div>${b.counts.map(r=>name(r.i)+' ('+r.count+')').join('  ·  ')}</div></div>`
+ }).join('')
+ return `<section class="spyReport">
+ <h3>Thành tích phòng · ${total} ván</h3>
+ <div class="sideTotals"><b>Dân thường · ${spyWins.civilian}</b><b>Nội gián · ${spyWins.spy}</b></div>
+ <div class="sideMeter"><div style="width:${100*spyWins.civilian/total}%"></div></div>
+ <table><thead><tr><th>Người chơi</th><th>Phiếu nhận<br>ván này</th><th>Thắng</th><th>Thua</th></tr></thead>
+ <tbody>${rows.map(({i,wins,received})=>`<tr class="${i===g.me?'selfRow':''}"><td>${name(i)}${i===g.me?' (Bạn)':''}<span>${i===solution.spy?'Nội gián':'Dân thường'}${players[i].out?' · Đã loại':''}</span></td><td>${received}</td><td>${wins}</td><td>${total-wins}</td></tr>`).join('')}</tbody></table>
+ <details open><summary>Kiểm phiếu · ${ballots.length} lượt</summary>${history}</details>
+ </section>`
+}
 function spyPage(restart){
  const a=g.board,vote=a.step==='vote',me=g.players[g.me],over=!!g.winner
  const stage=[g.round,a.cycle,a.step,!!a.runoff,over].join('/')
@@ -68,11 +91,12 @@ function spyPage(restart){
    ${face(i)}<div><strong>${name(i)}${i===g.me?' (Bạn)':''}</strong><span>${mark} · ★ ${p.wins}</span></div>
    <q>${clue?escapeName(clue.text):p.out?'—':current?'Đang nghĩ…':'Chờ gợi ý'}</q></button>`
  }).join('')
- const title=over?g.winner+' thắng!':me.out?'Bạn đang theo dõi':vote?a.runoff?'Bỏ phiếu lại':'Thảo luận & bỏ phiếu':g.turn===g.me?'Đến lượt bạn mô tả':name(g.turn)+' đang mô tả'
+ const title=over?(g.won?'Bạn đã thắng!':'Bạn đã thua!'):me.out?'Bạn đang theo dõi':vote?a.runoff?'Bỏ phiếu lại':'Thảo luận & bỏ phiếu':g.turn===g.me?'Đến lượt bạn mô tả':name(g.turn)+' đang mô tả'
  const status=vote?g.voteCount+'/'+alive+' phiếu đã chốt':a.lines.filter(l=>l.cycle===a.cycle).length+'/'+alive+' gợi ý'
  const old=a.lines.filter(l=>l.cycle<a.cycle)
  const buttons=canVote?`<button id="confirmSpy" class="gold" disabled onclick="spySend('accuse',{target:suspect})">Chọn một người bên dưới</button>`:!over&&g.voted!=null?'✓ Đã chọn '+name(g.voted):''
- $('table').innerHTML=`<article class="spyCase">
+ $('table').innerHTML=`<article class="spyCase ${over?(g.won?'missionWon':'missionLost'):''}">
+ ${over&&changed&&g.won?`<div class="spyBurst" aria-hidden="true">${Array.from({length:42},(_,i)=>`<i style="left:${i*37%100}%;animation-delay:${i%9*.08}s"></i>`).join('')}</div>`:''}
  <div class="caseTop"><button onclick="returnToLobby()">‹ Về sảnh</button><b>AI LÀ NỘI GIÁN</b><span>Vòng ${a.cycle}</span></div>
  <section class="caseBanner">
  <svg viewBox="0 0 210 175" aria-hidden="true"><circle cx="108" cy="88" r="76" fill="#ffd688"/><path fill="#cc7349" d="M30 90h155v5H30zm3 12h149v8H33zm6 15h136v11H39z"/>
@@ -81,9 +105,9 @@ function spyPage(restart){
  <path fill="#88f6d7" d="M78 83l28 6-6 9H86zm62 0-28 6 6 9h14z"/></svg>
  <div><small>HỒ SƠ #${String(g.round).padStart(2,'0')}　·　${alive}/${g.players.length} còn chơi</small>
  <h2 role="status">${title}</h2>
- ${over?`<b>${name(g.solution.spy)} là nội gián</b><p>Dân thường · ${g.solution.common}<br>Nội gián · ${g.solution.different}</p>${g.me===0?restart:'Chờ chủ phòng mở ván mới'}`:`<div><span id="spyCount">${status}</span>　<time id="timer"></time></div>
+ ${over?`<b>${g.winner} thắng · Bạn là ${g.me===g.solution.spy?'nội gián':'dân thường'}</b><p>${name(g.solution.spy)} là nội gián</p><p>Dân thường · ${g.solution.common}<br>Nội gián · ${g.solution.different}</p>${g.me===0?restart:'Chờ chủ phòng mở ván mới'}`:`<div><span id="spyCount">${status}</span>　<time id="timer"></time></div>
  <div class="keyStrip"><span>Từ của bạn</span><b id="keyWord">${spyShown?g.keyword:'••••••'}</b><button id="flipKey" onclick="toggleSecret()">${spyShown?'Ẩn từ':'Xem từ'}</button></div>`}</div></section>
- ${g.note?`<div class="caseNote">${escapeName(g.note)}<div>${a.results?.map(r=>name(r.i)+' · '+r.count).join('　')||''}</div></div>`:''}
+ ${over?spyReport():g.note?`<div class="caseNote">${escapeName(g.note)}<div>${a.results?.map(r=>name(r.i)+' · '+r.count).join('　')||''}</div></div>`:''}
  ${buttons?`<div class="caseConfirm">${buttons}</div>`:''}
  ${canWrite&&!vote?replyBoxSpy(false):''}
  <div class="caseBody"><section class="dossier">${cards}</section>
@@ -93,6 +117,10 @@ function spyPage(restart){
  if($('spyChat'))$('spyChat').scrollTop=$('spyChat').scrollHeight
  if(canVote&&suspect!=null)spyPick(suspect)
  if(!over)updateClock()
+ else if(changed){
+   globalThis.gameSound?.extra(g)
+   $('table').scrollIntoView({block:'start'})
+ }
 }
 function replyBoxSpy(vote){
  return `<form class="reply" onsubmit="spyPost(event)"><input id="spyText" maxlength="100" autocomplete="off" required placeholder="${vote?'Ý kiến của bạn…':'Mô tả mà không nói từ khóa…'}"><button>Gửi</button></form>`
