@@ -156,6 +156,38 @@ function showPaintPoints(){
  globalThis.gameSound?.paintPoints?.()
  setTimeout(()=>badge.remove(),1700)
 }
+function animateStandings(restart){
+ const previous=new Map()
+ function rows(){
+   return document.querySelectorAll('.artRanks [data-art-seat]')
+ }
+ function offset(row){
+   return row.getBoundingClientRect().top-row.parentElement.getBoundingClientRect().top
+ }
+ // Measure relative to the list so a new canvas or results panel doesn't shift the animation.
+ if(paintScores?.key===[g.code,g.round].join('/')){
+   for(const row of rows())previous.set(row.dataset.artSeat,{row,top:offset(row),rank:Number(row.dataset.rank)})
+ }
+ studio(restart)
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ for(const row of rows()){
+   const old=previous.get(row.dataset.artSeat)
+   if(!old||old.row===row)continue
+   const change=old.rank-Number(row.dataset.rank)
+   const distance=old.top-offset(row)
+   if(distance&&!reduced){
+     row.animate([{transform:'translateY('+distance+'px)'},{transform:'translateY(0)'}],
+       {duration:520,easing:'cubic-bezier(.22,.8,.28,1)'})
+   }
+   if(!change)continue
+   const tag=document.createElement('em')
+   tag.className=change>0?'rankRise':'rankDrop'
+   tag.textContent=(change>0?'▲':'▼')+Math.abs(change)
+   tag.setAttribute('aria-label',(change>0?'Tăng ':'Giảm ')+Math.abs(change)+' bậc')
+   row.querySelector('b').before(tag)
+   setTimeout(()=>tag.remove(),2200)
+ }
+}
 function studio(restart){
  const a=g.board,artist=g.turn===g.me,solved=a.solved.find(r=>r.i===g.me)
  const name=i=>escapeName(g.players[i].name)
@@ -163,7 +195,9 @@ function studio(restart){
  const bonus=previous?.artist===g.me?25*previous.solved.length:previous?.solved.find(r=>r.i===g.me)?.points
  const key=[g.round,a.page,a.choosing,!!solved].join('-')
  const ranking=g.players.map((p,i)=>({i,score:p.score})).filter(r=>!a.practice||!r.i).sort((x,y)=>y.score-x.score)
- const ranks=ranking.map(({i,score})=>`<div data-art-seat="${i}">${face(i)}<span>${name(i)}${i===g.me?' (Bạn)':''}</span><b>${!g.winner?(i===g.turn?'✎ ':a.solved.some(r=>r.i===i)?'✓ ':''):''}${score}</b></div>`).join('')
+ // Equal scores share a rank, with seat order keeping tied rows stable.
+ for(const entry of ranking)entry.rank=1+ranking.findIndex(r=>r.score===entry.score)
+ const ranks=ranking.map(({i,score,rank})=>`<div data-art-seat="${i}" data-rank="${rank}"><strong class="artPlace">#${rank}</strong>${face(i)}<span>${name(i)}${i===g.me?' (Bạn)':''}</span><b>${!g.winner?(i===g.turn?'✎ ':a.solved.some(r=>r.i===i)?'✓ ':''):''}${score}</b></div>`).join('')
  if(g.winner){
    $('table').innerHTML=`<article class="studio studioEnd"><button onclick="returnToLobby()">‹ Về sảnh</button>
    <h2>${a.practice?'Bạn đạt '+g.players[0].score+'/500 điểm':'🏆 '+escapeName(g.winner)+' thắng!'}</h2>
@@ -332,7 +366,7 @@ function trackPanel(){
 function renderParty(restart){
  if(mode==='spy')return spyPage(restart)
  if(mode==='paint'){
-   studio(restart)
+   animateStandings(restart)
    return showPaintPoints()
  }
  const horse=mode==='horse'

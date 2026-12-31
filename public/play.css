@@ -237,3 +237,14 @@ body[data-game=paint]:has(.studio){background:radial-gradient(circle at 20% 20%,
  @keyframes rankGlow{from{background:#54ffd153}to{background:transparent}}
  @keyframes rankBounce{40%{transform:scale(1.35);color:#84ffdd}}
 }
+
+.artRanks .artPlace{min-width:2em;font-size:13px;color:#b4c9e7;font-variant-numeric:tabular-nums}
+.artRanks [data-rank="1"] .artPlace{color:#ffe288}
+.artRanks [data-art-seat]>span{min-width:0;overflow-wrap:anywhere}
+.artRanks [data-art-seat]>em{flex:none;border-radius:8px;padding:3px 5px;font:800 12px system-ui}
+.artRanks .rankRise{background:#17494b;color:#84ffdd}
+.artRanks .rankDrop{background:#502941;color:#ffafae}
+@media(prefers-reduced-motion:no-preference){
+ .artRanks [data-art-seat]>em{animation:placeDelta 2.2s both}
+ @keyframes placeDelta{0%{opacity:0;transform:scale(.6)}22%{opacity:1;transform:scale(1.12)}32%,82%{opacity:1;transform:none}100%{opacity:0}}
+}
