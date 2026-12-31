@@ -198,9 +198,16 @@ window.gameSound=(()=>{
    if(e.j==null){
      for(let i=0;i<5;i++)ping(350+i*53,110,.045,i*.07,.075)
    }else{
-     for(let i=0;i<e.to-e.from;i++)ping(220,120,.06,i*.105,.08)
-     if(e.hit)ping(480,62,.38,e.die*.11,.17)
-     if(e.to===party.finish)ping(390,1350,.6,.3,.18)
+     const {hops,step,duration}=party.raceTiming(e)
+     for(let i=0;i<hops;i++){
+       const at=(i+.87)*step/1000
+       const pitch=i%2?510:585
+       ping(pitch,pitch*.77,.078,at,.23)
+       ping(pitch*2.8,pitch*2.3,.027,at,.095)
+       ping(205,115,.09,at,.16)
+     }
+     if(e.hit)ping(480,62,.38,duration/1000,.17)
+     if(e.to===party.finish)ping(390,1350,.6,duration/1000,.18)
    }
  }
  return {turn,tick,extra,paintPoints,race}

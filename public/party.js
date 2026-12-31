@@ -91,8 +91,17 @@ const party=(()=>{
    winners.forEach(i=>g.players[i].wins=(g.players[i].wins||0)+1)
    g.deadline=null
  }
+ function raceWait(e){
+   if(e?.j==null)return 1500
+   return Math.max(750,raceTiming(e).duration+(e.hit?980:120))
+ }
+ function raceTiming(e){
+   const hops=e.to-e.from+(e.to===finish?1:0)
+   const step=e.from<0?300:175
+   return {hops,step,duration:hops*step}
+ }
  function clock(g,t,seconds=20){
-   g.deadline=t+(g.players[g.turn].bot&&g.mode!=='paint'&&g.board.step!=='vote'?(g.mode==='spy'?2400:g.mode==='horse'&&(g.board.event?.j==null||g.board.event.hit)?1500:750):seconds*1000)
+   g.deadline=t+(g.players[g.turn].bot&&g.mode!=='paint'&&g.board.step!=='vote'?(g.mode==='spy'?2400:g.mode==='horse'?raceWait(g.board.event):750):seconds*1000)
  }
  function mentions(text,word){
    const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim()
@@ -555,6 +564,6 @@ const party=(()=>{
    if(mode==='paint'&&turn===me){v.keyword=g.word;v.options=g.options}
    return v
  }
- return {names,action,view,reactions,trackLength,homeLength,finish,corner,raceOption,square,price,rent,tiles,templateWords:Object.keys(sketches)}
+ return {names,action,view,reactions,trackLength,homeLength,finish,corner,raceTiming,raceOption,square,price,rent,tiles,templateWords:Object.keys(sketches)}
 })()
 if(typeof module==='object')module.exports=party

@@ -505,7 +505,7 @@ function horseDepth(i,j){
  return Array.from({length:6},(_,k)=>`<svg class="horseLayer" viewBox="0 0 64 72" aria-hidden="true" style="--depth:${k+1}"><use href="#profile-coat-${i}-${j}"/></svg>`).join('')
 }
 function horsePage(restart){
- const angled=localStorage.raceView==='3d'
+ const angled=localStorage.raceView!=='2d'
  const a=g.board,n=g.players.length,mine=g.me===g.turn,over=!!g.winner
  const color=i=>racingColors[party.corner(i,n)]
  const name=i=>escapeName(g.players[i].name)
@@ -605,8 +605,16 @@ function horsePage(restart){
      frames.push({left:(u+.5)*100/16+'%',top:(v+.5)*100/16+'%'})
    }
    const el=$('pony-'+m.i+'-'+m.j)
-   const duration=Math.max(300,115*(steps.length-1))
-   el.animate(frames,{duration,easing:'ease-in-out'})
+   const {duration,step,hops}=party.raceTiming(m)
+   // Each arc starts and lands exactly on a square, even around corners.
+   el.animate(frames,{duration})
+   const lift=angled?'translateZ(4cqw)':'translateY(-2.6cqw)'
+   el.animate([
+     {transform:'none',easing:'ease-out'},
+     {offset:.45,transform:lift+' scale(1.1)',easing:'ease-in'},
+     {offset:.87,transform:'scale(1.1,.87)'},
+     {transform:'none'}
+   ],{duration:step,iterations:hops})
    return duration
  }
  const steps=Array.from({length:e.to-e.from+1},(_,k)=>e.from+k)
