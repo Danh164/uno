@@ -2,9 +2,9 @@ const catFaces={shield:['Tự gỡ bom','midnight','🛡️'],scan:['Xem 3 lá �
 function catArt(item){
  return `<i class="catArt art-${item}" aria-hidden="true"></i>`
 }
-function catPlayer(p,i){
+function catPlayer(p,i,next){
  const active=i===g.turn&&!g.winner
- return `<div class="catPlayer ${active?'playing':''} ${p.out?'eliminated':''}" ${active?'aria-current="true"':''}>
+ return `<div class="catPlayer ${i===next?'upNext':''} ${active?'playing':''} ${p.out?'eliminated':''}" ${active?'aria-current="true"':''}>
  ${face(i)}<div><b>${i===g.me?'Bạn':escapeName(p.name)}</b>
  <span>${p.out?'Đã loại':`★ ${p.wins}　🃏 ${p.count}`}</span></div></div>`
 }
@@ -60,14 +60,24 @@ function renderCats(restart){
  const next=order[(order.indexOf(g.turn)+1)%order.length]
  const open=$('table').querySelector('details')?.open
  const title=mine?(g.placing?'Đặt lại bom':g.memo.length?'Đã soi bài':'Đến lượt bạn!'):'Lượt của '+current
- const players=g.players.map(catPlayer)
+ const players=g.players.map((p,i)=>catPlayer(p,i,next))
+ const backwards=g.catDir===-1
+ const seatName=i=>i===g.me?'Bạn':escapeName(g.players[i].name)
  const active=g.catEvent
  const guide=g.placing?'Chỉ người đặt biết vị trí':me.out?'Bạn đã bị loại · Đang theo dõi':g.memo.length?'Chỉ bạn thấy kết quả':mine?'Đánh bài hoặc rút để hết lượt':'Chờ người chơi hành động'
  $('table').innerHTML=`<article class="extra cats ${mine?'myPaw':''}">
  <section class="catBar"><button onclick="location.href=location.pathname">‹ Về sảnh</button>
  <h2>MÈO NỔ</h2><details ${open?'open':''}><summary>Nhật ký</summary><div>${g.events.map(e=>'<p>'+escapeName(e)+'</p>').join('')}</div></details></section>
  ${g.winner?catResult(restart):`
- <div class="catLine"><b title="Tiếp theo: ${escapeName(g.players[next].name).replaceAll('"','&quot;')}">${g.catDir===-1?'↺':'↻'} Tiếp: ${next===g.me?'Bạn':escapeName(g.players[next].name)}</b><span>${alive}/${g.players.length} còn chơi</span><span>💣 ${g.bombs??'?'}/${total} lá</span></div>
+ <div class="catLine"><span>${alive}/${g.players.length} còn chơi</span><span>💣 ${g.bombs??'?'}/${total} lá</span></div>
+ <div class="catFlow ${backwards?'backwards':''} ${active?.type==='reverse'?'turned':''}" role="status">
+ <strong>${backwards?'Từ phải sang trái':'Từ trái sang phải'}</strong>
+ <div class="seatFlow">
+ <b><small>Đang chơi</small>${seatName(g.turn)}</b>
+ <svg aria-hidden="true" width="52" height="22" viewBox="0 0 52 22" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M5 4l7 7-7 7"/><path d="M21 4l7 7-7 7"/><path d="M37 4l7 7-7 7"/></svg>
+ <b><small>Tiếp theo</small>${seatName(next)}</b>
+ </div></div>
  <div class="catSeats ${players.length>4?'full':'compact'}">${players.join('')}</div>
  <div class="catStage">
  <div class="catTurn"><div><h3>${title}</h3><p>${guide}</p></div>
