@@ -198,10 +198,14 @@ function studio(restart){
  const ranking=g.players.map((p,i)=>({i,score:p.score})).sort((x,y)=>y.score-x.score)
  // Equal scores share a rank, with seat order keeping tied rows stable.
  for(const entry of ranking)entry.rank=1+ranking.findIndex(r=>r.score===entry.score)
- const ranks=ranking.map(({i,score,rank})=>`<div data-art-seat="${i}" data-rank="${rank}" ${!g.winner&&i===g.turn?'class="activeArtist" aria-current="true"':''}><strong class="artPlace">#${rank}</strong>${face(i)}<span>${name(i)}${i===g.me?' (Bạn)':''}${!g.winner&&i===g.turn?'<span class="artistLabel">✎ '+(a.choosing?'Chọn từ':'Đang vẽ')+'</span>':''}</span><b>${!g.winner&&a.solved.some(r=>r.i===i)?'✓ ':''}${score}</b></div>`).join('')
+ const mine=ranking.find(r=>r.i===g.me)
+ const tied=ranking.some(r=>r.i!==g.me&&r.rank===mine.rank)
+ const personal=`<span>Bạn</span><strong>${tied?'Đồng hạng':'Hạng'} ${mine.rank}/${ranking.length}</strong><span>${mine.score} điểm</span>`
+ const ranks=ranking.map(({i,score,rank})=>`<div data-art-seat="${i}" data-self="${i===g.me}" data-rank="${rank}" ${!g.winner&&i===g.turn?'class="activeArtist" aria-current="true"':''}><strong class="artPlace">#${rank}</strong>${face(i)}<span>${name(i)}${i===g.me?' (Bạn)':''}${!g.winner&&i===g.turn?'<span class="artistLabel">✎ '+(a.choosing?'Chọn từ':'Đang vẽ')+'</span>':''}</span><b>${!g.winner&&a.solved.some(r=>r.i===i)?'✓ ':''}${score}</b></div>`).join('')
  if(g.winner){
    $('table').innerHTML=`<article class="studio studioEnd"><button onclick="returnToLobby()">‹ Về sảnh</button>
    <h2>🏆 ${escapeName(g.winner)} thắng!</h2>
+   <div class="myStanding">${personal}</div>
    <div class="artRanks">${ranks}</div><h3>Nhật ký tranh</h3>
    ${a.history.map((r,i)=>`<div class="artResult"><strong>${i+1}. ${r.word}</strong> · ${paintLibrary.info[r.word].level} · ${name(r.artist)+' +'+25*r.solved.length+' điểm'}<div>${r.solved.map(s=>name(s.i)+' +'+s.points).join(' · ')||'Chưa ai đoán đúng'}</div></div>`).join('')}
    ${g.me===0?restart:'Chờ chủ phòng chơi lại'}</article>`
@@ -213,7 +217,7 @@ function studio(restart){
    const subject=artist?(a.choosing?'Đến lượt bạn chọn từ':'Bạn đang vẽ'):name(g.turn)+(a.choosing?' đang chọn từ':' đang vẽ')
    const select=artist?`<h2>Chọn từ để vẽ</h2>${g.options?.map((word,i)=>`<button onclick="playMove('chooseWord',${i})"><span>${paintLibrary.info[word].level} · ${paintLibrary.info[word].topic}</span>${word}</button>`).join('')}<p>Hết giờ tự chọn từ đầu tiên</p>`:'<h2>Chuẩn bị đoán…</h2>'
    $('table').innerHTML=`<article id="artStudio" class="studio" data-key="${key}">
-   <div class="artHead"><button onclick="returnToLobby()">‹ Về sảnh</button><b>${a.practice?'Vòng '+(1+Math.floor(a.page/g.players.length))+'/2 · ':''}Tranh ${a.page+1} / ${a.total}</b><time id="timer"></time></div>
+   <div class="artHead"><button onclick="returnToLobby()">‹ Về sảnh</button><b>${a.practice?'Vòng '+(1+Math.floor(a.page/g.players.length))+'/2 · ':''}Tranh ${a.page+1} / ${a.total}</b><div id="myStanding" class="myStanding" role="status" aria-atomic="true"></div><time id="timer"></time></div>
    <div class="artLayout"><section>
    <div class="artTask ${artist?'myCanvas':''}"><b role="status">${face(g.turn)}${subject}</b><strong id="puzzle"></strong></div>
    ${a.choosing?`<div class="artPick">${select}</div>`:`<canvas id="paper" width="1800" height="1080" aria-label="Bảng vẽ"></canvas>
@@ -225,6 +229,11 @@ function studio(restart){
    <aside><div id="artistPay"></div><b>Bảng điểm</b><div class="artRanks" id="artRanks"></div><b>Phòng đoán</b><div id="partyLog" role="log"></div></aside></div></article>`
    if(!a.choosing)bindPaper()
    $('partyInput')?.focus()
+ }
+ const standing=$('myStanding')
+ if(standing.lastValue!==personal){
+   standing.innerHTML=personal
+   standing.lastValue=personal
  }
  if($('artRanks').lastRanks!==ranks){
    $('artRanks').innerHTML=ranks

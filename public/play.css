@@ -280,3 +280,14 @@ body:has(#artStudio){max-width:clamp(1160px,145svh,1840px);padding:clamp(10px,1.
 .artPick button span{display:block;font:700 12px system-ui;opacity:.8;margin-bottom:2px}
 .artPick button{min-width:215px;max-width:100%;overflow-wrap:anywhere}
 .artPick{padding:16px 10px}
+
+.myStanding{display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 13px;border-radius:14px;background:#083846;border:1px solid #66eeda;color:#befff5;font:750 14px system-ui}
+.myStanding strong{font-size:19px;color:#fff}
+.myStanding span:last-child{border-left:1px solid #78ffe166;padding-left:10px;color:#ffe288}
+.artRanks [data-self=true]:not(.activeArtist){background:#174451;box-shadow:inset 3px 0 #75ffdf;border-radius:10px;padding-inline:7px;font-weight:800}
+.artRanks [data-self=true] .artPlace{color:#082639;background:#78ffe1;border-radius:7px;padding:4px;text-align:center}
+@media(max-width:780px){
+ .artHead{flex-wrap:wrap}
+ .artHead .myStanding{order:1;width:100%;font-size:13px;padding:5px;gap:7px}
+ .myStanding strong{font-size:16px}
+}
