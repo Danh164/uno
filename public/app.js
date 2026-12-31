@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id)
-let g,soloGame,busy=false,queuedColor
+let g,soloGame,busy=false,queuedInput
 const id=sessionStorage.player ||= Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')
 const colors=['Đỏ','Lam','Vàng','Lục']
 let selected,clockOffset=0
@@ -34,7 +34,7 @@ function join(code,solo){
 }
 async function send(action,data={}){
  if(busy){
-   if(action==='color'&&g?.choosing)queuedColor={version:g.version,color:data.color}
+   if(['color','uno','catch'].includes(action))queuedInput={version:g.version,action,data}
    return
  }
  busy=true
@@ -67,9 +67,9 @@ async function send(action,data={}){
  }catch(e){$('error').textContent=e.message}
  finally{
    busy=false
-   const pick=queuedColor
-   queuedColor=null
-   if(pick&&g.choosing&&g.version===pick.version)send('color',{color:pick.color})
+   const pick=queuedInput
+   queuedInput=null
+   if(pick&&g.version===pick.version)send(pick.action,pick.data)
  }
 }
 function setTheme(value){
@@ -97,12 +97,20 @@ function face(i){
 }
 function seat(i,position){
  const p=g.players[i]
+ const active=!g.winner&&g.turn===i
  const backs=Array.from({length:Math.min(10,p.count)},(_,j)=>`<i style="--r:${(j-(Math.min(10,p.count)-1)/2)*3}deg">✦</i>`).join('')
- return `<div class="seat ${position} ${g.turn===i?'lit':g.last===i?'previous':''}"><div class="badge" data-seat="${i}">${face(i)}<div><b>${escapeName(p.name)}</b><span>${p.count} lá　★ ${p.wins||0}</span></div></div>${position==='self'?'':'<div class="backs" aria-hidden="true">'+backs+'</div>'}</div>`
+ return `<div class="seat ${position} ${active?'lit':g.last===i?'previous':''}"><div class="badge" data-seat="${i}" ${active?'aria-current="true"':''}>${active?'<strong class="turnFlag">'+(i===g.me?'Lượt bạn':'Đang đi')+'</strong>':''}${face(i)}<div><b>${escapeName(p.name)}</b><span>${p.count} lá　★ ${p.wins||0}</span></div></div>${position==='self'?'':'<div class="backs" aria-hidden="true">'+backs+'</div>'}</div>`
 }
 function scenery(){
  return '<div class="sky" aria-hidden="true">'+Array.from({length:42},(_,i)=>`<i style="left:${i*47%101}%;top:${i*73%99}%;--d:-${i%11}s;--size:${3+i%6*3}px"></i>`).join('')+
  Array.from({length:16},(_,i)=>`<b style="left:${i%2?95-i%7:i%7}%;top:${(i*37)%100}%;--size:${42+i%5*16}px"></b>`).join('')+'</div>'
+}
+function unoButton(){
+ if(!g.uno)return ''
+ const target=g.uno.seat
+ const mine=target===g.me
+ const label=mine?'BÁO UNO!':'Bắt UNO · '+escapeName(g.players[target].name)
+ return `<button class="unoCall ${mine?'announceUno':''}" onclick="send('${mine?'uno':'catch'}',{target:${target}})">${label}</button>`
 }
 function render(){
  $('home').hidden=true
@@ -128,7 +136,9 @@ function render(){
  const next=escapeName(g.players[gameEngine.next(g)].name)
  const mine=g.turn===g.me
  const mustDraw=!g.choosing&&mine&&!g.winner&&!g.hand.some((c,i)=>gameEngine.playable(g,g.hand,i))
- const turn=g.choosing?(mine?'Chọn màu tiếp theo':'Đang chọn màu'):mine?(mustDraw?'Đến lượt bạn · Rút 1 lá':g.drawn?'Đánh lá mới hoặc giữ':'Đến lượt bạn!'):'Lượt của '+escapeName(g.players[g.turn].name)
+ const current=escapeName(g.players[g.turn].name)
+ const hint=g.choosing?'Chọn màu':mustDraw?'Rút 1 lá':g.drawn?'Đánh hoặc giữ':''
+ const turn=mine?'LƯỢT BẠN'+(hint?' · '+hint:'!'):g.choosing?current+' đang chọn màu':'Lượt của '+current
  const color=gameEngine.suit(g.top)
  const cards=g.hand.map((c,i)=>{
    const offset=(i-(g.hand.length-1)/2)/Math.max(1,g.hand.length-1)
@@ -140,7 +150,7 @@ function render(){
  ${bar}${positions.map((pos,j)=>seat((g.me+j+1)%g.players.length,pos)).join('')}
  <div class="centerpile ${g.choosing?'waitingColor':''}"><div class="pile">${card(g.top)}</div>
  <button class="stock ${mustDraw?'required':''}" onclick="send('play',{index:-1})" ${g.winner||g.choosing||!mine?'disabled':''}><i>✦</i>${g.drawn?'Giữ bài':'Rút bài'}</button></div>
- <div class="trace">${escapeName(g.note)}${g.winner||g.choosing?'':' → '+escapeName(g.players[g.turn].name)}</div>
+ ${g.uno?unoButton():'<div class="trace">'+escapeName(g.note)+(g.winner||g.choosing?'':' → '+escapeName(g.players[g.turn].name))+'</div>'}
  <div class="status" aria-live="polite"><b>${g.winner?'🏆 '+escapeName(g.winner)+' thắng!':turn}</b>
  ${g.winner?restart:`<span data-c="${color}">${g.choosing?'+4':'● '+colors[color]}</span><strong id="timer"></strong>`}</div>
  ${g.choosing&&mine?`<div class="pickFour" role="group" aria-label="Chọn màu tiếp theo">${colors.map((label,i)=>`<button onclick="send('color',{color:${i}})">${label}</button>`).join('')}</div>`:g.winner||g.choosing?'':'<div class="order">'+(g.direction===-1?'↺ Ngược chiều':'↻ Thuận chiều')+' · Tiếp theo '+next+'</div>'}
@@ -151,7 +161,8 @@ function render(){
  <details class="ranking" ${rankOpen?'open':''} ontoggle="if(this.open)this.previousElementSibling.open=false"><summary>🏆 Xếp hạng</summary>${ranking()}</details></div>`
  globalThis.gameSound?.turn(g)
  showEffects()
- if(!alreadyPlayed)animateMove()
+ const latest=g.effects?.at(-1)
+ if(!alreadyPlayed&&!(latest?.kind&&latest.seq===g.version))animateMove()
  updateClock()
 }
 function ranking(){
@@ -199,7 +210,7 @@ function updateClock(){
    timer.textContent=Math.ceil(left/1000)+'s'
    timer.className=left<=5000&&!(soloGame?.players[g.turn].bot)?'urgent':''
  }
- if(!left&&!busy&&!document.hidden)send('poll')
+ if((!left||(g.uno?.botAt&&Date.now()+clockOffset>=g.uno.botAt))&&!busy&&!document.hidden)send('poll')
 }
 setInterval(updateClock,200)
 setInterval(()=>{if(g&&!soloGame&&!document.hidden)send('poll')},1200)
@@ -289,7 +300,8 @@ function showEffects(){
  shownVersion=g.version
  if(!g.lastCard&&g.last==null)document.querySelectorAll('.fxNotice,.fxBack').forEach(el=>el.remove())
  for(const e of pending){
-   const penalty=e.rank===11||e.rank===13
+   const caught=e.kind==='caught'
+   const penalty=caught||e.rank===11||e.rank===13
    const seat=penalty||e.rank===10?e.target:e.source
    const name=seat===g.me?'Bạn':g.players[seat].name
    const badge=document.querySelector('[data-seat="'+seat+'"]')
@@ -297,7 +309,7 @@ function showEffects(){
    notice.className='fxNotice'+(penalty?' penalty':'')
    notice.setAttribute('role','status')
    const label={0:'⟳ Đánh tiếp',9:'✦ Chọn '+colors[e.color],10:'⊘ Mất lượt',12:e.direction===1?'↻ Đảo chiều':'↺ Đảo chiều'}[e.rank]
-   notice.textContent=penalty?name+'  +'+e.count+' lá · '+e.before+' → '+e.after+' · Mất lượt':name+' · '+label
+   notice.textContent=caught?name+' bị bắt UNO · +1 lá':e.kind==='called'?name+' báo UNO!':penalty?name+'  +'+e.count+' lá · '+e.before+' → '+e.after+' · Mất lượt':name+' · '+label
    let tray=$('fxTray')
    if(!tray){
      tray=document.createElement('div')
@@ -306,6 +318,15 @@ function showEffects(){
    }
    tray.append(notice)
    setTimeout(()=>notice.remove(),penalty?2400:1400)
+   if(e.rank===12){
+     const orbit=document.querySelector('.orbit')
+     orbit.classList.add('spinTurn')
+     setTimeout(()=>orbit.classList.remove('spinTurn'),1150)
+   }
+   if(e.rank===10||e.rank===11||e.rank===13){
+     badge.classList.add('blockedSeat')
+     setTimeout(()=>badge.classList.remove('blockedSeat'),1350)
+   }
    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)continue
    badge.animate([{filter:'brightness(1)'},{filter:'brightness(1.8)',transform:'scale(1.1)'},{filter:'brightness(1)'}],{delay:300,duration:600})
    if(!penalty)continue

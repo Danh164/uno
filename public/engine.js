@@ -18,6 +18,7 @@ function freshDeck(){
 function deal(g){
  g.deck=freshDeck()
  g.choosing=false
+ g.uno=null
  g.effects=[]
  g.used=[]
  g.direction=1
@@ -53,6 +54,7 @@ function move(g,i,color,timeout=false){
    if((p.cards[i]===52||rank(p.cards[i])===9)&&color!==undefined)
      check(Number.isInteger(color)&&color>=0&&color<4,'Hãy chọn màu tiếp theo')
  }
+ g.uno=null
  g.last=g.turn
  g.lastCard=i===-1?null:p.cards[i]
  g.didDraw=false
@@ -136,10 +138,27 @@ function botMove(g){
 function clock(g,now){
  g.deadline=g.winner?null:now+(g.players[g.turn].bot?1500:20000)
 }
+function settleUno(g,actor,catching){
+ const target=g.uno.seat
+ const player=g.players[target]
+ const before=player.cards.length
+ if(catching)check(draw(g,player,1)===1,'Không còn bài để rút')
+ g.uno=null
+ g.note=catching?g.players[actor].name+' bắt '+player.name+' quên UNO • Rút 1 lá':player.name+' báo UNO!'
+ g.events=[...g.events,g.note].slice(-30)
+ const event={seq:g.version+1,kind:catching?'caught':'called',source:actor,target,before,after:player.cards.length,count:catching?1:0}
+ g.effects=[...(g.effects||[]),event].slice(-12)
+}
 function finish(g,now){
+ if(g.lastCard!=null&&!g.winner&&g.players[g.last].cards.length===1){
+   const bot=g.players[g.last].bot
+   if(bot&&randomInt(4)!==0)g.note+=' • UNO!'
+   else g.uno={seat:g.last,botAt:!bot&&(g.deck.length||g.used.length)&&g.players.some(p=>p.bot)?now+3000:null}
+ }
  const line=g.note+(g.winner?' • Thắng!':' → '+g.players[g.turn].name)
  g.events=[...(g.events||[]),line].slice(-30)
  if(!g.drawn||g.players[g.turn].bot)clock(g,now)
+ if(g.uno?.botAt&&g.players[g.turn].bot)g.deadline=now+4100
 }
 function action(g,b,now=Date.now()){
 
@@ -158,6 +177,10 @@ function action(g,b,now=Date.now()){
  }else{
  check(p,'Bạn chưa vào phòng')
  if(g.turn!=null&&!g.deck&&!g.winner){g.deck=freshDeck();g.used=[];g.direction=1}
+ if(g.uno?.botAt&&now>=g.uno.botAt&&(g.deck.length||g.used.length)){
+   settleUno(g,g.players.findIndex(x=>x.bot),true)
+   return true
+ }
  if(g.deadline&&now>=g.deadline&&!g.winner){
    if(g.choosing){
      g.choosing=false
@@ -170,6 +193,14 @@ function action(g,b,now=Date.now()){
    if(bot)botMove(g)
    else move(g,-1,undefined,true)
    finish(g,now)
+   return true
+ }
+ if(b.action==='uno'||b.action==='catch'){
+   const actor=g.players.indexOf(p)
+   const catching=b.action==='catch'
+   check(!g.winner&&g.uno&&b.version===g.version&&g.uno.seat===b.target,'Đã hết cơ hội báo hoặc bắt UNO')
+   check(g.players[b.target].cards.length===1&&catching===(actor!==b.target))
+   settleUno(g,actor,catching)
    return true
  }
  if(b.action==='start'){

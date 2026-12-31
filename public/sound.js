@@ -63,6 +63,12 @@ window.gameSound=(()=>{
    const old=previous
    previous={version:state.version,turn:state.turn,choosing:state.choosing}
    if(!ready()||old?.version===state.version)return
+   const recent=state.effects?.at(-1)
+   if(recent?.kind&&recent.seq===state.version){
+     if(recent.kind==='caught'){ping(400,95,.28);slide(.32)}
+     else ping(480,1250,.3)
+     return
+   }
    const start=state.last==null
    const chosen=old?.choosing&&!state.choosing
    if(start){

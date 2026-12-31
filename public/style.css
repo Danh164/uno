@@ -374,3 +374,71 @@ nav .guide b{width:26px;height:34px;font-size:15px}
 @media(max-width:680px){#sound{width:34px;font-size:15px}}
 @media(max-width:400px){header span img{display:none}header nav{gap:3px}nav summary{padding-inline:7px}}
 @media(max-width:350px){header span{font-size:13px}nav summary{padding-inline:5px}#sound{width:28px}.toolbar button{padding-inline:5px}}
+
+/* Nhận biết lượt kể cả khi không phân biệt được màu */
+.arena:not(:has(.results)) .seat:not(.lit) .badge{filter:brightness(.84) saturate(.82)}
+.seat.lit{z-index:2;pointer-events:none}
+.lit .badge{
+ position:relative;
+ background:linear-gradient(115deg,#fffacd 0%,#ffe05b 52%,#ffae29);
+ border-color:#fff;
+ color:#351443;
+ outline:2px solid #ffbf19;
+ box-shadow:0 0 0 4px #fff9bc,0 0 20px 7px #ffb502b3,0 6px 16px #2c063b80;
+}
+.lit .badge span{color:#501d26}
+.lit .badge:before{
+ content:'';position:absolute;inset:-5px;border:2px solid #fff8a5;
+ border-radius:inherit;animation:seatPulse 1.65s ease-out infinite;
+}
+.turnFlag{
+ position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);
+ padding:2px 9px;background:#351443;color:#fff7aa;white-space:nowrap;
+ border-radius:12px;border:1px solid #ffe678;font:850 11px/1.15 system-ui;
+}
+.turnFlag:before{content:'▸ ';color:#fff}
+.myturn .status{
+ background:linear-gradient(180deg,#fffed0,#ffce41 80%);
+ border:2px solid white;box-shadow:0 0 0 3px #ed911c,0 0 22px 6px #ffda4780,0 6px 0 #aa5118;
+}
+.myturn .status b{font-weight:1000;letter-spacing:.3px;font-size:1.13em}
+.myturn .status b:before{content:'▶ ';font-size:.85em}
+.myturn #hand:before{
+ content:'';position:absolute;inset:-28% -12% -45%;z-index:-1;
+ background:radial-gradient(ellipse at center,#fffbbba6 0%,#ffc32e80 37%,transparent 71%);
+ pointer-events:none;
+}
+.arena.myturn:after{
+ content:'';position:absolute;inset:0;pointer-events:none;
+ box-shadow:inset 0 -5px #fff6a1,inset 0 -12px 38px #ffd139aa;
+}
+.myturn #hand .card:enabled{box-shadow:0 0 0 3px #fff8a2,0 0 20px 3px #ffb814;filter:brightness(1.09)}
+@keyframes seatPulse{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(1.16,1.32)}}
+@media(max-width:680px){
+ .turnFlag{font-size:9px;padding:1px 6px}
+ .myturn .status b{letter-spacing:0}
+ .lit .badge{box-shadow:0 0 0 3px #fff7a6,0 0 14px 4px #ffb502bf}
+}
+@media(prefers-reduced-motion:reduce){.lit .badge:before{animation:none}}
+@media(max-width:680px) and (max-height:740px){
+ #hand .card:enabled:is(:hover,:focus-visible){transform:translateY(-10px) scale(1.04)}
+ .order{top:67.6%;font-size:11px}
+}
+
+.unoCall{position:absolute;top:30%;left:50%;transform:translate(-50%,-50%);z-index:4;max-width:54%;border:2px solid #fff3b3;border-radius:24px;background:linear-gradient(#8438da,#36116c);color:#fff;padding:10px 20px;font-weight:950;box-shadow:0 4px #25114a,0 0 22px #ffdf64a6;overflow-wrap:anywhere}
+.unoCall:enabled:hover{transform:translate(-50%,-50%) scale(1.04)}
+.announceUno{background:linear-gradient(#ff5553,#ba002a);color:#fff4b0;box-shadow:0 4px #790018,0 0 22px #ffdf64;font-style:italic;animation:callPulse .65s alternate infinite}
+.orbit.spinTurn{color:#fffef1;filter:drop-shadow(0 0 13px #ffd700)}
+.spinTurn g{transform-origin:center;animation:arrowSwap 1.05s ease-out}
+.spinTurn.reverse g{animation-direction:normal}
+.badge.blockedSeat{position:relative;outline:3px solid #ff3153;box-shadow:0 0 24px #ff254d}
+.blockedSeat:after{content:'';pointer-events:none;position:absolute;inset:0 auto 0 0;height:100%;aspect-ratio:1;box-sizing:border-box;border:5px solid #ff1644;border-radius:50%;background:linear-gradient(45deg,#27051d44 43%,#ff1644 44% 56%,#27051d44 57%);box-shadow:0 0 0 2px white;animation:stampBlock .45s ease-out}
+@keyframes arrowSwap{from{transform:rotate(-180deg) scale(.7)}65%{transform:rotate(12deg) scale(1.12)}to{transform:rotate(0)}}
+@keyframes stampBlock{from{opacity:0;transform:scale(1.8)}65%{transform:scale(.85)}}
+@keyframes callPulse{to{box-shadow:0 4px #790018,0 0 30px 5px #ffbf27}}
+@media(max-width:680px){
+ .unoCall{top:39%;max-width:85%;font-size:13px;padding:7px 14px}
+ .crowded .unoCall{top:30%;max-width:36%;padding:7px;font-size:12px}
+ .blockedSeat:after{border-width:4px}
+}
+@media(prefers-reduced-motion:reduce){.spinTurn g,.blockedSeat:after,.announceUno{animation:none}}

@@ -259,3 +259,37 @@ test('Hết giờ chọn màu +4 tự chuyển lượt',()=>{
  assert.equal(g.players[1].cards.length,6)
  assert([0,1,2,3].includes(suit(g.top)))
 })
+test('Báo UNO và bắt UNO loại trừ nhau, không lấy lượt hoặc đặt lại thời gian',()=>{
+ const {action}=require('./public/engine')
+ const g={players:['A','B','C'].map(name=>({id:name,name,cards:[3,4]})),version:1,turn:0,top:1,deck:[5,6],used:[]}
+ action(g,{action:'play',id:'A',version:1,index:0},100)
+ const report={action:'uno',id:'A',version:1,target:0}
+ const catchA={...report,action:'catch',id:'C'}
+ const protectedGame=structuredClone(g)
+ assert.throws(()=>action(g,{...catchA,id:'A'},200))
+ assert.throws(()=>action(g,{...report,id:'B'},200))
+ action(protectedGame,report,201)
+ assert.throws(()=>action(protectedGame,catchA,202))
+ assert.equal(protectedGame.players[0].cards.length,1)
+ action(g,catchA,203)
+ assert.equal(g.turn,1)
+ assert.equal(g.deadline,20100)
+ assert.deepEqual(g.players[0].cards,[4,6])
+ assert.throws(()=>action(g,{...catchA,id:'B'},204))
+ assert.throws(()=>action(g,report,205))
+ assert.equal(g.effects.at(-1).count,1)
+})
+test('Rút tiếp đóng cơ hội bắt, máy chỉ bắt sau 3 giây',()=>{
+ const {action}=require('./public/engine')
+ const g={players:['A','B'].map(name=>({id:name,name,cards:[3,4]})),version:1,turn:0,top:1,deck:[5,6],used:[]}
+ const solo=structuredClone(g)
+ solo.players[1].bot=true
+ for(const room of [g,solo])action(room,{action:'play',id:'A',version:1,index:0},0)
+ action(g,{action:'play',id:'B',version:1,index:-1},100)
+ assert.throws(()=>action(g,{action:'catch',id:'B',target:0,version:1},200))
+ action(solo,{action:'poll',id:'A'},2999)
+ assert.equal(solo.players[0].cards.length,1)
+ action(solo,{action:'poll',id:'A'},3000)
+ assert.equal(solo.players[0].cards.length,2)
+ assert.equal(solo.effects.at(-1).kind,'caught')
+})
