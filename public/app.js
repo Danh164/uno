@@ -255,7 +255,7 @@ async function invite(share){
  const status=$('inviteStatus')
  try{
    if(share&&navigator.share){
-     await navigator.share({title:'Sắc Bài',text:'Vào phòng '+g.code+' chơi Sắc Bài cùng mình nhé!',url})
+     await navigator.share({title:'Uno FO',text:'Vào phòng '+g.code+' chơi Uno FO cùng mình nhé!',url})
    }else{
      await navigator.clipboard.writeText(url)
      status.textContent='Đã sao chép liên kết mời.'
