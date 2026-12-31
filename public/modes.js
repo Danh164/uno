@@ -10,10 +10,12 @@ const modes=(()=>{
    }
    return a
  }
- const names={uno:'Uno FO',cats:'Mèo Nổ',wolves:'Ma Sói'}
+ const more=typeof module==='object'?require('./party'):party
+ const names={...more.names,uno:'Uno FO',cats:'Mèo Nổ',wolves:'Ma Sói'}
  const roles={wolf:'🐺 Ma sói',guard:'🛡️ Bảo vệ',seer:'🔮 Tiên tri',villager:'🌾 Dân làng'}
  const items={shield:'Gỡ bom',scan:'Soi bài',skip:'Bỏ lượt',reverse:'Đảo chiều',bottom:'Rút đáy',shuffle:'Xáo bài',bomb:'Bom!'}
- const min=mode=>mode==='wolves'?5:2
+ const min=mode=>mode==='wolves'?5:mode==='spy'?3:2
+ const max=mode=>mode==='horse'?4:mode==='city'?8:10
  const teamNames=['Xanh','Cam']
  const teamSize=(g,team)=>g.players.filter(p=>p.team===team).length
  const teamsReady=g=>g.players.length>=4&&teamSize(g,0)===teamSize(g,1)
@@ -189,6 +191,8 @@ const modes=(()=>{
    }
    if(b.action==='join'){
      if(g.players.some(p=>p.id===b.id))return false
+     check(g.players.length<max(g.mode),'Phòng đã đầy')
+     if(b.solo&&Object.hasOwn(more.names,g.mode))b.bots=Math.min(max(g.mode)-1,Math.max(min(g.mode)-1,Number.isInteger(b.bots)?b.bots:1))
      const first=!g.players.length
      const joined=core.action(g,b,now)
      if(first&&g.mode==='cats')g.teams=b.teams===true
@@ -199,6 +203,10 @@ const modes=(()=>{
    }
    const i=g.players.findIndex(p=>p.id===b.id)
    check(i>=0,'Bạn chưa vào phòng')
+   if(Object.hasOwn(more.names,g.mode)){
+     if(b.action==='start')check(g.players.length>=min(g.mode),'Chưa đủ người chơi')
+     return more.action(g,i,b,now)
+   }
    if(b.action==='switchTeam'){
      check(g.teams&&g.turn==null&&b.version===g.version,'Phòng đã thay đổi')
      const team=1-g.players[i].team
@@ -264,6 +272,7 @@ const modes=(()=>{
    return true
  }
  function view(g,me){
+   if(Object.hasOwn(more.names,g.mode))return more.view(g,me)
    const p=g.players[me]
    const wolves=g.mode==='wolves'
    const active=g.turn!=null&&!g.winner
@@ -287,6 +296,6 @@ const modes=(()=>{
  function wolfVictory(g,p){
    return !!g.winner&&(p.role==='wolf')===(g.winner==='Phe sói')
  }
- return {action,view,names,roles,items,min,teamNames,teamsReady,wolfVictory}
+ return {action,view,names,roles,items,min,max,teamNames,teamsReady,wolfVictory}
 })()
 if(typeof module==='object')module.exports=modes

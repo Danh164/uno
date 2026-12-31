@@ -10,6 +10,11 @@ Chọn trò ở sảnh rồi chơi với máy hoặc tạo phòng. Mã phòng v�
 - Mèo Nổ cho 2–10 người. Mỗi người có 7 lá ngẫu nhiên và 1 lá Gỡ bom. Soi tối đa 3 lá, rút từ một chồng chung và bí mật đặt lại bom sau khi gỡ.
 - Ma Sói cho 5–10 người. Bảo vệ, tiên tri và sói hành động trong đêm. Ban ngày cả làng có thể trò chuyện, bỏ phiếu và xem kết quả trong nhật ký. Khi hết thời gian, máy chủ xử lý giai đoạn tiếp theo ở lần cập nhật phòng kế tiếp.
 
+- Ai là nội gián cho 3–10 người. Mô tả từ riêng rồi bỏ phiếu kín.
+- Vẽ hình đoán chữ cho 2–10 người. Mỗi người vẽ một lượt 60 giây. Nét vẽ đồng bộ khi nhấc bút, tối đa 120 nét mỗi tranh. Chế độ luyện tập gồm 5 tranh mẫu.
+- Cờ cá ngựa cho 2–4 người. Mỗi người đưa 4 quân đi đúng 40 bước.
+- Cờ tỉ phú cho 2–8 người. Mua và nâng cấp đất trên bản đồ Việt Nam, tính tổng tài sản sau 20 vòng.
+
 ## Vercel
 
 Import dự án với preset Other. vercel.json chọn thư mục public và lệnh npm run build. API chạy tại /api/game. Kết nối Neon với môi trường Production để Vercel cung cấp DATABASE_URL hoặc POSTGRES_URL. API tự tạo bảng sac_bai_rooms. Phòng hết hạn sau hai giờ không có thay đổi và được dọn khi tạo phòng mới.
@@ -21,6 +26,10 @@ Chạy npm ci rồi npm test để kiểm thử cục bộ. Khi không cấu hì
 - `/?game=uno` — Uno FO
 - `/?game=cats` — Mèo Nổ
 - `/?game=wolves` — Ma Sói
+- `/?game=spy` — Ai là nội gián
+- `/?game=paint` — Vẽ hình đoán chữ
+- `/?game=horse` — Cờ cá ngựa
+- `/?game=city` — Cờ tỉ phú
 
 Các liên kết chọn sẵn trò chơi, không tự bắt đầu ván. Mã phòng `/#ABC123` vẫn mở theo trò của phòng; khi về sảnh giữ trò đang chơi.
 

@@ -77,7 +77,7 @@ module.exports=url=>{
      const invite=await run(b,now,name)
      if(!invite||invite.until<=now)return {}
      const room=await rooms.read(invite.code)
-     if(!room||room.closed||room.turn!=null||room.players.length>=10||room.players.some(p=>p.id===b.id))return {}
+     if(!room||room.closed||room.turn!=null||room.players.length>=require('./public/modes').max(room.mode)||room.players.some(p=>p.id===b.id))return {}
      return {invite:{...invite,host:room.players[0].name,mode:room.mode,teams:!!room.teams}}
    }
    check(typeof b.code==='string'&&/^[0-9A-F]{6}$/.test(b.code))
@@ -85,7 +85,7 @@ module.exports=url=>{
    check(room&&!room.closed&&room.turn==null&&room.players[0]?.id===b.id,'Chỉ chủ phòng đang chờ mới được mời')
    const exclude=new Set(room.players.map(p=>p.id))
    if(b.action==='online')return {online:await run({...b,exclude},now)}
-   check(room.players.length<10,'Phòng đã đầy')
+   check(room.players.length<require('./public/modes').max(room.mode),'Phòng đã đầy')
    check(typeof b.target==='string'&&/^[a-f0-9]{24}$/.test(b.target))
    const online=await run({action:'online',exclude},now)
    check(online.some(p=>p.alias===b.target),'Người chơi đã rời sảnh')

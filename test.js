@@ -610,3 +610,92 @@ test('Chat phòng chờ · chỉ thành viên, giới hạn nội dung, xóa khi
    assert((await request(1,'waitingChat','test')).error)
  }
 })
+
+function partyStep(g,i,action,data={}){
+ const changed=modes.action(g,{action,id:String(i),round:g.round,version:g.version,cycle:g.board.cycle,page:g.board.page,...data},10)
+ if(changed)g.version++
+}
+test('Nội gián · từ và phiếu riêng tư, bỏ phiếu đúng phe',()=>{
+ assert.throws(()=>setupMode('spy',2))
+ const g=setupMode('spy',4)
+ const views=g.players.map((_,i)=>modes.view(g,i))
+ assert.equal(new Set(views.map(v=>v.keyword)).size,2)
+ assert.ok(views.every(v=>!('spy' in v)&&!('words' in v)))
+ for(let i=0;i<4;i++)partyStep(g,i,'hint',{text:'Gợi ý số '+i})
+ assert.throws(()=>partyStep(g,0,'accuse',{target:0}))
+ for(let i=0;i<4;i++){
+   partyStep(g,i,'accuse',{target:i===g.spy?(i+1)%4:g.spy})
+   if(!i)assert.equal(modes.view(g,1).voted,undefined)
+ }
+ assert.equal(g.winner,'Dân thường')
+ assert.equal(g.players[g.spy].wins,undefined)
+})
+test('Vẽ hình · kiểm soát bút, đáp án và lượt cũ',()=>{
+ const g=setupMode('paint',2),strokes=[[1,4,200,120,320,120]]
+ assert.equal(modes.view(g,1).keyword,undefined)
+ assert.throws(()=>partyStep(g,1,'ink',{strokes}))
+ assert.throws(()=>partyStep(g,0,'ink',{strokes:[[0,3,601,1]]}))
+ partyStep(g,0,'ink',{strokes})
+ assert.deepEqual(modes.view(g,1).board.strokes,strokes)
+ partyStep(g,1,'guess',{text:g.word})
+ assert.equal(g.turn,1)
+ assert.throws(()=>partyStep(g,0,'guess',{text:g.word,page:0}))
+ partyStep(g,0,'guess',{text:g.word})
+ assert.deepEqual(g.players.map(p=>p.score),[3,3])
+ assert.ok(g.winner)
+})
+test('Cá ngựa · đá quân và về đích',()=>{
+ const g=setupMode('horse',2)
+ g.players[0].pawns=[9,40,40,40]
+ g.players[1].pawns[0]=0
+ g.board={die:1,moves:[0]}
+ assert.throws(()=>partyStep(g,1,'move',{target:0}))
+ partyStep(g,0,'move',{target:0})
+ assert.equal(g.players[1].pawns[0],-1)
+ g.turn=0;g.board={die:6,moves:[0]};g.players[0].pawns[0]=34
+ partyStep(g,0,'move',{target:0})
+ assert.equal(g.winner,'P0')
+})
+test('Tỉ phú · mua, nâng cấp và tính tài sản',()=>{
+ const g=setupMode('city',2)
+ g.players[0].pos=1
+ for(const cost of [120,60]){
+   g.board.offer=cost;g.turn=0
+   partyStep(g,0,'buy')
+ }
+ assert.equal(g.players[0].cash,820)
+ assert.equal(g.players[0].wealth,1000)
+ assert.deepEqual(g.board.lots[1],{owner:0,level:1})
+})
+test('Bốn game · hết giờ, kết thúc và chơi lại với máy',()=>{
+ for(const mode of ['horse','city','spy','paint']){
+   const g={mode,players:[],version:0}
+   modes.action(g,{action:'join',id:'0',solo:true,bots:mode==='paint'?1:3})
+   modes.action(g,{action:'start',id:'0'},0)
+   for(let n=0;n<10000&&!g.winner;n++)modes.action(g,{action:'poll',id:'0'},g.deadline)
+   assert.ok(g.winner,mode)
+   modes.action(g,{action:'start',id:'0'},0)
+   assert.equal(g.round,2)
+   assert.equal(g.winner,null)
+ }
+})
+test('API · giới hạn ghế, vào bằng mã và bắt đầu cả bốn trò',async()=>{
+ for(const mode of ['horse','city','spy','paint']){
+   let code
+   async function call(i,action){
+     let result
+     await api({method:'POST',body:{id:i.toString(16).repeat(32),name:'P'+i,action,code,mode,publicRoom:true}},
+       {setHeader(){},end(s){result=JSON.parse(s)}})
+     return result
+   }
+   code=(await call(0,'join')).code
+   const max=modes.max(mode)
+   for(let i=1;i<max;i++)assert.equal((await call(i,'join')).mode,mode)
+   assert.ok((await call(max,'join')).error)
+   assert.ok(!(await call(0,'list')).rooms.some(r=>r.code===code))
+   assert.equal((await call(0,'start')).turn,0)
+   const other=await call(1,'poll')
+   assert.equal(other.me,1)
+   assert.ok(!other.players.some(p=>p.id))
+ }
+})

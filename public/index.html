@@ -1,12 +1,12 @@
 <!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Board Game</title>
 <meta name="theme-color" content="#150e37">
-<meta name="description" content="Chơi Uno FO, Mèo Nổ và Ma Sói cùng bạn bè hoặc thử sức với máy ngay trên trình duyệt.">
+<meta name="description" content="Chơi 7 trò board game cùng bạn bè hoặc thử sức với máy ngay trên trình duyệt.">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/cats.css">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/cats.css"><link rel="stylesheet" href="/play.css">
 <div id="splash" role="status">
  <div class="roll" aria-hidden="true"><i>✦</i><img src="/icon.svg" width="116" height="116" alt=""><i>✦</i></div>
  <strong>Board <em>Game</em></strong>
- <p>Uno FO　·　Mèo Nổ　·　Ma Sói</p>
+ <p>7 trò chơi　·　Cùng bạn bè</p>
  <div class="track"></div>Đang chuẩn bị bàn chơi…
 </div>
 <script>
@@ -72,6 +72,10 @@ window.addEventListener('load',()=>{
 <button onclick="selectMode('uno')"><img src="/uno-fo.webp" alt="Uno FO"><span>2–10 người</span></button>
 <button onclick="selectMode('cats')"><img src="/meo-no.webp" alt="Mèo Nổ"><span>2–10 người</span></button>
 <button onclick="selectMode('wolves')"><img src="/ma-soi.webp" alt="Ma Sói"><span>5–10 người</span></button>
+<button class="cover spy" onclick="selectMode('spy')"><i>🕵️</i><b>Ai là<br>nội gián?</b><span>3–10 người</span></button>
+<button class="cover paint" onclick="selectMode('paint')"><i>🎨</i><b>Vẽ hình<br>đoán chữ</b><span>2–10 người</span></button>
+<button class="cover horse" onclick="selectMode('horse')"><i>♞</i><b>Cờ<br>cá ngựa</b><span>2–4 người</span></button>
+<button class="cover city" onclick="selectMode('city')"><i>🏙️</i><b>Cờ <br>tỉ phú</b><span>2–8 người</span></button>
 </div></section>
 <section class="panel">
 <div class="choice" aria-live="polite"><h2></h2><p></p></div>
@@ -105,4 +109,4 @@ window.addEventListener('load',()=>{
 <dialog id="roleReveal" aria-labelledby="roleName"></dialog>
 <main id="table" hidden></main>
 <audio id="backgroundMusic" src="/sunlit.mp3" preload="none" loop></audio>
-<script src="/engine.js"></script><script src="/sound.js"></script><script src="/modes.js"></script><script src="/app.js"></script><script src="/cats.js"></script><script src="/hub.js"></script><script src="/lobby.js"></script></html>
+<script src="/engine.js"></script><script src="/sound.js"></script><script src="/party.js"></script><script src="/modes.js"></script><script src="/app.js"></script><script src="/cats.js"></script><script src="/play.js"></script><script src="/hub.js"></script><script src="/lobby.js"></script></html>

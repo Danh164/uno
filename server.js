@@ -7,7 +7,7 @@ require('http').createServer(async(req,res)=>{
  try{req.body=JSON.parse(s)}catch{res.writeHead(400).end();return}
  return game(req,res)
  }
- if(!['/','/app.js','/lobby.js','/modes.js','/hub.js','/sound.js','/engine.js','/style.css','/icon.svg','/cats.jpg','/uno-fo.webp','/meo-no.webp','/ma-soi.webp','/cats.css','/cats.js','/sunlit.mp3'].includes(path))return res.writeHead(404).end()
+ if(!['/','/party.js','/play.js','/play.css','/app.js','/lobby.js','/modes.js','/hub.js','/sound.js','/engine.js','/style.css','/icon.svg','/cats.jpg','/uno-fo.webp','/meo-no.webp','/ma-soi.webp','/cats.css','/cats.js','/sunlit.mp3'].includes(path))return res.writeHead(404).end()
  res.setHeader('Content-Type',path==='/'?'text/html':path.endsWith('.webp')?'image/webp':path.endsWith('.jpg')?'image/jpeg':path.endsWith('.mp3')?'audio/mpeg':path.endsWith('.svg')?'image/svg+xml':path.endsWith('.css')?'text/css':'text/javascript')
  res.end(require('fs').readFileSync('public/'+(path==='/'?'index.html':path.slice(1))))
 }).listen(Number(process.env.PORT)||3000)

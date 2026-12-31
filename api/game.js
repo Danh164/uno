@@ -14,12 +14,12 @@ module.exports=async(req,res)=>{
    check(url||!process.env.VERCEL,'Chưa kết nối Neon')
    rooms??=store(url)
    if(['presence','offline','online','invite'].includes(b.action))return res.end(JSON.stringify(await presence(b,rooms)))
-   if(b.action==='list')return res.end(JSON.stringify({rooms:await rooms.list()}))
+   if(b.action==='list')return res.end(JSON.stringify({rooms:(await rooms.list()).filter(r=>r.count<modes.max(r.mode))}))
    const create=b.action==='join'&&!b.code
    const code=create?randomBytes(3).toString('hex').toUpperCase():b.code
    check(typeof code==='string'&&/^[0-9A-F]{6}$/.test(code),'Mã phòng gồm 6 ký tự')
    for(let attempt=0;attempt<4;attempt++){
-     const g=create?{mode:['wolves','cats'].includes(b.mode)?b.mode:'uno',players:[],version:0,publicRoom:b.publicRoom===true,seen:Date.now()}:await rooms.read(code)
+     const g=create?{mode:typeof b.mode==='string'&&Object.hasOwn(modes.names,b.mode)?b.mode:'uno',players:[],version:0,publicRoom:b.publicRoom===true,seen:Date.now()}:await rooms.read(code)
      check(g,'Phòng không tồn tại hoặc đã hết hạn')
      const host=g.players[0]?.id===b.id
      const waiting=g.turn==null
@@ -33,7 +33,7 @@ module.exports=async(req,res)=>{
      }
      check(!g.closed,'Chủ phòng đã đóng phòng')
      const heartbeat=host&&waiting&&g.publicRoom&&Date.now()-g.seen>45000
-     const extra=g.mode==='cats'||g.mode==='wolves'
+     const extra=g.mode&&g.mode!=='uno'
      if(create)b.solo=false
      if(b.action==='waitingChat'){
        const author=g.players.find(p=>p.id===b.id)

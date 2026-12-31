@@ -51,7 +51,7 @@ function join(code,solo){
 }
 async function send(action,data={}){
  if(busy){
-   if(['color','uno','catch','vote','draw','tool','place','switchTeam','chat'].includes(action))queuedInput={version:g.version,action,data}
+   if(['color','uno','catch','vote','draw','tool','place','switchTeam','chat','roll','move','buy','pass','hint','guess','ink','accuse'].includes(action))queuedInput={version:g.version,action,data}
    return
  }
  busy=true
@@ -88,7 +88,7 @@ async function send(action,data={}){
    busy=false
    const pick=queuedInput
    queuedInput=null
-   if(pick&&(g.version===pick.version||['vote','chat'].includes(pick.action)))send(pick.action,pick.data)
+   if(pick&&(g.version===pick.version||['vote','chat','guess','ink','accuse'].includes(pick.action)))send(pick.action,pick.data)
  }
 }
 function setTheme(value){
@@ -139,7 +139,7 @@ function render(){
  $('table').hidden=false
  const waiting=g.turn==null
  const bar=`<div class="toolbar"><button onclick="returnToLobby()">‹ Về sảnh</button><b>${soloGame?'Đấu máy':'Phòng '+g.code}</b></div>`
- const ready=g.teams?modes.teamsReady(g):g.players.length>=(mode==='wolves'?5:2)
+ const ready=g.teams?modes.teamsReady(g):g.players.length>=(mode==='uno'?2:modes.min(mode))
  const restart=g.me===0?'<button class="gold" onclick="send(\'start\')" '+(ready?'':'disabled')+'>'+(waiting?'Bắt đầu':'Chơi lại')+'</button>':'Chờ chủ phòng bắt đầu'
  if(waiting){
    const markup=waitingRoom(restart)
@@ -162,6 +162,7 @@ function render(){
    showWaitingMessages(g.waitingMessages||[])
    return
  }
+ if(mode!=='uno'&&Object.hasOwn(party.names,mode))return renderParty(restart)
  if(mode!=='uno')return renderExtra(restart)
  const n=g.players.length
  const positions=[[],['north'],['west','east'],['west','north','east'],['west','nw','ne','east'],['west','nw','north','ne','east'],
@@ -293,10 +294,11 @@ function selectBots(n){
  const teams=mode==='cats'&&teamPlayEnabled
  if(teams)n=Math.max(3,n%2?n:n+1)
  if($('botLabel'))$('botLabel').textContent=teams?'Số máy':'Số đối thủ'
- if(mode==='wolves')n=Math.max(4,n)
+ if(mode!=='uno')n=Math.max(modes.min(mode)-1,Math.min(n,modes.max(mode)-1))
+ if(mode==='paint')n=1
  $('bots').value=n
  $('botText').textContent=teams?((n+1)/2)+'v'+((n+1)/2)+' · '+n+' máy':n+' máy'
- $('botChoices').innerHTML=Array.from({length:9},(_,i)=>`<button ${(teams&&(i<2||i%2)||mode==='wolves'&&i<3)?'disabled':''} aria-pressed="${n===i+1}" onclick="selectBots(${i+1})">${i+1}</button>`).join('')
+ $('botChoices').innerHTML=Array.from({length:mode==='uno'?9:modes.max(mode)-1},(_,i)=>`<button ${(teams&&(i<2||i%2)||mode!=='uno'&&i<modes.min(mode)-2)?'disabled':''} aria-pressed="${n===i+1}" onclick="selectBots(${i+1})">${i+1}</button>`).join('')
 }
 selectBots(3)
 function readInvite(){
@@ -327,7 +329,7 @@ async function listRooms(){
  if(!list.children.length)list.textContent='Đang tìm phòng…'
  try{
    const {rooms}=await roomRequest('list')
-   list.innerHTML=rooms.length?rooms.map(r=>`<div class="roomRow"><div><b>${escapeName(r.host)}</b><small>${modes.names[r.mode]||'Uno FO'}${r.teams?' · Đồng đội':''} · ${r.code} · ${r.count}/10 người</small></div><button class="create" onclick="$('directory').close();join('${r.code}',false)">Vào →</button></div>`).join(''):'<p>Chưa có phòng công khai đang chờ.</p><button onclick="$(\'directory\').close();openBox(\'createBox\')">＋ Tạo phòng mới</button>'
+   list.innerHTML=rooms.length?rooms.map(r=>`<div class="roomRow"><div><b>${escapeName(r.host)}</b><small>${modes.names[r.mode]||'Uno FO'}${r.teams?' · Đồng đội':''} · ${r.code} · ${r.count}/${modes.max(r.mode)} người</small></div><button class="create" onclick="$('directory').close();join('${r.code}',false)">Vào →</button></div>`).join(''):'<p>Chưa có phòng công khai đang chờ.</p><button onclick="$(\'directory\').close();openBox(\'createBox\')">＋ Tạo phòng mới</button>'
  }catch(e){list.textContent=e.message}
  finally{listing=false}
 }
@@ -400,8 +402,8 @@ function waitingRoom(restart){
  <input id="inviteLink" aria-label="Liên kết mời" readonly value="${location.origin}/?game=${mode}#${g.code}" onclick="this.select()">
  <div class="onlineActions"><button class="create" onclick="invite(true)">↗ Mời bạn bè</button><button onclick="invite(false)">Sao chép link</button></div>
  <div id="inviteStatus" role="status">${navigator.share?'Chọn ứng dụng để gửi lời mời.':'Sao chép liên kết để gửi qua ứng dụng nhắn tin.'}</div>
- ${g.me===0&&g.players.length<10?`<section class="onlineLobby"><div class="row"><b>🟢 Đang ở sảnh</b><button onclick="refreshOnline()">Làm mới</button></div><div id="onlinePlayers">Đang tìm người chơi…</div></section>`:''}
- <h3>Người chơi · ${g.players.length}/10</h3>
+ ${g.me===0&&g.players.length<modes.max(mode)?`<section class="onlineLobby"><div class="row"><b>🟢 Đang ở sảnh</b><button onclick="refreshOnline()">Làm mới</button></div><div id="onlinePlayers">Đang tìm người chơi…</div></section>`:''}
+ <h3>Người chơi · ${g.players.length}/${modes.max(mode)}</h3>
  ${g.teams?`<p>Đồng đội · ${modes.teamsReady(g)?'Hai đội đã cân bằng':'Cần hai đội bằng nhau, mỗi đội 2–5 người'}</p>
  <button class="switchTeam" onclick="send('switchTeam')">⇄ Sang đội ${modes.teamNames[1-g.players[g.me].team]}</button>`:''}
  <div class="roster">${g.players.map((p,i)=>`<div>${face(i)}${escapeName(p.name)}${i===g.me?' (bạn)':''}${i===0?' ★':''}${g.teams?teamBadge(p.team):''}</div>`).join('')}</div>
