@@ -651,13 +651,13 @@ test('Vẽ hình · kiểm soát bút, đáp án và lượt cũ',()=>{
 })
 test('Cá ngựa · đá quân và về đích',()=>{
  const g=setupMode('horse',2)
- g.players[0].pawns=[19,45,45,45]
+ g.players[0].pawns=[27,61,61,61]
  g.players[1].pawns[0]=0
  g.board={die:1,moves:[0]}
  assert.throws(()=>partyStep(g,1,'move',{target:0}))
  partyStep(g,0,'move',{target:0})
  assert.equal(g.players[1].pawns[0],-1)
- g.turn=0;g.board={die:6,moves:[0]};g.players[0].pawns[0]=39
+ g.turn=0;g.board={die:6,moves:[0]};g.players[0].pawns[0]=55
  partyStep(g,0,'move',{target:0})
  assert.equal(g.winner,'P0')
 })
@@ -903,11 +903,11 @@ test('Vẽ hình · từ riêng, cảm xúc, thưởng tốc độ và chuỗi, 
 test('Cá ngựa · vị trí xuất phát đối diện, đường riêng, không vượt đích',()=>{
  const party=require('./public/party')
  const g=setupMode('horse',2)
- assert.equal(party.square(1,0,2),20)
- g.players[0].pawns=[38,42,-1,45]
- g.players[1].pawns=[40,41,-1,-1]
+ assert.equal(party.square(1,0,2),28)
+ g.players[0].pawns=[54,58,-1,61]
+ g.players[1].pawns=[56,57,-1,-1]
  g.board.die=3
- assert.deepEqual(party.raceOption(g,0,0),{i:0,j:0,from:38,to:41,die:3})
+ assert.deepEqual(party.raceOption(g,0,0),{i:0,j:0,from:54,to:57,die:3})
  assert.equal(party.raceOption(g,0,1).to,party.finish)
  assert.equal(party.raceOption(g,0,2),undefined)
  g.board.die=4
@@ -918,7 +918,7 @@ test('Cá ngựa · vị trí xuất phát đối diện, đường riêng, khô
 })
 test('Cá ngựa · máy ưu tiên đá quân, tung 6 giữ lượt',()=>{
  const g=setupMode('horse',4)
- g.players[0].pawns=[4,8,-1,-1]
+ g.players[0].pawns=[8,4,-1,-1]
  g.players[1].pawns[0]=0
  Object.assign(g.board,{die:6,moves:[0,1,2,3]})
  modes.action(g,{action:'poll',id:'0'},g.deadline)
@@ -930,12 +930,12 @@ test('Cá ngựa · máy ưu tiên đá quân, tung 6 giữ lượt',()=>{
 })
 test('Cá ngựa · đi đủ sáu ô chuồng, ô 5 chưa thắng',()=>{
  const g=setupMode('horse',4)
- g.players[0].pawns=[39,45,45,45]
+ g.players[0].pawns=[55,61,61,61]
  for(let k=1;k<=6;k++){
    g.turn=0
    Object.assign(g.board,{die:1,moves:[0]})
    partyStep(g,0,'move',{target:0})
-   assert.equal(g.players[0].pawns[0],39+k)
+   assert.equal(g.players[0].pawns[0],55+k)
    assert.equal(!!g.winner,k===6)
  }
 })

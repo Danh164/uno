@@ -356,9 +356,10 @@ const party=(()=>{
    sketch(g,t)
  }
  const homeLength=6
- const finish=39+homeLength
+ const trackLength=56
+ const finish=trackLength-1+homeLength
  const corner=(i,n)=>n===2?i*2:i
- const square=(i,x,n)=>(corner(i,n)*10+x)%40
+ const square=(i,x,n)=>(corner(i,n)*(trackLength/4)+x)%trackLength
  function raceOption(g,i,j){
    const p=g.players[i],from=p.pawns[j],die=g.board.die
    if(from<0&&die!==1&&die!==6)return
@@ -366,9 +367,9 @@ const party=(()=>{
    if(to>finish||(to<finish&&p.pawns.includes(to)))return
    const n=g.players.length
    const move={i,j,from,to,die}
-   if(to<40)g.players.forEach((q,k)=>{
+   if(to<trackLength)g.players.forEach((q,k)=>{
      if(k===i)return
-     const index=q.pawns.findIndex(x=>x>=0&&x<40&&square(k,x,n)===square(i,to,n))
+     const index=q.pawns.findIndex(x=>x>=0&&x<trackLength&&square(k,x,n)===square(i,to,n))
      if(index>=0)move.hit={i:k,j:index,from:q.pawns[index]}
    })
    return move
@@ -386,7 +387,7 @@ const party=(()=>{
      if(a.moves.length)return clock(g,t)
      g.note+=' · Không thể đi'
    }else{
-     const priority=m=>m.to===finish?1000:m.hit?500+m.hit.from:m.to>=40?200:m.from<0?100:m.to
+     const priority=m=>m.to===finish?1000:m.hit?500+m.hit.from:m.to>=trackLength?200:m.from<0?100:m.to
      const j=b.action==='poll'?a.moves.map(k=>raceOption(g,i,k)).sort((x,y)=>priority(y)-priority(x))[0].j:b.target
      check(['move','poll'].includes(b.action)&&a.moves.includes(j))
      const move=raceOption(g,i,j)
@@ -540,6 +541,6 @@ const party=(()=>{
    if(mode==='paint'&&turn===me){v.keyword=g.word;v.options=g.options}
    return v
  }
- return {names,action,view,reactions,homeLength,finish,corner,raceOption,square,price,rent,tiles,templateWords:Object.keys(sketches)}
+ return {names,action,view,reactions,trackLength,homeLength,finish,corner,raceOption,square,price,rent,tiles,templateWords:Object.keys(sketches)}
 })()
 if(typeof module==='object')module.exports=party

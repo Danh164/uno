@@ -329,16 +329,17 @@ body:has(.raceRoom){max-width:1230px;background:radial-gradient(ellipse at 25% 3
 .raceTop strong{color:var(--cream);font:1000 italic clamp(21px,3vw,36px)/1.1 system-ui;text-shadow:0 4px #081b22}
 .raceTop button{padding:10px 13px}
 .raceLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,33%);align-items:start;gap:24px}
-.raceMap{container-type:inline-size;position:relative;width:100%;max-width:max(510px,calc(100svh - 195px));aspect-ratio:1;justify-self:center;isolation:isolate;background:#192e39;border-radius:5%;box-shadow:0 0 0 5px #ffe4a8,0 10px #997140,0 22px 35px #0005}
+.raceMap{container-type:inline-size;position:relative;width:100%;max-width:max(510px,calc(100svh - 195px));aspect-ratio:1;justify-self:center;isolation:isolate;background:#fffaec;border-radius:1%;box-shadow:0 0 0 6px #152022,0 10px #090d10,0 22px 35px #0005}
 .raceMap>*{position:absolute;translate:-50% -50%;aspect-ratio:1;display:grid;place-content:center}
-.corral{width:32%;border-radius:14%;background:radial-gradient(ellipse at top left,#ffffff40,transparent 80%),var(--silk);box-shadow:inset 0 3px 2px #fffa,inset 0 -5px #0003}
-.stall{width:12%;border-radius:50%;box-shadow:inset 0 4px 8px #18283055,0 2px #ffffff80;background:#fffa}
-.corral.empty{opacity:.4;font-size:8cqw}
-.raceTile{width:7.75%;border-radius:23%;background:var(--silk);color:#18253888;font:900 4cqw system-ui;box-shadow:inset 0 2px #fff9,inset 0 -3px #0002}
-.raceTile.lane{width:5.9%;color:#162134bd;font-size:3.2cqw}
-.raceMap .pony.inLane{width:6.2%}
-.raceTile.raceGoal{background:#ffe5a5;font-size:5cqw;width:7.6%}
-.raceMap .pony{width:8.1%;padding:0;border-radius:50%;display:block;color:var(--silk);background:none;z-index:2;touch-action:manipulation}
+.corral{width:36.5%;border-radius:2%;color:var(--silk);font:900 15cqw/1 Georgia;background:radial-gradient(circle,#fffdf2 55%,#fff5c7 56%,transparent 57%),linear-gradient(135deg,#fff3,transparent 60%,#0002),var(--silk);box-shadow:inset 0 0 10px #0002}
+.corral.empty{opacity:.72}
+.stall{width:10%;border-radius:50%;background:#fff7;box-shadow:inset 0 2px 5px #18283033}
+.raceTile{width:5.8%;border-radius:50%;background:radial-gradient(circle at 60% 65%,#fff3,transparent 72%),var(--silk);color:white;font:900 3.2cqw system-ui;box-shadow:inset 0 2px 4px #0005}
+.raceTile.gate{color:var(--silk);background:#fffef6;box-shadow:inset 0 0 0 2px var(--silk);font-size:4cqw}
+.raceTile.lane{width:10%;height:5.85%;border-radius:4%;font-size:4.3cqw;text-shadow:0 1px 3px #0006}
+.raceTile.raceGoal{background:#fee3a1;color:#805717;font-size:6cqw;width:9%;box-shadow:none}
+.raceMap .pony{width:6.1%;padding:0;border-radius:50%;display:block;color:var(--silk);background:none;z-index:2;touch-action:manipulation}
+.raceMap .pony.inStall{width:9%}
 .raceMap .pony:disabled{opacity:1;cursor:default;pointer-events:none}
 .pony svg{display:block;width:90%;margin:auto;filter:drop-shadow(0 2px 1px #13223a66)}
 .pony b{position:absolute;right:0;bottom:0;min-width:3.6cqw;background:#142238;border-radius:50%;color:white;font:900 2.6cqw/1.35 system-ui}
