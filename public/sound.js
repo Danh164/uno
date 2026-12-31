@@ -212,7 +212,15 @@ window.gameSound=(()=>{
  const button=document.getElementById('music')
  let enabled=localStorage.unoFoMusic!=='off'
  let interacted=false
+ const tracks={uno:'sunlit',cats:'cats',wolves:'wolves',spy:'spy',paint:'paint',horse:'horse',city:'city'}
  music.volume=.34
+ window.selectGameMusic=key=>{
+   const src='/'+tracks[key]+'.mp3'
+   if(music.getAttribute('src')===src)return
+   music.pause()
+   music.src=src
+   sync()
+ }
  function display(){
    button.setAttribute('aria-pressed',String(enabled))
    button.title=enabled?'Tắt nhạc nền':'Bật nhạc nền'

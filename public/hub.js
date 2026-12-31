@@ -27,6 +27,7 @@ function selectMode(key){
  mode=key
  const data=games[key]
  document.body.dataset.game=key
+ globalThis.selectGameMusic?.(key)
  document.title=modes.names[key]+' · Board Game'
  document.querySelector('.choice h2').textContent=modes.names[key]
  document.querySelector('.choice p').textContent=data.tag
