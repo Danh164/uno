@@ -228,8 +228,6 @@ body:has(.extra.cats){padding-block:12px}
 
 .cats .catPeek{display:grid;justify-items:center;gap:7px;min-width:105px;background:#180c34aa;padding:12px 7px;border-radius:16px}
 .catPeek small{position:static;font:700 12px system-ui}
-.catPeek>b{background:#42316e;padding:6px;width:100%;border-radius:8px;font-size:13px}
-.catPeek .hazard{background:#b72243}
 .catPeek .versus{position:static}
 .cats .lanes{gap:clamp(22px,6vw,70px)}
 .bombSlot{margin:14px auto;display:grid;gap:10px;width:min(100%,540px);padding:12px;border:1px solid #ffffff40;border-radius:20px;background:linear-gradient(150deg,#331a55,#1b1035);color:#fff2c0;font-size:15px;font-weight:850;box-shadow:0 5px 12px #14063266}
@@ -282,3 +280,15 @@ body:has(.extra.cats){padding-block:12px}
 .slotGrid:has(> :nth-child(2):last-child){grid-template-columns:repeat(2,1fr)}
 .slotGrid:has(> :only-child){grid-template-columns:1fr}
 .pawCard .pawCount{position:absolute;right:3%;top:3%;padding:1px 5%;border:1px solid #fff9bd;border-radius:20px;background:#ffe36a;color:#241039;font:1000 clamp(12px,22cqw,22px)/1.15 system-ui;box-shadow:0 2px 4px #160826aa;letter-spacing:-.04em}
+
+.scanResult{margin:12px auto 15px}
+.scanResult ol{display:flex;justify-content:center;gap:clamp(7px,2vw,20px);list-style:none;margin:0 0 14px;padding:0}
+.scanResult li{display:grid;justify-items:center;gap:7px;perspective:650px}
+.scanResult strong{font-size:clamp(11px,3vw,14px);color:white;background:#251444;border-radius:24px;padding:4px 8px}
+.scanResult li:first-child strong,.scanResult .catDeck{background:#ffe36a;color:#241039}
+.scanResult .pawCard{width:clamp(72px,25vw,125px);transform:none;animation:showFace .34s ease-out calc(var(--step)*.11s) both}
+.scanResult li:first-child .pawCard{border-color:#ffeb79;box-shadow:0 0 0 2px #ffbf00,0 0 16px #ffbf0088}
+.scanResult .pawCard b{margin:0 0 11%;z-index:1}
+.scanResult .paw-bomb .catArt{position:absolute;inset:0}
+.scanResult .paw-bomb b{background:#a50c28;padding:2px 12px;border-radius:20px}
+.scanResult .catDeck{padding:10px 20px;border-radius:24px;font-weight:900;box-shadow:0 3px #bd7724}

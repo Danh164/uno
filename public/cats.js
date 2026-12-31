@@ -47,12 +47,24 @@ function catCenter(mine){
      ${last>1?`<div class="slotGrid">${Array.from({length:last-1},(_,i)=>slot(i+1,'Sau '+(i+1)+' lá')).join('')}</div>`:''}
    </section>`
  }
- const peek=g.memo.map((key,i)=>`<b class="${key==='bomb'?'hazard':''}">${i+1} · ${modes.items[key]}</b>`).join('')
+ if(mine&&g.memo.length){
+   const faces=g.memo.map((key,i)=>`
+     <li style="--step:${i}">
+       <strong>${i===0?'1 · Rút trước':'Lá '+(i+1)}</strong>
+       <div class="pawCard paw-${key}">
+         ${key==='bomb'?catArt('bomb'):catSymbol(key)}
+         <b>${modes.items[key]}</b>
+       </div>
+     </li>`).join('')
+   return `<section class="scanResult" aria-label="Kết quả soi bài">
+     <ol>${faces}</ol>
+     <button class="catDeck" onclick="send('draw')">Rút lá đầu · ${modes.items[g.memo[0]]}</button>
+   </section>`
+ }
  return `<div class="lanes ${g.catEvent?.type||''}">
  <button class="catDeck" onclick="send('draw')" ${mine?'':'disabled'}>
  <span class="catPrint">${catArt('ginger')}<b>${g.deckCount}</b><em>Rút bài</em></span></button>
- <div class="catPeek">${peek?'<small>Từ trên xuống</small>'+peek:
- `<span class="versus" style="--risk:${Math.round(100*g.bombs/g.deckCount)}%"><b>${Math.round(100*g.bombs/g.deckCount)}%</b></span><small>Tỉ lệ bom</small>`}</div></div>`
+ <div class="catPeek"><span class="versus" style="--risk:${Math.round(100*g.bombs/g.deckCount)}%"><b>${Math.round(100*g.bombs/g.deckCount)}%</b></span><small>Tỉ lệ bom</small></div></div>`
 }
 function catHand(mine,shields){
  const allowed={scan:!g.memo.length,skip:true,reverse:true,shuffle:true,bottom:true}
