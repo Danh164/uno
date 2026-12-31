@@ -449,3 +449,36 @@ test('Về sảnh giữ đúng trò và bỏ mã phòng',()=>{
  assert.equal(location.href,'https://game.example/?game=wolves')
 })
 
+
+test('Mèo Nổ đồng đội · kiểm tra đội, đổi đội, cộng sao và chơi lại',()=>{
+ const g={mode:'cats',players:[],version:0}
+ for(let i=0;i<4;i++){
+   catAction(g,i,'join',{teams:i===0})
+   if(i<3)assert.throws(()=>catAction(g,0,'start'))
+ }
+ assert.deepEqual(modes.view(g,0).players.map(p=>p.team),[0,1,0,1])
+ catAction(g,0,'switchTeam')
+ assert.throws(()=>catAction(g,0,'start'))
+ catAction(g,1,'switchTeam')
+ catAction(g,0,'start')
+ assert.throws(()=>catAction(g,1,'switchTeam'))
+ g.catDeck=['bomb','bomb','bomb']
+ for(const p of g.players)p.cards=[]
+ for(const i of [0,1,2])catAction(g,i,'draw')
+ assert.equal(g.winner,'Đội Cam')
+ assert.deepEqual(g.players.map(p=>p.wins||0),[1,0,0,1])
+ catAction(g,0,'start')
+ assert.equal(g.winner,null)
+ assert.deepEqual(g.players.map(p=>p.team),[1,0,0,1])
+})
+test('Mèo Nổ đồng đội · đấu máy từ 2v2 đến 5v5',()=>{
+ for(const bots of [3,5,7,9]){
+   const g={mode:'cats',players:[],version:0}
+   catAction(g,0,'join',{solo:true,teams:true,bots})
+   catAction(g,0,'start')
+   assert(modes.teamsReady(g))
+   for(let i=0;!g.winner&&i<300;i++)modes.action(g,{action:'poll',id:'0'},g.deadline)
+   assert.equal(g.players.filter(p=>p.wins).length,(bots+1)/2)
+   assert.equal(new Set(g.players.filter(p=>!p.out).map(p=>p.team)).size,1)
+ }
+})

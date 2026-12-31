@@ -323,3 +323,16 @@ body:has(.extra.cats){padding-block:12px}
  .seatFan i{width:17px;height:25px;left:calc(50% - 8.5px);top:1px;transform-origin:50% 40px;border-width:1px}
  .seatHand strong{font-size:10px;padding:1px 6px}
 }
+
+.teamChoice{display:none}
+body[data-game=cats] .teamChoice{display:grid;gap:6px}
+.teamChoice div{display:flex;gap:4px;padding:4px;border-radius:16px;background:#160a3599}
+.teamChoice button{flex:1;padding:9px;font-size:14px;background:transparent;border-radius:12px}
+.teamChoice button[aria-pressed=true]{background:#ffe476;color:#2a153f;box-shadow:0 2px #b4772d}
+.teamChoice small{position:static;color:#e3d6ff}
+.switchTeam{margin-bottom:12px}
+.teamBadge{display:inline-block;padding:2px 6px;border-radius:8px;font:850 11px/1.2 system-ui;color:#0e2441;background:#71ddff;white-space:nowrap}
+.teamBadge.team1{background:#ffac61;color:#501635}
+.roster .teamBadge{margin-left:auto}
+.seatName .teamBadge{display:block;width:fit-content;margin:3px auto 0}
+.catResult .teamBadge{margin-right:6px}

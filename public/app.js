@@ -1,4 +1,5 @@
 const $=id=>document.getElementById(id)
+let teamPlayEnabled=false
 let mode='uno',g,soloGame,busy=false,queuedInput
 const id=sessionStorage.player ||= Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')
 const colors=['Đỏ','Lam','Vàng','Lục']
@@ -36,11 +37,11 @@ function enterRoom(){
 }
 function join(code,solo){
  localStorage.nick=$('nick').value
- send('join',{code,solo,mode,publicRoom:!!$('listed').checked,bots:Number($('bots').value),name:localStorage.nick})
+ send('join',{code,solo,mode,teams:mode==='cats'&&teamPlayEnabled,publicRoom:!!$('listed').checked,bots:Number($('bots').value),name:localStorage.nick})
 }
 async function send(action,data={}){
  if(busy){
-   if(['color','uno','catch','vote','draw','tool','place','chat'].includes(action))queuedInput={version:g.version,action,data}
+   if(['color','uno','catch','vote','draw','tool','place','switchTeam','chat'].includes(action))queuedInput={version:g.version,action,data}
    return
  }
  busy=true
@@ -48,7 +49,8 @@ async function send(action,data={}){
  if(data.solo||soloGame){
    if(data.solo){
      soloGame={mode,players:[],version:0}
-     gameEngine.action(soloGame,{action,id,...data})
+     const engine=mode==='uno'?gameEngine:modes
+     engine.action(soloGame,{action,id,...data})
      action='start'
    }
    if(!(mode==='uno'?gameEngine:modes).action(soloGame,{action,id,version:soloGame.version,...data}))return
@@ -126,7 +128,8 @@ function render(){
  $('table').hidden=false
  const waiting=g.turn==null
  const bar=`<div class="toolbar"><button onclick="returnToLobby()">‹ Về sảnh</button><b>${soloGame?'Đấu máy':'Phòng '+g.code}</b></div>`
- const restart=g.me===0?'<button class="gold" onclick="send(\'start\')" '+(g.players.length<(mode==='wolves'?5:2)?'disabled':'')+'>'+(waiting?'Bắt đầu':'Chơi lại')+'</button>':'Chờ chủ phòng bắt đầu'
+ const ready=g.teams?modes.teamsReady(g):g.players.length>=(mode==='wolves'?5:2)
+ const restart=g.me===0?'<button class="gold" onclick="send(\'start\')" '+(ready?'':'disabled')+'>'+(waiting?'Bắt đầu':'Chơi lại')+'</button>':'Chờ chủ phòng bắt đầu'
  if(waiting){
    $('table').innerHTML=waitingRoom(restart)
    return
@@ -247,11 +250,21 @@ setInterval(()=>{if(g&&!soloGame&&!document.hidden)send('poll')},1200)
 function openBox(key){
  $(key).showModal()
 }
+function chooseTeams(enabled){
+ teamPlayEnabled=enabled
+ $('individual').setAttribute('aria-pressed',String(!enabled))
+ $('teamPlay').setAttribute('aria-pressed',String(enabled))
+ $('teamHint').hidden=!enabled
+ selectBots(Number($('bots').value))
+}
 function selectBots(n){
+ const teams=mode==='cats'&&teamPlayEnabled
+ if(teams)n=Math.max(3,n%2?n:n+1)
+ if($('botLabel'))$('botLabel').textContent=teams?'Số máy':'Số đối thủ'
  if(mode==='wolves')n=Math.max(4,n)
  $('bots').value=n
- $('botText').textContent=n+' máy'
- $('botChoices').innerHTML=Array.from({length:9},(_,i)=>`<button ${mode==='wolves'&&i<3?'disabled':''} aria-pressed="${n===i+1}" onclick="selectBots(${i+1})">${i+1}</button>`).join('')
+ $('botText').textContent=teams?((n+1)/2)+'v'+((n+1)/2)+' · '+n+' máy':n+' máy'
+ $('botChoices').innerHTML=Array.from({length:9},(_,i)=>`<button ${(teams&&(i<2||i%2)||mode==='wolves'&&i<3)?'disabled':''} aria-pressed="${n===i+1}" onclick="selectBots(${i+1})">${i+1}</button>`).join('')
 }
 selectBots(3)
 function readInvite(){
@@ -282,7 +295,7 @@ async function listRooms(){
  if(!list.children.length)list.textContent='Đang tìm phòng…'
  try{
    const {rooms}=await roomRequest('list')
-   list.innerHTML=rooms.length?rooms.map(r=>`<div class="roomRow"><div><b>${escapeName(r.host)}</b><small>${modes.names[r.mode]||'Uno FO'} · ${r.code} · ${r.count}/10 người</small></div><button class="create" onclick="$('directory').close();join('${r.code}',false)">Vào →</button></div>`).join(''):'<p>Chưa có phòng công khai đang chờ.</p><button onclick="$(\'directory\').close();openBox(\'createBox\')">＋ Tạo phòng mới</button>'
+   list.innerHTML=rooms.length?rooms.map(r=>`<div class="roomRow"><div><b>${escapeName(r.host)}</b><small>${modes.names[r.mode]||'Uno FO'}${r.teams?' · Đồng đội':''} · ${r.code} · ${r.count}/10 người</small></div><button class="create" onclick="$('directory').close();join('${r.code}',false)">Vào →</button></div>`).join(''):'<p>Chưa có phòng công khai đang chờ.</p><button onclick="$(\'directory\').close();openBox(\'createBox\')">＋ Tạo phòng mới</button>'
  }catch(e){list.textContent=e.message}
  finally{listing=false}
 }
@@ -313,12 +326,14 @@ function waitingRoom(restart){
  return `<section class="waiting box">
  <div class="row"><button onclick="leaveRoom()">‹ Rời phòng</button><b>${g.publicRoom?'Công khai':'Riêng tư'}</b></div>
  <p>${modes.names[mode]} · Mã phòng</p><strong>${g.code}</strong>
- <input id="inviteLink" aria-label="Liên kết mời" readonly value="${location.origin}/#${g.code}" onclick="this.select()">
+ <input id="inviteLink" aria-label="Liên kết mời" readonly value="${location.origin}/?game=${mode}#${g.code}" onclick="this.select()">
  <div class="onlineActions"><button class="create" onclick="invite(true)">↗ Mời bạn bè</button><button onclick="invite(false)">Sao chép link</button></div>
  <div id="inviteStatus" role="status">${navigator.share?'Chọn ứng dụng để gửi lời mời.':'Sao chép liên kết để gửi qua ứng dụng nhắn tin.'}</div>
  <h3>Người chơi · ${g.players.length}/10</h3>
- <div class="roster">${g.players.map((p,i)=>`<div>${face(i)}${escapeName(p.name)}${i===g.me?' (bạn)':''}${i===0?' ★':''}</div>`).join('')}</div>
- ${g.players.length<modes.min(mode)?'<p>Cần ít nhất '+modes.min(mode)+' người để bắt đầu.</p>':''}
+ ${g.teams?`<p>Đồng đội · ${modes.teamsReady(g)?'Hai đội đã cân bằng':'Cần hai đội bằng nhau, mỗi đội 2–5 người'}</p>
+ <button class="switchTeam" onclick="send('switchTeam')">⇄ Sang đội ${modes.teamNames[1-g.players[g.me].team]}</button>`:''}
+ <div class="roster">${g.players.map((p,i)=>`<div>${face(i)}${escapeName(p.name)}${i===g.me?' (bạn)':''}${i===0?' ★':''}${g.teams?teamBadge(p.team):''}</div>`).join('')}</div>
+ ${!g.teams&&g.players.length<modes.min(mode)?'<p>Cần ít nhất '+modes.min(mode)+' người để bắt đầu.</p>':''}
  ${restart}</section>`
 }
 

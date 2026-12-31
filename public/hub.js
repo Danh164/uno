@@ -4,7 +4,9 @@ const games={
  cats:{tag:'Soi ba lá, tránh bom, sống sót đến cuối!',rules:`
  <h2>🐱 Mèo Nổ</h2><p>2–10 người · 20 giây mỗi lượt</p>
  <h3>Một chồng bài chung</h3>
- <p>Mỗi người nhận 1 lá Gỡ bom và 7 lá hành động ngẫu nhiên. Số bom bằng số người trừ một. Người sống sót cuối cùng thắng.</p>
+ <p>Mỗi người nhận 1 lá Gỡ bom và 7 lá hành động ngẫu nhiên. Số bom bằng số người trừ một. Chơi cá nhân, người sống sót cuối cùng thắng.</p>
+ <p>Đồng đội gồm hai đội Xanh và Cam, mỗi đội 2–5 người. Đổi đội trong phòng chờ trước khi bắt đầu. Khi đối phương bị loại hết, mọi thành viên đội thắng đều nhận sao. Bài và kết quả soi vẫn là bí mật riêng.</p>
+
  <p>Đánh tùy ý rồi rút một lá để hết lượt. Hết giờ sẽ tự rút. Bài rút thường chỉ mình bạn thấy.</p>
  <p>Soi bài cho bạn xem tối đa 3 lá đầu theo thứ tự. Xáo bài trộn lại chồng rút và xóa kết quả soi.</p>
  <p>Bỏ lượt kết thúc lượt mà không rút. Đảo chiều cũng bỏ lượt và đổi hướng chơi. Rút đáy lấy lá cuối thay cho lá đầu rồi kết thúc lượt.</p>

@@ -75,7 +75,11 @@ window.addEventListener('load',()=>{
 <div class="choice" aria-live="polite"><h2></h2><p></p></div>
 <label for="nick">Tên người chơi</label>
 <input id="nick" placeholder="Nhập tên của bạn" maxlength="18">
-<div class="row"><b>Số đối thủ</b><output id="botText">3 máy</output></div>
+<div class="teamChoice">
+ <div role="group" aria-label="Chế độ Mèo Nổ"><button id="individual" aria-pressed="true" onclick="chooseTeams(false)">Cá nhân</button><button id="teamPlay" aria-pressed="false" onclick="chooseTeams(true)">Đồng đội</button></div>
+ <small id="teamHint" hidden>Hai đội Xanh và Cam · 2v2 đến 5v5</small>
+</div>
+<div class="row"><b id="botLabel">Số đối thủ</b><output id="botText">3 máy</output></div>
 <input id="bots" type="hidden" value="3"><div id="botChoices" role="group" aria-label="Số máy"></div>
 <button class="gold" onclick="join('',true)">▶　Chơi với máy</button>
 <div class="divider">CHƠI CÙNG BẠN BÈ</div>

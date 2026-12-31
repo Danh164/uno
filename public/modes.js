@@ -14,6 +14,9 @@ const modes=(()=>{
  const roles={wolf:'🐺 Ma sói',guard:'🛡️ Bảo vệ',seer:'🔮 Tiên tri',villager:'🌾 Dân làng'}
  const items={shield:'Gỡ bom',scan:'Soi bài',skip:'Bỏ lượt',reverse:'Đảo chiều',bottom:'Rút đáy',shuffle:'Xáo bài',bomb:'Bom!'}
  const min=mode=>mode==='wolves'?5:2
+ const teamNames=['Xanh','Cam']
+ const teamSize=(g,team)=>g.players.filter(p=>p.team===team).length
+ const teamsReady=g=>g.players.length>=4&&teamSize(g,0)===teamSize(g,1)
  const alive=g=>g.players.map((p,i)=>i).filter(i=>!g.players[i].out)
  const log=(g,text)=>{g.note=text;g.events=[text,...g.events].slice(0,16)}
  function end(g,winner,winners){
@@ -50,6 +53,13 @@ const modes=(()=>{
  }
  function nextCat(g,now){
    const left=alive(g)
+   if(g.teams){
+     const team=g.players[left[0]].team
+     if(left.every(i=>g.players[i].team===team)){
+       const winners=g.players.flatMap((p,i)=>p.team===team?[i]:[])
+       return end(g,'Đội '+teamNames[team],winners)
+     }
+   }
    if(left.length===1)return end(g,g.players[left[0]].name,left)
    if(g.catDir===-1)left.reverse()
    g.turn=left.find(i=>(i-g.turn)*g.catDir>0)??left[0]
@@ -174,11 +184,25 @@ const modes=(()=>{
    }
    if(b.action==='join'){
      if(g.players.some(p=>p.id===b.id))return false
-     return core.action(g,b,now)
+     const first=!g.players.length
+     const joined=core.action(g,b,now)
+     if(first&&g.mode==='cats')g.teams=b.teams===true
+     if(g.teams)for(const p of g.players){
+       if(p.team==null)p.team=teamSize(g,0)<=teamSize(g,1)?0:1
+     }
+     return joined
    }
    const i=g.players.findIndex(p=>p.id===b.id)
    check(i>=0,'Bạn chưa vào phòng')
+   if(b.action==='switchTeam'){
+     check(g.teams&&g.turn==null&&b.version===g.version,'Phòng đã thay đổi')
+     const team=1-g.players[i].team
+     check(teamSize(g,team)<5,'Đội đã đủ 5 người')
+     g.players[i].team=team
+     return true
+   }
    if(b.action==='start'){
+     check(!g.teams||teamsReady(g),'Cần hai đội bằng nhau, mỗi đội từ 2 đến 5 người')
      check(i===0&&g.players.length>=min(g.mode)&&(g.turn==null||g.winner))
      start(g,now)
      return true
@@ -221,7 +245,7 @@ const modes=(()=>{
    const p=g.players[me]
    const wolves=g.mode==='wolves'
    const active=g.turn!=null&&!g.winner
-   return {mode:g.mode,me,version:g.version,turn:g.turn,deadline:g.deadline,winner:g.winner,note:g.note,
+   return {mode:g.mode,teams:g.teams,me,version:g.version,turn:g.turn,deadline:g.deadline,winner:g.winner,note:g.note,
      events:g.events,round:g.round,phase:g.phase,day:g.day,messages:g.messages,
      catDir:g.catDir,placing:g.placing,deckCount:g.catDeck?.length,bombs:g.catDeck?.filter(k=>k==='bomb').length,
      catEvent:g.catEvent?.type==='draw'&&g.catEvent.actor!==me&&g.catEvent.card!=='bomb'
@@ -229,9 +253,9 @@ const modes=(()=>{
      hand:p.cards,memo:p.memo,
      voted:g.votes?.[me],choices:wolves&&active?choices(g,me):[],
      players:g.players.map((q,i)=>({name:q.name,wins:q.wins||0,out:q.out,
-       ...(g.mode==='cats'?{count:q.cards?.length,saves:q.saves,toolsUsed:q.toolsUsed}:{}),
+       ...(g.mode==='cats'?{team:q.team,count:q.cards?.length,saves:q.saves,toolsUsed:q.toolsUsed}:{}),
        role:i===me||g.winner||(p.role==='wolf'&&q.role==='wolf')?q.role:undefined}))}
  }
- return {action,view,names,roles,items,min}
+ return {action,view,names,roles,items,min,teamNames,teamsReady}
 })()
 if(typeof module==='object')module.exports=modes

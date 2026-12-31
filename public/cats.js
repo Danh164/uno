@@ -40,11 +40,14 @@ function seatHand(count){
    <div class="seatFan" aria-hidden="true">${backs}</div><strong>${count} lá</strong>
  </div>`
 }
+function teamBadge(team){
+ return `<em class="teamBadge team${team}">${modes.teamNames[team]}</em>`
+}
 function catPlayer(p,i,next){
  const active=i===g.turn&&!g.winner
  return `<div class="catPlayer ${i===next?'upNext':''} ${active?'playing':''} ${p.out?'eliminated':''}" ${active?'aria-current="true"':''}>
  ${face(i)}<div class="seatName"><b>${i===g.me?'Bạn':escapeName(p.name)}</b>
- <span>★ ${p.wins}</span></div>
+ <span>★ ${p.wins}</span>${g.teams?teamBadge(p.team):''}</div>
  ${p.out?'<strong class="seatOut">Đã loại</strong>':seatHand(p.count)}</div>`
 }
 function catCenter(mine){
@@ -102,7 +105,7 @@ function catResult(restart){
  return `<section class="catResult"><div class="catAward">${catArt('ginger')}</div>
  <h2>${escapeName(g.winner)} thắng!</h2>
  <p>${escapeName(g.note)}</p><div class="catHonors">${awards}</div>
- <div class="scores">${rows.map(p=>`<div>${escapeName(p.name)}${p.out?' · Đã loại':''}<span>★ ${p.wins}　🃏 ${p.count}</span></div>`).join('')}</div>
+ <div class="scores">${rows.map(p=>`<div>${g.teams?teamBadge(p.team):''}${escapeName(p.name)}${p.out?' · Đã loại':''}<span>★ ${p.wins}　🃏 ${p.count}</span></div>`).join('')}</div>
  ${restart} <button onclick="returnToLobby()">Về sảnh</button></section>`
 }
 function renderCats(restart){
@@ -126,7 +129,7 @@ function renderCats(restart){
  <section class="catBar"><button onclick="returnToLobby()">‹ Về sảnh</button>
  <h2>MÈO NỔ</h2><details ${open?'open':''}><summary>Nhật ký</summary><div>${g.events.map(e=>'<p>'+escapeName(e)+'</p>').join('')}</div></details></section>
  ${g.winner?catResult(restart):`
- <div class="catLine"><span>${alive}/${g.players.length} còn chơi</span><span>💣 ${g.bombs??'?'}/${total} lá</span></div>
+ <div class="catLine">${g.teams?[0,1].map(team=>`<span>${teamBadge(team)} ${g.players.filter(p=>!p.out&&p.team===team).length}</span>`).join(''):`<span>${alive}/${g.players.length} còn chơi</span>`}<span>💣 ${g.bombs??'?'}/${total} lá</span></div>
  <div class="catFlow ${backwards?'backwards':''} ${active?.type==='reverse'?'turned':''}" role="status">
  <strong>${backwards?'Từ phải sang trái':'Từ trái sang phải'}</strong>
  <div class="seatFlow">
