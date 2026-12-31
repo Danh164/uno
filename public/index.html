@@ -1,6 +1,18 @@
 <!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Uno FO</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/cats.css">
+<div id="splash" role="status"><img src="/icon.svg" width="96" alt=""><strong>Uno FO</strong><div></div>Đang chuẩn bị bàn chơi…</div>
+<script>
+window.addEventListener('load',()=>{
+ const splash=document.getElementById('splash')
+ if(typeof selectMode!=='function'){
+   splash.innerHTML='<strong>Chưa tải được game</strong><button onclick="location.reload()">Tải lại</button>'
+   return
+ }
+ splash.classList.add('ready')
+ setTimeout(()=>splash.remove(),450)
+})
+</script>
 <header><span><img src="/icon.svg" alt="" width="36"> Uno FO</span><nav aria-label="Tùy chọn bàn chơi">
 <button id="music" aria-label="Nhạc nền">♫</button>
 <button id="sound" aria-label="Âm thanh hiệu ứng">🔊</button>
@@ -33,9 +45,27 @@
 <p>Bộ 108 lá gồm 4 màu, mỗi màu có hai bản của từng số 0–9 và ba ký hiệu đặc biệt. Có thêm 4 lá +4 đổi màu. Khi hết bài rút, giữ lá trên cùng và xáo lại phần còn lại.</p>
 </div></details>
 </nav></header>
-<main id="home"><section class="hero"><div class="fan" id="fan"></div><h1>Uno FO</h1><p>Ghép màu, nối số, hết bài là thắng!</p></section>
+<main id="home"><section class="library">
+<h1>Chọn trò chơi</h1>
+<div class="gameTabs" role="group" aria-label="Chọn trò chơi">
+<button onclick="selectMode('uno')"><i aria-hidden="true"><em>7</em><em>3</em><em>8</em></i><b>Uno FO</b><span>2–10 người</span></button>
+<button onclick="selectMode('cats')"><i aria-hidden="true"></i><b>Mèo Nổ</b><span>2–10 người</span></button>
+<button onclick="selectMode('wolves')">
+<svg aria-hidden="true" viewBox="0 0 180 140">
+<circle cx="91" cy="80" r="68" fill="#adf5ff"/>
+<circle cx="125" cy="47" r="13" fill="#88ddeb"/>
+<path fill="#171438" d="M20 140L46 97 29 100 47 73 41 9 80 36 105 36 144 9 137 73 155 100 138 97 165 140Z"/>
+<path fill="#776add" d="M51 29L55 65 71 48ZM134 29L130 65 114 48Z"/>
+<path fill="#595cbd" d="M92 41L74 53 50 73 74 95 92 126 111 95 134 73 110 53Z"/>
+<path fill="#393786" d="M92 41V126L111 95 134 73 110 53Z"/>
+<path fill="#171438" d="M42 61L85 82 78 98 52 81ZM142 61L99 82 106 98 132 81Z"/>
+<path fill="#ffdf51" d="M56 74L81 84Q64 90 56 74M128 74L103 84Q120 90 128 74"/>
+<path fill="#c2e4ff" d="M40 84L69 95 84 90 92 99 100 90 115 95 144 84 124 108 133 107 92 138 51 107 60 108Z"/>
+<path fill="#171438" d="M79 105Q92 99 105 105L92 118Z"/>
+</svg><b>Ma Sói</b><span>5–10 người</span></button>
+</div></section>
 <section class="panel">
-<div class="gameTabs" aria-label="Chọn trò chơi"><button onclick="selectMode('uno')">🃏<b>Uno FO</b></button><button onclick="selectMode('cats')"><i class="catThumb"></i><b>Mèo Nổ</b></button><button onclick="selectMode('wolves')">🐺<b>Ma Sói</b></button></div>
+<div class="choice" aria-live="polite"><h2></h2><p></p></div>
 <label for="nick">Tên người chơi</label>
 <input id="nick" placeholder="Nhập tên của bạn" maxlength="18">
 <div class="row"><b>Số đối thủ</b><output id="botText">3 máy</output></div>

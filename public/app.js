@@ -22,7 +22,6 @@ function card(c,i,angle){
  const can=i!=null&&!g.winner&&g.turn===g.me&&gameEngine.playable(g,g.hand,i)
  return '<button class="card '+(wild?'wild':'')+'" aria-label="'+(wild?'Đổi màu':colors[gameEngine.suit(c)])+' '+label+'" style="--color:'+(color||'#271949')+';--angle:'+angle+'deg;'+(i==null?'opacity:1':'')+'" '+(can?'onclick="play('+i+')"':'disabled')+'><small>'+label+'</small>'+center+'<em>'+(['↻','','','','','','','','','✦','⊘','+2','⇄','+4'][gameEngine.rank(c)]||label)+'</em></button>'
 }
-$('fan').innerHTML=card(19,null,-27)+card(27,null,27)+card(8,null,0)
 $('nick').value=localStorage.nick||''
 function enterRoom(){
  const code=$('room').value.trim().toUpperCase()

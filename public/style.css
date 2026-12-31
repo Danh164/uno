@@ -509,3 +509,63 @@ nav .guide b{width:26px;height:34px;font-size:15px}
  .extra .row>b{font-size:16px}
  .extra .row button,.tools button{font-size:12px;padding:8px}
 }
+
+/* Sảnh trò chơi */
+#splash{position:fixed;inset:0;z-index:9999;display:grid;place-content:center;justify-items:center;background:radial-gradient(ellipse,#542495,#170c40 69%);color:#e3d8ff;font-weight:650;font-size:14px;transition:opacity .38s}
+#splash.ready{opacity:0;pointer-events:none}
+#splash strong,.library h1,.choice h2{font:1000 38px/1.15 system-ui;letter-spacing:-1.5px;color:#fff9ed;text-shadow:0 4px #1c0a44;transform:none;margin:0}
+#splash strong{font-size:47px;color:#ffe471;margin:14px}
+#splash div{width:215px;height:7px;background:#130934;border-radius:10px;margin:10px 0 15px;overflow:hidden}
+#splash div:before{content:'';display:block;height:100%;background:linear-gradient(90deg,#ff9060,#ffe96f);border-radius:inherit}
+@media(prefers-reduced-motion:no-preference){
+ #splash img{animation:levitate 1.4s ease-in-out infinite alternate}
+ #splash:not(.ready) div:before{animation:loadingBar 1.25s ease-in-out infinite}
+ @keyframes levitate{to{transform:translateY(-10px) rotate(9deg);filter:drop-shadow(0 10px 22px #a578ff)}}
+ @keyframes loadingBar{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+}
+body:has(#home:not([hidden])){background:radial-gradient(circle at 8% 30%,#fff6 1px,transparent 1.7px) 0 0/129px 157px,radial-gradient(ellipse at 24% 41%,var(--edge),var(--deep) 75%) fixed}
+#home{grid-template-columns:1.05fr 1fr;gap:40px;max-width:990px}
+.library{text-align:left;min-width:0}
+.library h1{margin-bottom:22px;text-align:left}
+.gameTabs{display:grid;grid-template-columns:100%;gap:16px}
+.library .gameTabs button{position:relative;isolation:isolate;overflow:hidden;height:151px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:9px;background:radial-gradient(ellipse at 80% 45%,var(--light),var(--dark) 78%);border:2px solid #ffffff42;border-radius:24px;padding:0 6%;color:white;box-shadow:0 6px #10092688,inset 0 2px #fff2;transition:transform .22s,border-color .22s}
+.gameTabs button:first-child{--light:#fe697b;--dark:#ad1157}
+.gameTabs button:nth-child(2){--light:#ffdd58;--dark:#b03c10}
+.gameTabs button:last-child{--light:#5194fa;--dark:#202276}
+.library .gameTabs button:before{content:'';position:absolute;inset:0;z-index:-2;background:repeating-conic-gradient(from 5deg at 78% 57%,#fff2 0 8deg,transparent 9deg 21deg);mask-image:linear-gradient(90deg,transparent,#000)}
+.library .gameTabs button[aria-pressed=true]{border-color:#ffe96a;box-shadow:0 0 0 2px #ffbd39,0 6px 0 #7a3c26,0 0 22px #ffbc3733}
+.gameTabs button[aria-pressed=true]:after{content:'✓';position:absolute;top:9px;right:9px;border-radius:50%;width:28px;line-height:28px;font-size:18px;background:#ffe96a;color:#271744;box-shadow:0 2px 6px #0006}
+.library .gameTabs b{font:1000 italic clamp(30px,3.4vw,44px)/1.15 system-ui;letter-spacing:-1.6px;text-shadow:0 4px #210e43aa}
+.gameTabs span{font:750 13px system-ui;padding:4px 11px;background:#10073055;border-radius:20px}
+.gameTabs i,.gameTabs svg{position:absolute;right:1%;width:49%;bottom:-2%;z-index:-1;transition:scale .28s}
+.gameTabs button:nth-child(2) i{height:100%;background:url('/cats.jpg') 0 10%/302% auto;mask-image:linear-gradient(90deg,transparent,black 26%);right:0}
+.gameTabs button:first-child i{height:100%;transform:rotate(9deg)}
+.gameTabs em{position:absolute;top:15%;left:30%;width:41%;aspect-ratio:2/3;display:grid;place-items:center;border:5px solid ivory;border-radius:14%;background:#ff354d;font:1000 italic 60px system-ui;text-shadow:0 4px #0005;box-shadow:0 6px 11px #340a4888}
+.gameTabs em:first-child{background:#3682fa;transform:translate(-53%,18%) rotate(-28deg)}
+.gameTabs em:nth-child(2){background:#ffb814;transform:translate(53%,16%) rotate(28deg)}
+.gameTabs em:before{content:'';position:absolute;inset:15% 6%;border:2px solid #fffa;border-radius:50%;transform:rotate(19deg)}
+#home .panel{border:1px solid #ffffff45;padding:25px;gap:12px}
+.choice{text-align:left;border-bottom:1px solid #fff3;padding-bottom:15px}
+.choice h2{font-size:30px;color:#ffe672}
+.choice p{margin:6px 0 0;font-size:14px;color:#fff}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .library .gameTabs button:hover{transform:translateY(-4px)}
+ .gameTabs button:hover :is(i,svg){scale:1.08}
+}
+@media(max-width:820px){
+ #home{grid-template-columns:100%;max-width:490px;gap:18px}
+ .library h1{font-size:26px;margin:0 0 13px}
+ .gameTabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+ .library .gameTabs button{height:clamp(127px,36vw,172px);align-items:center;justify-content:flex-end;padding:0 0 8px;gap:2px;border-radius:16px}
+ .library .gameTabs b{font-size:clamp(17px,5vw,24px);letter-spacing:-.6px}
+ .gameTabs span{font-size:10px;padding:2px 5px}
+ .gameTabs i,.gameTabs svg{width:100%;right:0;top:0}
+ .gameTabs button:nth-child(2) i{mask-image:linear-gradient(black 42%,transparent 76%)}
+ .gameTabs button:first-child i{height:64%;width:86%;right:7%}
+ .gameTabs em{font-size:clamp(23px,7vw,37px);border-width:3px}
+ .gameTabs button[aria-pressed=true]:after{width:20px;line-height:20px;font-size:14px;top:4px;right:4px}
+ #home .panel{padding:15px;gap:10px}
+ .choice{padding-bottom:10px}
+ .choice h2{font-size:21px;letter-spacing:-.6px}
+ .choice p{font-size:13px}
+}

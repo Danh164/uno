@@ -1,7 +1,6 @@
 const initialRules=$('rules').innerHTML
-const initialFan=$('fan').innerHTML
 const games={
- uno:{fan:initialFan,tag:'Ghép màu, nối số, hết bài là thắng!',rules:initialRules},
+ uno:{tag:'Ghép màu, nối số, hết bài là thắng!',rules:initialRules},
  cats:{tag:'Hai chồng bài, một đàn mèo săn cá.',rules:`
  <h2>🐱 Mèo Nổ</h2><p>2–10 người · 20 giây mỗi lượt</p>
  <h3>Rút một lá bên trái hoặc phải</h3>
@@ -10,7 +9,7 @@ const games={
  <p>Bắt đầu với 5 lá gồm Khiên tự động và 4 dụng cụ. Bạn có thể dùng nhiều dụng cụ rồi rút một lá để kết thúc lượt.</p>
  <p>Xáo bài trộn chung rồi chia lại theo kích thước cũ và xóa kết quả soi. Đảo chiều đổi thứ tự từ lượt kế tiếp khi còn ít nhất 3 người. Ván 2 người nhận thêm Soi bài thay Đảo chiều. Mỗi lá dùng một lần.</p>
  <p>🔦 Soi hai lá trên cùng rồi quyết định. 🔀 Đổi vị trí hai lá trên cùng. Mỗi dụng cụ dùng một lần trước khi rút. Chỉ bạn thấy kết quả soi. Đồng hồ báo tỉ lệ bom trên tổng số lá còn lại ở cả hai chồng. Hết giờ, máy tự rút.</p>`},
- wolves:{fan:'🐺',tag:'Giữ kín vai trò, tìm sói trước bình minh.',rules:`
+ wolves:{tag:'Giữ kín vai trò, tìm sói trước bình minh.',rules:`
  <h2>🌙 Ma Sói</h2><p>5–10 người · Từ 7 người có 2 sói.</p>
  <h3>Ban đêm · 25 giây</h3><p>🐺 Sói chọn nạn nhân. 🔮 Tiên tri soi một người. 🛡️ Bảo vệ cứu một người, không bảo vệ cùng người hai đêm liền. 🌾 Dân làng ngủ.</p>
  <h3>Ban ngày · 60 giây</h3><p>Thảo luận và bỏ phiếu loại một người. Mỗi người chốt phiếu một lần. Hòa phiếu thì không ai bị loại. Hết giờ người chưa chọn sẽ bỏ phiếu trắng. Khi tất cả đã chọn, trò chơi chuyển giai đoạn.</p>
@@ -21,10 +20,9 @@ function selectMode(key){
  const data=games[key]
  document.body.dataset.game=key
  document.title=key==='uno'?'Uno FO':modes.names[key]+' · Uno FO'
- document.querySelector('.hero h1').textContent=modes.names[key]
- document.querySelector('.hero p').textContent=data.tag
+ document.querySelector('.choice h2').textContent=modes.names[key]
+ document.querySelector('.choice p').textContent=data.tag
  $('rules').innerHTML=data.rules
- $('fan').innerHTML=key==='cats'?catHero():key==='uno'?data.fan:'<div class="mascot">'+data.fan+'</div>'
  document.querySelectorAll('.gameTabs button').forEach((btn,i)=>btn.setAttribute('aria-pressed',Object.keys(games)[i]===key))
  selectBots(Number($('bots').value))
 }
