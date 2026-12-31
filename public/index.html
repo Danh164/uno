@@ -1,15 +1,34 @@
 <!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sắc Bài</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
-<header><span><img src="/icon.svg" alt="" width="36"> Sắc Bài</span><nav><button id="theme" onclick="openBox('scenes')">Tinh vân</button> <button onclick="openBox('rules')">ⓘ Luật chơi</button></nav></header>
-<dialog class="box" id="scenes">
-<button class="close" onclick="this.parentElement.close()" aria-label="Đóng">×</button>
-<h2>Chọn bàn chơi</h2><p>Đổi màu nền ngay cả khi đang chơi.</p>
+<header><span><img src="/icon.svg" alt="" width="36"> Sắc Bài</span><nav aria-label="Tùy chọn bàn chơi">
+<details name="quick">
+<summary id="theme">Tinh vân</summary>
+<div class="box quick" id="scenes" aria-label="Chọn bàn chơi">
 <div class="swatches">
 <button onclick="setTheme('violet')"><i>✦</i>Tinh vân</button>
 <button onclick="setTheme('ice')"><i>❄</i>Hồ băng</button>
 <button onclick="setTheme('fire')"><i>☀</i>Hỏa tinh</button>
-</div></dialog>
+</div></div></details>
+<details name="quick">
+<summary>ⓘ Luật chơi</summary>
+<div class="box quick" id="rules" tabindex="0">
+<h2>Luật Sắc Bài</h2>
+<div class="stats"><b>2–10 người</b><b>7 lá mỗi người</b><b>20 giây</b></div>
+<h3>Hết bài trước để giành sao</h3>
+<p>Đánh một lá cùng màu hoặc cùng ký hiệu với lá giữa bàn. Nếu rút bài, bạn chỉ được đánh lá vừa rút khi hợp lệ hoặc giữ lại. Hết giờ, bạn tự rút nếu chưa rút rồi chuyển lượt.</p>
+<section class="guide">
+<div><b>0</b>Đánh thêm một lượt</div>
+<div><b>9</b>Chọn màu cho lượt sau</div>
+<div><b>⊘</b>Bỏ lượt người kế tiếp</div>
+<div><b>⇄</b>Đảo chiều. Nếu có 2 người, bạn đi tiếp.</div>
+<div><b>+2</b>Người kế tiếp rút 2 lá và mất lượt. Không cộng dồn.</div>
+<div><b>+4</b>Chỉ đánh khi không có lá cùng màu đang chơi. Chọn màu mới. Người kế tiếp rút 4 lá và mất lượt.</div>
+</section>
+<p>Không chồng lá phạt. Máy tự kiểm tra +4. Lá cuối vẫn gây phạt trước khi tính thắng.</p>
+<p>Bộ 108 lá gồm 4 màu, mỗi màu có hai bản của từng số 0–9 và ba ký hiệu đặc biệt. Có thêm 4 lá +4 đổi màu. Khi hết bài rút, giữ lá trên cùng và xáo lại phần còn lại.</p>
+</div></details>
+</nav></header>
 <main id="home"><section class="hero"><div class="fan" id="fan"></div><h1>SẮC BÀI</h1><p>Ghép màu, nối số, hết bài là thắng!</p></section>
 <section class="panel">
 <label for="nick">Tên người chơi</label>
@@ -34,21 +53,4 @@
 <div id="roomList" aria-live="polite"></div></dialog>
 <dialog id="palette"><h2>Chọn màu tiếp theo</h2><div class="choices"><button data-c="0" onclick="choose(0)">● Đỏ</button><button data-c="1" onclick="choose(1)">● Lam</button><button data-c="2" onclick="choose(2)">● Vàng</button><button data-c="3" onclick="choose(3)">● Lục</button></div><button onclick="palette.close()">Hủy</button></dialog>
 <main id="table" hidden></main>
-<dialog class="box" id="rules">
-<button class="close" onclick="this.parentElement.close()" aria-label="Đóng">×</button>
-<h2>Luật Sắc Bài</h2>
-<div class="stats"><b>2–10 người</b><b>7 lá mỗi người</b><b>20 giây</b></div>
-<h3>Hết bài trước để giành sao</h3>
-<p>Đánh một lá cùng màu hoặc cùng ký hiệu với lá giữa bàn. Nếu rút bài, bạn chỉ được đánh lá vừa rút khi hợp lệ hoặc giữ lại. Hết giờ, bạn tự rút nếu chưa rút rồi chuyển lượt.</p>
-<section class="guide">
-<div><b>0</b>Đánh thêm một lượt</div>
-<div><b>9</b>Chọn màu cho lượt sau</div>
-<div><b>⊘</b>Bỏ lượt người kế tiếp</div>
-<div><b>⇄</b>Đảo chiều. Nếu có 2 người, bạn đi tiếp.</div>
-<div><b>+2</b>Người kế tiếp rút 2 lá và mất lượt. Không cộng dồn.</div>
-<div><b>+4</b>Chỉ đánh khi không có lá cùng màu đang chơi. Chọn màu mới. Người kế tiếp rút 4 lá và mất lượt.</div>
-</section>
-<p>Không chồng lá phạt. Máy tự kiểm tra +4. Lá cuối vẫn gây phạt trước khi tính thắng.</p>
-<p>Bộ 108 lá gồm 4 màu, mỗi màu có hai bản của từng số 0–9 và ba ký hiệu đặc biệt. Có thêm 4 lá +4 đổi màu. Khi hết bài rút, giữ lá trên cùng và xáo lại phần còn lại.</p>
-<button class="gold" onclick="this.parentElement.close()">Đã hiểu</button></dialog>
 <script src="/engine.js"></script><script src="/app.js"></script></html>

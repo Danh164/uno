@@ -66,7 +66,8 @@ async function send(action,data={}){
 function setTheme(value){
  $('theme').textContent={violet:'✦ Tinh vân',ice:'❄ Hồ băng',fire:'☀ Hỏa tinh'}[value]
  $('scenes').querySelectorAll?.('.swatches button').forEach((button,i)=>button.setAttribute('aria-pressed',['violet','ice','fire'][i]===value))
- if($('scenes').open)$('scenes').close()
+ const menu=$('scenes').closest?.('details')
+ if(menu?.open){menu.open=false;$('theme').focus()}
  localStorage.scene=value
  if(document.documentElement)document.documentElement.dataset.scene=value
 }
@@ -303,3 +304,17 @@ function showEffects(){
    }
  }
 }
+
+function closeQuickMenu(event){
+ const menu=document.querySelector('nav details[open]')
+ if(!menu)return
+ if(event.key==='Escape'){
+   menu.open=false
+   menu.querySelector('summary').focus()
+ }else if(!menu.contains(event.target))menu.open=false
+}
+document.addEventListener?.('pointerdown',closeQuickMenu)
+document.addEventListener?.('focusin',closeQuickMenu)
+document.addEventListener?.('keydown',event=>{
+ if(event.key==='Escape')closeQuickMenu(event)
+})
