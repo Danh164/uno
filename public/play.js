@@ -723,31 +723,114 @@ function kickHorse({i,j,from},delay,place){
    ],delay,480)
  }
 }
-function trackPanel(){
- const a=g.board,n=5,mine=g.turn===g.me
- let cells=''
- for(let k=0;k<4*n;k++){
-   const x=k<n?k:k<2*n?n:k<3*n?3*n-k:0
-   const y=k<n?0:k<2*n?k-n:k<3*n?n:4*n-k
-   const lot=a.lots?.[k]
-   const tint=seatColors[lot?.owner]
-   const tokens=g.players.map((p,i)=>{
-     if(p.out)return ''
-     if(p.pos!==k)return ''
-     return `<b style="color:${seatColors[i]}">●</b>`
-   }).join('')
-   const label=party.tiles[k]
-   const cost=lot?'♜'+(lot.level+1)+' · '+party.rent(k,lot.level):['Quỹ','Chợ','Bến'].includes(label)?'':party.price(k)
-   cells+=`<div style="grid-area:${y+1}/${x+1};--land:${tint||'#302950'}">${label}<small>${cost}</small><div>${tokens}</div></div>`
+function cityRun(a,to){
+ if(!a.rolled||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ const token=$('cityPin'+a.last)
+ if(!token)return
+ const cells=document.querySelectorAll('.cityLot')
+ const end=token.getBoundingClientRect()
+ const ghost=token.cloneNode(true)
+ ghost.removeAttribute('id')
+ ghost.className='cityRunner'
+ Object.assign(ghost.style,{left:end.left+'px',top:end.top+'px',width:end.width+'px',fontSize:getComputedStyle(token).fontSize})
+ document.querySelector('.cityRoom').append(ghost)
+ token.style.visibility='hidden'
+ const frames=Array.from({length:a.die+1},(_,i)=>{
+   const index=(to-a.die+i+cells.length)%cells.length
+   const r=cells[index].getBoundingClientRect()
+   return {transform:i===a.die?'none':`translate(${r.left+r.width/2-end.left-end.width/2}px,${r.top+r.height/2-end.top-end.height/2}px) scale(1.18)`}
+ })
+ ghost.animate(frames,{duration:155*a.die,delay:240,fill:'backwards'}).onfinish=()=>{
+   ghost.remove()
+   token.style.visibility=''
  }
- const p=g.players[g.turn]
- let controls=`<button class="gold" onclick="playMove('roll')">Tung xúc xắc</button>`
- if(a.offer)controls=`<button class="gold" onclick="playMove('buy')">${a.lots[p.pos]?'Nâng cấp':'Mua'} · ${a.offer}</button><button onclick="playMove('pass')">Bỏ qua</button>`
- return `<div class="trackGrid ${mode}" style="--n:${n+1}">${cells}<section>
- <strong>${'Vòng '+a.cycle+'/20'}</strong>
- <div class="dice">${a.die?'⚀⚁⚂⚃⚄⚅'[a.die-1]:'🎲'}</div>
- <b>${party.tiles[p.pos]+' · Ví '+p.cash}</b>
- <div class="actions">${mine?controls:'Chờ '+escapeName(p.name)}</div></section></div>`
+}
+const cityLevels=['Nhà phố','Biệt thự','Cao ốc']
+const cityMoney=n=>n.toLocaleString('vi-VN')
+const citySpecial=k=>party.tax(k)?'−'+party.tax(k):k===0?'+350':k===10?'+200':party.tiles[k]==='Quỹ'?'± ?':''
+function cityBuilding(level){
+ const height=level<0?0:[12,22,35][level]
+ const y=40-height
+ const windows=Array.from({length:level+1},(_,r)=>`<path d="M17 ${y+5+r*9}l4 2m5 2 4 2m8 -1 4 -2m5 -2 4 -2" stroke="#fff4a5" stroke-width="5"/>`).join('')
+ return `<svg class="estate" viewBox="0 -10 68 72" aria-hidden="true">
+ <path fill="#205d69" d="M1 38v6l33 17 33-17v-6Z"/>
+ <path fill="#63cd9b" stroke="#d4ffe4" stroke-width="2" d="M2 38l32-16 32 16-32 16Z"/>
+ ${level<0?`<path d="M13 38l21-10 21 10-21 10Z" fill="#399980" stroke="white" stroke-dasharray="4 2"/>
+ <path d="M33 38V11" stroke="#674b39" stroke-width="3"/><path fill="#ff654a" d="M34 10l20 6-20 7Z"/>`:`
+ <path fill="#e8f4fa" d="M12 ${y}l22 11v${height}L12 40Z"/>
+ <path fill="#34709d" d="M34 ${y+11}l22-11v${height}L34 51Z"/>
+ <path fill="#224967" d="M15 ${y+1}l17 9v${height-2}l-17-9Z"/>
+ ${windows}
+ <path fill="currentColor" stroke="#fff9" d="M8 ${y}l26-13 26 13-26 13Z"/>
+ ${level<2?`<path fill="#03245366" d="M34 ${y-13}l26 13-26 13Z"/><path fill="#fff7" d="M8 ${y}l26-13v8Z"/>`:`<path d="M22 5l12-6 12 6-12 6Z" fill="#fbf5e2"/>`}`}
+ </svg>`
+}
+function cityDetails(k){
+ const lot=g.board.lots[k],special=citySpecial(k)
+ const title=party.tiles[k]
+ if(special)return `<h3>${title} <em>${special}</em></h3><p>${party.tax(k)?'Nộp thuế khi dừng ở ô này.':k===0?'Nhận 350 mỗi lần đi qua hoặc dừng tại Bến.':k===10?'Nhận 200 khi ghé Chợ.':'Thưởng 150 hoặc 250 · Phạt 80 hoặc 120.'}</p>`
+ const owner=lot?escapeName(g.players[lot.owner].name):'Chưa có chủ'
+ return `<h3>${title} <em>${owner}</em></h3>
+ <div class="cityRates"><b>Cấp nhà</b><b>Chi phí</b><b>Thuê / lượt</b>
+ ${cityLevels.map((label,l)=>`<div class="${lot?.level===l?'built':''}"><span>${label}</span><span>${l?'+'+party.price(k)/2:'Mua '+party.price(k)}</span><strong>${party.rent(k,l)}</strong></div>`).join('')}</div>
+ ${lot?`<small>Đã đầu tư ${party.price(k)*(1+lot.level/2)} · ${lot.level===2?'Tối đa':'Còn '+(2-lot.level)+' lần nâng cấp'}</small>`:''}`
+}
+function inspectCity(k){
+ $('cityInfo').innerHTML=cityDetails(k)
+ document.querySelectorAll('.cityLot').forEach((btn,index)=>btn.setAttribute('aria-pressed',String(index===k)))
+}
+function cityPage(restart){
+ const openPanels=Array.from(document.querySelectorAll('.citySide details'),d=>d.open)
+ const a=g.board,p=g.players[g.turn],me=g.players[g.me],mine=g.turn===g.me
+ const last=g.players[a.last??g.turn],k=last.pos,lot=a.lots[k]
+ const lots=Object.entries(a.lots)
+ const name=i=>escapeName(g.players[i].name)
+ const cells=party.tiles.map((label,j)=>{
+   const x=j<5?j:j<10?5:j<15?15-j:0
+   const y=j<5?0:j<10?j-5:j<15?5:20-j
+   const land=a.lots[j],special=citySpecial(j)
+   const pins=g.players.map((q,i)=>q.out||q.pos!==j?'':`<i id="cityPin${i}" style="--pin:${seatColors[i]}">${i+1}</i>`).join('')
+   return `<button class="cityLot ${special?'civic':''}" style="grid-area:${y+1}/${x+1};--roof:${seatColors[land?.owner]||'#e2f8ff'}" onclick="inspectCity(${j})" aria-pressed="${j===k}">
+    <span>${label}</span>
+    ${special?`<b>${party.tax(j)?'🏛️':j===0?'⛵':j===10?'🏪':'🎁'}</b>`:cityBuilding(land?.level??-1)}
+    <small>${special||(land?'Thuê '+party.rent(j,land.level):'Mua '+party.price(j))}</small>
+    ${land?`<u>${land.owner+1}</u>`:''}<div class="cityPins">${pins}</div></button>`
+ }).join('')
+ const standings=g.players.map((q,i)=>({q,i})).sort((a,b)=>Number(a.q.out)-Number(b.q.out)||b.q.wealth-a.q.wealth)
+ const roster=standings.map(({q,i},rank)=>{
+   const owned=lots.filter(([,l])=>l.owner===i)
+   const delta=a.changes?.[i]
+   return `<div class="investor ${i===g.turn&&!g.winner?'acting':''}" style="--pin:${seatColors[i]}">
+    <i>${i+1}</i><div><b>${name(i)}${i===g.me?' · Bạn':''}</b>
+    <small>${q.out?'Phá sản':'Ví '+cityMoney(q.cash)+' · '+owned.length+' nhà'}</small></div>
+    <strong>${delta?`<small class="${delta>0?'gain':'loss'}">${delta>0?'+':''}${delta}</small>`:''}${rank===0?'♛ ':''}${cityMoney(q.wealth)}</strong></div>`
+ }).join('')
+ const buying=a.offer&&!g.winner
+ const controls=buying?`<button class="gold" onclick="playMove('buy')">${lot?'Nâng cấp':'Mua nhà'} · ${a.offer}</button><button onclick="playMove('pass')">Bỏ qua</button>`:`<button class="gold" onclick="playMove('roll')">Tung xúc xắc</button>`
+ const next=lot?lot.level+1:0
+ const action=g.winner?(g.me===0?restart:'Chờ chủ phòng mở ván mới'):mine?controls:'Chờ '+name(g.turn)
+ const owned=lots.filter(([,l])=>l.owner===g.me)
+ $('table').innerHTML=`<article class="cityRoom">
+ <div class="cityTop"><button onclick="returnToLobby()">‹ Về sảnh</button><strong>Cờ tỉ phú</strong><b>Vòng ${a.cycle}/20</b></div>
+ <div class="cityLayout">
+ <div class="cityBoard">${cells}
+ <section class="harbor">
+ <div class="cityTurn" style="--pin:${seatColors[g.turn]}">${g.winner?'🏆 '+escapeName(g.winner)+' thắng!':`<i>${g.turn+1}</i>${mine?'Đến lượt bạn':name(g.turn)} <time id="timer"></time>`}</div>
+ <div class="cityDeal">
+ <div class="cityHeadline">${a.die?`<span class="raceDie ${a.rolled?'rollingCity':''}">${diePips(a.die)}</span>`:''}<strong>${buying?party.tiles[k]+' · '+cityLevels[next]:g.winner?'Kết quả cuối ván':'Ví của bạn · '+cityMoney(me.cash)}</strong></div>
+ ${buying?`<div>Thuê ${lot?party.rent(k,lot.level):0} → <b>${party.rent(k,next)}</b> · Ví còn <b>${cityMoney(p.cash-a.offer)}</b></div>`:''}
+ <div class="cityActions">${action}</div></div></section></div>
+ <aside class="citySide">
+ <div class="cityWallet"><div>Tiền mặt<strong>${cityMoney(me.cash)}</strong></div><div>Nhà đất · ${owned.length}<strong>${cityMoney(me.wealth-me.cash)}</strong></div><div>Tổng tài sản<strong>${cityMoney(me.wealth)}</strong></div></div>
+ <div class="cityNews" aria-live="polite">${escapeName(g.note||'Chọn một ô trên bàn cờ để xem bảng giá.')}</div>
+ <section id="cityInfo">${cityDetails(k)}</section>
+ <section><h3>Bảng xếp hạng <em>Tổng tài sản</em></h3>${roster}</section>
+ <details><summary>Nhà của bạn · ${owned.length}</summary>${owned.map(([j,l])=>`<button onclick="inspectCity(${j})">${party.tiles[j]} · ${cityLevels[l.level]} · Thuê ${party.rent(j,l.level)}</button>`).join('')||'Bạn chưa mua nhà.'}</details>
+ <details><summary>Sổ giao dịch</summary>${(a.log||[]).map(escapeName).join('<br>')||'Chưa có giao dịch.'}</details>
+ </aside></div></article>`
+ document.querySelectorAll('.citySide details').forEach((d,i)=>d.open=!!openPanels[i])
+ cityRun(a,k)
+ if(!g.winner)updateClock()
 }
 function renderParty(restart){
  if(mode==='spy')return spyPage(restart)
@@ -756,19 +839,5 @@ function renderParty(restart){
    return showPaintPoints()
  }
  if(mode==='horse')return horsePage(restart)
- const who=escapeName(g.players[g.turn].name)
- const roster=g.players.map((p,i)=>{
-   const stat=mode==='city'?'Ví '+p.cash+' · Tổng '+p.wealth:'★ '+p.wins
-   return `<div class="${g.turn===i&&!g.winner?'on':''}" style="--seat:${seatColors[i]||'#fff'}">${escapeName(p.name)}${i===g.me?' (Bạn)':''}<small>${p.out?'Đã loại':stat}</small></div>`
- }).join('')
- const prompt=g.turn===g.me?'Đến lượt bạn!':'Lượt '+who
- $('table').innerHTML=`<article class="partyBoard">
- <div class="toolbar"><button onclick="returnToLobby()">‹ Về sảnh</button><b>${party.names[mode]}</b><time id="timer"></time></div>
- <div class="squad">${roster}</div>
- <h2 aria-live="polite">${g.winner?'🏆 '+escapeName(g.winner)+' thắng!':prompt}</h2>
- <p>${escapeName(g.note)}</p>
- ${g.winner?`<p>${escapeName(g.reveal||'')}</p>${g.me===0?restart:'Chờ chủ phòng mở ván mới'}`:trackPanel()}</article>`
- if(!g.winner){
-   updateClock()
- }
+ return cityPage(restart)
 }

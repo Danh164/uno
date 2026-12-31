@@ -966,3 +966,38 @@ test('Cá ngựa · chặn ở cửa chuồng, máy bỏ qua đường bị ch�
  modes.action(g,{action:'poll',id:'0'},g.deadline)
  assert.deepEqual(g.players[0].pawns,[54,15,-1,-1])
 })
+
+test('Tỉ phú · qua Bến cập nhật tài sản ngay khi đang chờ mua',t=>{
+ t.mock.method(require('node:crypto'),'randomInt',()=>1)
+ const g=setupMode('city',2)
+ g.players[0].pos=19
+ partyStep(g,0,'roll')
+ assert.equal(g.board.offer,120)
+ assert.equal(g.players[0].wealth,1350)
+ assert.deepEqual(g.board.changes,[350,0])
+ partyStep(g,0,'buy')
+ assert.equal(g.players[0].cash,1230)
+ assert.equal(g.players[0].wealth,1350)
+})
+test('Tỉ phú · hai ô thuế, thu tiền thuê cao ốc và phá sản',t=>{
+ t.mock.method(require('node:crypto'),'randomInt',()=>0)
+ for(const [pos,fee] of [[7,80],[17,120]]){
+   const g=setupMode('city',2)
+   g.players[0].pos=pos
+   partyStep(g,0,'roll')
+   assert.equal(g.players[0].cash,1000-fee)
+   assert.equal(g.players[1].cash,1000)
+   assert.equal(g.turn,1)
+ }
+ for(const cash of [100,1000]){
+   const g=setupMode('city',2)
+   g.players[0].cash=cash
+   g.board.lots[1]={owner:1,level:2}
+   g.board.lots[2]={owner:0,level:0}
+   partyStep(g,0,'roll')
+   assert.equal(g.players[1].cash,1000+Math.min(cash,144))
+   assert.equal(g.players[0].cash,Math.max(cash-144,0))
+   assert.equal(g.players[0].out,cash<144)
+   if(cash<144)assert.equal(g.board.lots[2],undefined)
+ }
+})

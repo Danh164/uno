@@ -1,7 +1,7 @@
 const party=(()=>{
  const node=typeof module==='object'
  const {check}=node?require('./engine'):gameEngine
- const rand=node?require('node:crypto').randomInt:n=>Math.floor(Math.random()*n)
+ const rand=node?n=>require('node:crypto').randomInt(n):n=>Math.floor(Math.random()*n)
  const pick=a=>a[rand(a.length)]
  const names={spy:'Ai là nội gián',paint:'Vẽ hình đoán chữ',horse:'Cờ cá ngựa',city:'Cờ tỉ phú'}
  const pairs=[
@@ -82,7 +82,9 @@ const party=(()=>{
  const library=node?require('./paint-library'):paintLibrary
  Object.assign(sketches,library.drawings)
  const fold=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/^(con|cai|chiec|ngoi|cay) +/,'').replace(/[^a-z0-9]/g,'')
- const tiles=['Bến','Hà Nội','Sa Pa','Quỹ','Huế','Hội An','Đà Nẵng','Đà Lạt','Quỹ','Nha Trang','Chợ','Cần Thơ','Hạ Long','Quỹ','Phú Quốc','Vũng Tàu','Ninh Bình','Sa Đéc','Quỹ','Sài Gòn']
+ const tiles=['Bến','Hà Nội','Sa Pa','Quỹ','Huế','Hội An','Đà Nẵng','Đà Lạt','Thuế','Nha Trang','Chợ','Cần Thơ','Hạ Long','Quỹ','Phú Quốc','Vũng Tàu','Ninh Bình','Sa Đéc','Thuế','Sài Gòn']
+ const tax=k=>k===8?80:k===18?120:0
+ const cityCost=(k,lot)=>price(k)/(lot?2:1)
  const price=k=>100+20*k
  const rent=(k,l)=>Math.round(price(k)*[.35,.7,1.2][l])
  const seats=g=>g.players.map((_,i)=>i).filter(i=>!g.players[i].out)
@@ -103,7 +105,7 @@ const party=(()=>{
    return {strides,step,strike,duration:strides*step+strike}
  }
  function clock(g,t,seconds=20){
-   g.deadline=t+(g.players[g.turn].bot&&g.mode!=='paint'&&g.board.step!=='vote'?(g.mode==='spy'?2400:g.mode==='horse'?raceWait(g.board.event):750):seconds*1000)
+   g.deadline=t+(g.players[g.turn].bot&&g.mode!=='paint'&&g.board.step!=='vote'?(g.mode==='spy'?2400:g.mode==='city'?1650:g.mode==='horse'?raceWait(g.board.event):750):seconds*1000)
  }
  function mentions(text,word){
    const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim()
@@ -439,40 +441,54 @@ const party=(()=>{
  }
  function business(g,b,t){
    const a=g.board,i=g.turn,p=g.players[i]
+   const before=g.players.map(q=>q.cash)
+   let pending=false
+   a.last=i
+   a.rolled=!a.offer
    if(a.offer){
      check(['buy','pass','poll'].includes(b.action))
+     const lot=a.lots[p.pos]
      if(b.action==='buy'||(b.action==='poll'&&p.bot)){
+       check(a.offer===cityCost(p.pos,lot)&&p.cash>=a.offer&&(!lot||lot.owner===i&&lot.level<2))
        p.cash-=a.offer
-       const lot=a.lots[p.pos]
        if(lot)lot.level++
        else a.lots[p.pos]={owner:i,level:0}
-       g.note=p.name+(lot?' nâng cấp ':' mua ')+tiles[p.pos]
-     }
+       g.note=p.name+(lot?' nâng cấp ':' mua ')+tiles[p.pos]+' · −'+a.offer
+     }else g.note=p.name+' bỏ qua '+tiles[p.pos]
      a.offer=0
    }else{
      check(['roll','poll'].includes(b.action))
      a.die=1+rand(6)
-     p.pos+=a.die
-     if(p.pos>=20)p.cash+=350
-     const k=p.pos%=20,lot=a.lots[k]
-     g.note=p.name+' · ⚄ '+a.die+' → '+tiles[k]
-     if(tiles[k]==='Quỹ'||k===10){
+     const passed=p.pos+a.die>=tiles.length
+     if(passed)p.cash+=350
+     const k=p.pos=(p.pos+a.die)%tiles.length,lot=a.lots[k]
+     g.note=p.name+' tung '+a.die+' → '+tiles[k]+(passed?' · Qua Bến +350':'')
+     if(tax(k)){
+       p.cash-=tax(k)
+       g.note+=' −'+tax(k)
+     }else if(tiles[k]==='Quỹ'||k===10){
        const delta=k===10?200:pick([-120,150,250,-80])
        p.cash+=delta;g.note+=' '+(delta>0?'+':'')+delta
      }else if(lot&&lot.owner!==i){
-       const fee=rent(k,lot.level)
-       g.players[lot.owner].cash+=Math.min(fee,p.cash)
-       p.cash-=fee;g.note+=' · Tiền thuê '+fee
+       const fee=rent(k,lot.level),owner=g.players[lot.owner]
+       const paid=Math.min(fee,p.cash)
+       owner.cash+=paid
+       p.cash-=fee
+       g.note+=' · Trả '+paid+' tiền thuê cho '+owner.name
      }else if(k&&(!lot||lot.level<2)){
-       const cost=price(k)/(lot?2:1)
-       if(p.cash>=cost){a.offer=cost;return clock(g,t)}
+       const cost=cityCost(k,lot)
+       if(p.cash>=cost){a.offer=cost;pending=true}
+       else g.note+=' · Thiếu '+(cost-p.cash)+' để '+(lot?'nâng cấp':'mua')
      }
      if(p.cash<0){
        p.out=true;p.cash=0;g.note+=' · Phá sản'
        for(const key in a.lots)if(a.lots[key].owner===i)delete a.lots[key]
      }
    }
+   a.changes=g.players.map((q,j)=>q.cash-before[j])
+   a.log=[g.note,...(a.log||[])].slice(0,20)
    g.players.forEach((q,j)=>q.wealth=q.cash+Object.entries(a.lots).reduce((v,[k,l])=>v+(l.owner===j?price(k)*(1+l.level/2):0),0))
+   if(pending)return clock(g,t)
    const next=seats(g).find(j=>j>i)
    if(seats(g).length===1||(next==null&&a.cycle===20))return champ(g,'wealth')
    if(next==null)a.cycle++
@@ -566,6 +582,6 @@ const party=(()=>{
    if(mode==='paint'&&turn===me){v.keyword=g.word;v.options=g.options}
    return v
  }
- return {names,action,view,reactions,trackLength,homeLength,finish,corner,raceTiming,raceOption,square,price,rent,tiles,templateWords:Object.keys(sketches)}
+ return {names,action,view,reactions,trackLength,homeLength,finish,corner,raceTiming,raceOption,square,price,rent,tax,cityCost,tiles,templateWords:Object.keys(sketches)}
 })()
 if(typeof module==='object')module.exports=party
