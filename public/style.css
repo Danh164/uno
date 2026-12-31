@@ -645,20 +645,18 @@ body:has(.village){background:radial-gradient(ellipse at top,#343265,#0b0c20 80%
 .wolfMission.mustAct{background:linear-gradient(105deg,#51402e,#32243e);border-block:1px solid #ffd47a88}
 #taskStep{display:block;color:var(--light);font-size:17px;margin-bottom:3px}
 .mustAct #taskStep{color:#ffe084}
-#openTalk,#wolfChat form button{background:#a8f2df;color:#172644;font-weight:850;padding:11px;border-radius:14px}
-#chatBadge:not(:empty){border-radius:20px;color:white;background:#bb2354;padding:2px 6px}
+#wolfChat form button{background:#a8f2df;color:#172644;font-weight:850;padding:11px;border-radius:14px}
 .village #lockVote{width:100%;margin-top:10px}
 .village #lockVote:disabled{color:#ffe298;border:1px dashed #ffda7a88}
 .village .villager:enabled{border-color:#ffe09d99}
 .village .villager[aria-pressed=true]{background:#594029;border-color:#ffdd6d;box-shadow:inset 0 0 0 2px #ffdd6d}
-.talkPreview{display:grid;width:100%;gap:7px;text-align:left;background:#153445;border:1px solid #5ad6b866;margin:0 0 10px}
-.talkPreview b{color:#9cf4da}
-.talkPreview span{font:500 14px/1.4 system-ui;overflow-wrap:anywhere;max-height:4.2em;overflow:hidden}
-#wolfChat{width:min(460px,94vw);padding:18px;border-radius:24px;border:1px solid #917ec3;background:linear-gradient(155deg,#312856,#101427);color:white;box-shadow:0 20px 80px #050214aa;text-align:left;max-height:94dvh}
-#wolfChat::backdrop{background:#07091bbb;backdrop-filter:blur(5px)}
+#wolfChat{padding:14px;border-radius:18px;border:1px solid #72699b;background:linear-gradient(155deg,#312856,#101427);color:white;text-align:left}
+.voteArea{grid-column:1;grid-row:1/3}
+.villageBody #wolfChat{grid-column:2;grid-row:1}
+.villageBody{grid-template-rows:auto 1fr}
+.villageBody aside{grid-column:2}
 .talkHead,#wolfChat form{display:flex;align-items:center;gap:8px}
 .talkHead b{flex:1;font-size:18px}
-.talkHead button{padding:3px 11px;font-size:24px}
 #talkTime{color:#ffda81;font-variant-numeric:tabular-nums}
 #talkTime.urgent{color:#ff8999}
 #wolfChat p{font-size:13px;color:#cecbea;margin:9px 0}
@@ -667,14 +665,81 @@ body:has(.village){background:radial-gradient(ellipse at top,#343265,#0b0c20 80%
 #chatLog .myMsg{background:#285162;margin-left:auto;border-radius:13px 13px 3px 13px}
 #chatLog b{display:block;font-size:12px;margin-bottom:3px}
 #wolfChat input{min-width:0;flex:1;padding:12px}
-#backToVote{width:100%;background:#ffe180;color:#241236;margin-top:12px}
-@media(max-width:620px){
+@media(max-width:760px){
  .village .wolfMission{flex-wrap:wrap;padding:10px;gap:8px}
  .wolfMission>div{min-width:55%}
  #taskStep{font-size:15px}
- #openTalk{width:100%;padding:9px}
- #wolfChat{padding:13px}
+ .villageBody #wolfChat,.villageBody .voteArea,.villageBody aside{grid-column:1;grid-row:auto}
+ .villageBody{grid-template-rows:auto}
+ #wolfChat{padding:10px}
+ #wolfChat #chatLog{height:clamp(84px,15dvh,140px);margin:6px 0;padding:6px}
+ #wolfChat p{font-size:11px;margin:4px 0}
+ #wolfChat input{padding:9px}
  .talkHead b{font-size:16px}
 }
 .village .villager:enabled[aria-pressed=true]{background:#594029;border-color:#ffdd6d;box-shadow:inset 0 0 0 2px #ffdd6d}
 .village #lockVote+.people{margin-top:12px}
+
+/* Ma Sói · lộ diện */
+.wolfWon{--endLight:#ffe492;--endGlow:#754a2d}
+.wolfLost{--endLight:#ffafa9;--endGlow:#812442}
+.wolfFinale{isolation:isolate;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:space-evenly;gap:16px;padding:22px 14px;background:radial-gradient(ellipse at 25% 42%,var(--endGlow),transparent 67%),#151028;border-block:1px solid var(--endLight)}
+.verdict strong{display:block;color:var(--endLight);font:1000 clamp(30px,4vw,46px)/1.2 system-ui;letter-spacing:-1.6px;text-shadow:0 4px #200e24}
+.verdict p{color:white;font-size:14px;margin:9px 0}
+.wolfReplay{font-size:13px;color:#fff2cf}
+.wolfReplay .gold{margin:5px 0;padding:10px 28px;width:auto}
+.village .wolfUnmask h3{margin:0 0 12px;font-size:13px;letter-spacing:3px;color:#ffd9ae;text-transform:uppercase}
+.wolfUnmask>div{display:flex;justify-content:center;gap:12px}
+.wolfIdentity{width:clamp(105px,16vw,156px);font-size:14px;overflow-wrap:anywhere;perspective:500px}
+.maskFlip{display:grid;place-items:center;transform-style:preserve-3d;transform:rotateY(180deg);margin:auto auto 8px;width:100px;height:88px}
+.maskFlip svg{grid-area:1/1;width:100%;backface-visibility:hidden}
+.maskFlip .hood{width:80px}
+.maskFlip svg:last-child{transform:rotateY(180deg);filter:drop-shadow(0 0 9px #ff535d99)}
+.wolfDust{position:absolute;inset:0;pointer-events:none;z-index:-1}
+.wolfDust i{position:absolute;top:-10px;width:6px;height:9px;background:#ffdf63}
+.wolfDust i:nth-child(odd){background:#97ffed}
+.wolfLost .wolfDust i{top:105%;background:#ff624a;box-shadow:0 0 7px #ff6448;width:4px;height:4px;border-radius:50%}
+.village .revealedWolf:disabled{opacity:1;filter:none;background:#691f40;border-color:#ff7892}
+@media(max-width:720px){
+ .wolfFinale{flex-direction:column;padding:14px 8px;gap:14px}
+ .wolfIdentity{width:120px;font-size:13px}
+ .maskFlip{width:84px;height:73px}
+ .maskFlip .hood{width:69px}
+ .village .wolfUnmask h3{margin-bottom:5px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .dawn .verdict strong{animation:verdictIn .6s ease-out both}
+ .dawn .maskFlip{animation:unmask 1s .35s both}
+ .dawn .wolfIdentity:nth-child(2) .maskFlip{animation-delay:.63s}
+ .dawn .wolfIdentity b{animation:verdictIn .45s 1.05s both}
+ .wolfWon.dawn .wolfDust i{animation:catRain 2.4s var(--delay) ease-in 2}
+ .wolfLost.dawn .wolfDust i{animation:embers 2.6s var(--delay) ease-out 2}
+ .village.dawn:is(.wolfLost,.wolfWon) .villager{animation:roleIn .42s calc(1.15s + var(--seat)*.07s) backwards}
+ @keyframes roleIn{from{opacity:0;transform:perspective(350px) rotateX(80deg)}}
+ @keyframes unmask{0%{transform:rotateY(0)}45%{transform:rotateY(85deg) scale(1.2)}100%{transform:rotateY(180deg)}}
+ @keyframes verdictIn{from{opacity:0;transform:translateY(9px) scale(.85)}}
+ @keyframes embers{to{top:0;transform:translateX(28px);opacity:0}}
+}
+
+.wolfStats{background:#080b1f77;padding:12px;border-bottom:1px solid #ffffff18}
+.sideScore{display:grid;align-items:center;grid-template-columns:1fr auto 1fr;gap:16px;font-weight:800;font-size:15px}
+.sideScore span{display:flex;align-items:center;gap:10px;color:#ffb3ab}
+.sideScore span:first-child{justify-content:end}
+.sideScore span:last-child{color:#88efdb}
+.sideScore b{padding:3px 10px;border-radius:10px;background:#ff77651f;font-size:22px;font-variant-numeric:tabular-nums}
+.sideScore span:last-child b{background:#68f6d41a}
+.sideScore small{display:block;position:static;font:500 12px system-ui;color:#ccc8e6}
+.roleCounts{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;margin-top:10px}
+.roleCounts strong{color:#c7bee1}
+.roleCounts span{background:#ffffff0c;border-radius:8px;padding:5px 9px}
+.roleCounts b{color:#ffe491}
+@media(max-width:560px){
+ .wolfStats{padding:8px 5px}
+ .sideScore{gap:6px;font-size:12px}
+ .sideScore span{gap:4px}
+ .sideScore b{font-size:17px;padding:4px 6px}
+ .sideScore small{font-size:10px}
+ .roleCounts{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:5px;font-size:12px}
+ .roleCounts strong{grid-column:1/-1;font-size:11px}
+ .roleCounts span{padding:3px 6px}
+}

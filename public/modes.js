@@ -45,6 +45,7 @@ const modes=(()=>{
      g.deadline=now+20000
      log(g,'Đánh bài tùy ý rồi rút một lá để kết thúc lượt.')
    }else{
+     g.sideWins??={wolf:0,village:0}
      const roles=['wolf','guard','seer',...(g.players.length>=7?['wolf']:[])]
      while(roles.length<g.players.length)roles.push('villager')
      shuffle(roles).forEach((role,i)=>g.players[i].role=role)
@@ -175,6 +176,8 @@ const modes=(()=>{
    const wolves=living.filter(i=>g.players[i].role==='wolf')
    if(!wolves.length||wolves.length*2>=living.length){
      const wolfWin=wolves.length>0
+     g.sideWins??={wolf:0,village:0}
+     g.sideWins[wolfWin?'wolf':'village']++
      return end(g,wolfWin?'Phe sói':'Phe dân',g.players.map((_,i)=>i).filter(i=>(g.players[i].role==='wolf')===wolfWin))
    }
    if(!night)g.day++
@@ -265,6 +268,10 @@ const modes=(()=>{
    const wolves=g.mode==='wolves'
    const active=g.turn!=null&&!g.winner
    return {mode:g.mode,teams:g.teams,me,version:g.version,turn:g.turn,deadline:g.deadline,winner:g.winner,note:g.note,
+     ...(wolves&&g.turn!=null?{
+       sideWins:{wolf:0,village:0,...g.sideWins},
+       roleCounts:Object.fromEntries(Object.keys(roles).map(role=>[role,g.players.filter(q=>q.role===role).length]))
+     }:{}),
      events:g.events,round:g.round,phase:g.phase,day:g.day,
      messages:wolves&&g.phase==='night'?(active&&!p.out&&p.role==='wolf'?g.packChat||[]:[]):g.messages,
      voteCount:wolves&&g.phase==='day'?Object.keys(g.votes||{}).length:undefined,
@@ -277,6 +284,9 @@ const modes=(()=>{
        ...(g.mode==='cats'?{team:q.team,count:q.cards?.length,saves:q.saves,toolsUsed:q.toolsUsed}:{}),
        role:i===me||g.winner||(p.role==='wolf'&&q.role==='wolf')?q.role:undefined}))}
  }
- return {action,view,names,roles,items,min,teamNames,teamsReady}
+ function wolfVictory(g,p){
+   return !!g.winner&&(p.role==='wolf')===(g.winner==='Phe sói')
+ }
+ return {action,view,names,roles,items,min,teamNames,teamsReady,wolfVictory}
 })()
 if(typeof module==='object')module.exports=modes

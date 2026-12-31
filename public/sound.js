@@ -162,7 +162,14 @@ window.gameSound=(()=>{
      }else if(state.turn===state.me)ping(520,880,.23,fx.blocked ? .8:1.08)
      return
    }
-   if(state.winner)ping(440,990,.52)
+   if(state.winner&&state.mode==='wolves'){
+     const won=modes.wolfVictory(state,state.players[state.me])
+     ping(won?360:280,won?960:64,.78,0,.18)
+     slide(.55,true)
+     ping(165,415,.55,.68,.12)
+     ping(415,148,.82,1.07,.1)
+   }
+   else if(state.winner)ping(440,990,.52)
    else if(state.mode==='wolves')ping(state.phase==='night'?630:310,state.phase==='night'?255:780,.4)
    else{
      slide(0,true)
