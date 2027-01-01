@@ -185,7 +185,10 @@ window.gameSound=(()=>{
      else if(fx?.type==='reverse'){ping(910,380,.18);ping(380,910,.18,.17)}
      else if(fx?.type==='shuffle'){slide(.08);slide(.19);slide(.3)}
      else if(fx?.type==='skip')slide(.15)
-     if(state.turn===state.me&&(!fx||fx.type==='draw'))ping(520,880,.23,.52)
+     else if(fx?.type==='attack'){
+       for(const delay of [.05,.24]){slide(delay,true);ping(260,52,.24,delay,.4)}
+     }else if(fx?.type==='steal'){slide(.1);ping(440,1350,.26,.16);ping(1390,320,.16,.4)}
+     if(state.turn===state.me&&(!fx||fx.actor!==state.me||fx.type==='draw'))ping(520,880,.23,.52)
    }
  }
  function paintPoints(){

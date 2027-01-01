@@ -8,8 +8,12 @@ const games={
  <p>Đồng đội gồm hai đội Xanh và Cam, mỗi đội 2–5 người. Đổi đội trong phòng chờ trước khi bắt đầu. Khi đối phương bị loại hết, mọi thành viên đội thắng đều nhận sao. Bài và kết quả soi vẫn là bí mật riêng.</p>
 
  <p>Đánh tùy ý rồi rút một lá để hết lượt. Hết giờ sẽ tự rút. Bài rút thường chỉ mình bạn thấy.</p>
- <p>Soi bài cho bạn xem tối đa 3 lá đầu theo thứ tự. Xáo bài trộn lại chồng rút và xóa kết quả soi.</p>
- <p>Bỏ lượt kết thúc lượt mà không rút. Đảo chiều cũng bỏ lượt và đổi hướng chơi. Rút đáy lấy lá cuối thay cho lá đầu rồi kết thúc lượt.</p>
+ <h3>Đấu trí với đối thủ</h3>
+ <p><b>Tấn công</b> kết thúc lượt của bạn và buộc người tiếp theo chơi 2 lượt liên tiếp. Nếu đang bị tấn công, bạn chuyển toàn bộ số lượt còn lại cộng thêm 2 cho người kế tiếp. Hãy để ý cả đồng đội khi chọn thời điểm đánh!</p>
+ <p><b>Chôm bài</b> lấy ngẫu nhiên 1 lá từ đối thủ bạn chọn, kể cả Gỡ bom. Chỉ hai người biết lá nào bị lấy. Bạn vẫn tiếp tục lượt.</p>
+ <h3>Kiểm soát chồng bài</h3>
+ <p><b>Soi bài</b> cho bạn xem tối đa 3 lá đầu theo thứ tự. <b>Xáo bài</b> trộn lại chồng rút và xóa kết quả soi. Tỉ lệ bom trên bàn tính theo toàn bộ chồng rút.</p>
+ <p><b>Bỏ lượt</b> kết thúc một lượt mà không rút. <b>Đảo chiều</b> cũng bỏ một lượt và đổi hướng chơi. <b>Rút đáy</b> lấy lá cuối thay cho lá đầu. Nếu còn lượt phải chơi, bạn tiếp tục ngay sau đó.</p>
  <h3>Khi trúng bom</h3>
  <p>Bạn tự dùng 1 lá Gỡ bom nếu có và được 20 giây để bí mật đặt lại bom. Vị trí 1 là lá rút tiếp theo. Hết giờ, máy chọn ngẫu nhiên. Nếu không có Gỡ bom, bạn bị loại cùng quả bom đó.</p>`},
  wolves:{category:'Suy luận',tag:'Tìm ra sói ẩn trong làng trước khi màn đêm buông xuống.',rules:`
