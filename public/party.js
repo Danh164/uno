@@ -104,8 +104,12 @@ const party=(()=>{
    const strike=e.hit?540:0
    return {strides,step,strike,duration:strides*step+strike}
  }
+ const cityRollTime=580,cityStepTime=155
+ function cityArrival(board){
+   return board.rolled?cityRollTime+cityStepTime*board.die:0
+ }
  function clock(g,t,seconds=20){
-   g.deadline=t+(g.players[g.turn].bot&&g.mode!=='paint'&&g.board.step!=='vote'?(g.mode==='spy'?2400:g.mode==='city'?1650:g.mode==='horse'?raceWait(g.board.event):750):seconds*1000)
+   g.deadline=t+(g.players[g.turn].bot&&g.mode!=='paint'&&g.board.step!=='vote'?(g.mode==='spy'?2400:g.mode==='city'?Math.max(1650,cityArrival(g.board)+(g.board.changes?.some(Boolean)?1450:600)):g.mode==='horse'?raceWait(g.board.event):750):seconds*1000)
  }
  function mentions(text,word){
    const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim()
@@ -584,6 +588,6 @@ const party=(()=>{
    if(mode==='paint'&&turn===me){v.keyword=g.word;v.options=g.options}
    return v
  }
- return {names,action,view,reactions,trackLength,homeLength,finish,corner,raceTiming,raceOption,square,price,rent,tax,cityCost,tiles,templateWords:Object.keys(sketches)}
+ return {names,action,view,reactions,trackLength,homeLength,finish,corner,raceTiming,raceOption,square,price,rent,tax,cityCost,cityArrival,cityRollTime,cityStepTime,tiles,templateWords:Object.keys(sketches)}
 })()
 if(typeof module==='object')module.exports=party
