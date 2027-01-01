@@ -82,7 +82,11 @@ const party=(()=>{
  const library=node?require('./paint-library'):paintLibrary
  Object.assign(sketches,library.drawings)
  const fold=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/^(con|cai|chiec|ngoi|cay) +/,'').replace(/[^a-z0-9]/g,'')
- const tiles=['Bến','Hà Nội','Sa Pa','Quỹ','Huế','Hội An','Đà Nẵng','Đà Lạt','Thuế','Nha Trang','Chợ','Cần Thơ','Hạ Long','Quỹ','Phú Quốc','Vũng Tàu','Ninh Bình','Sa Đéc','Thuế','Sài Gòn']
+ const tiles=['Bến','Hà Nội','Sa Pa','Cơ hội','Huế','Hội An','Đà Nẵng','Đà Lạt','Thuế','Nha Trang','Nhà tù','Cần Thơ','Hạ Long','Khí vận','Phú Quốc','Vũng Tàu','Ninh Bình','Sa Đéc','Thuế','Sài Gòn']
+ const cityCards={
+   3:[['Trúng vé số',250],['Thắng thầu',180],['Bán hàng đắt khách',100],['Hỏng xe',-90],['Lỡ chuyến bay',-120]],
+   13:[['Nhận cổ tức',200],['Được hoàn phí',120],['Sửa mái nhà',-80],['Vi phạm hợp đồng',-150],['Đóng bảo hiểm',-100]]
+ }
  const tax=k=>k===8?80:k===18?120:0
  const cityCost=(k,lot)=>price(k)/(lot?2:1)
  const price=k=>100+20*k
@@ -109,7 +113,7 @@ const party=(()=>{
    return board.rolled?cityRollTime+cityStepTime*board.die:0
  }
  function clock(g,t,seconds=20){
-   g.deadline=t+(g.players[g.turn].bot&&g.mode!=='paint'&&g.board.step!=='vote'?(g.mode==='spy'?2400:g.mode==='city'?Math.max(1650,cityArrival(g.board)+(g.board.changes?.some(Boolean)?1450:600)):g.mode==='horse'?raceWait(g.board.event):750):seconds*1000)
+   g.deadline=t+(g.players[g.turn].bot&&g.mode!=='paint'&&g.board.step!=='vote'?(g.mode==='spy'?2400:g.mode==='city'?Math.max(1650,cityArrival(g.board)+(g.board.card?2600:g.board.changes?.some(Boolean)?1450:600)):g.mode==='horse'?raceWait(g.board.event):750):seconds*1000)
  }
  function mentions(text,word){
    const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim()
@@ -450,8 +454,14 @@ const party=(()=>{
    const before=g.players.map(q=>q.cash)
    let pending=false
    a.last=i
-   a.rolled=!a.offer
-   if(a.offer){
+   a.rolled=!a.offer&&!p.jailed
+   a.card=null
+   a.released=!!p.jailed
+   if(p.jailed){
+     check(['release','poll'].includes(b.action))
+     p.jailed=false
+     g.note=p.name+' nghỉ một lượt và ra tù'
+   }else if(a.offer){
      check(['buy','pass','poll'].includes(b.action))
      const lot=a.lots[p.pos]
      if(b.action==='buy'||(b.action==='poll'&&p.bot)){
@@ -472,9 +482,14 @@ const party=(()=>{
      if(tax(k)){
        p.cash-=tax(k)
        g.note+=' −'+tax(k)
-     }else if(tiles[k]==='Quỹ'||k===10){
-       const delta=k===10?200:pick([-120,150,250,-80])
-       p.cash+=delta;g.note+=' '+(delta>0?'+':'')+delta
+     }else if(k===10){
+       p.jailed=true
+       g.note+=' · Nghỉ lượt kế tiếp'
+     }else if(cityCards[k]){
+       const [title,delta]=pick(cityCards[k])
+       a.card={title,delta}
+       p.cash+=delta
+       g.note+=' · '+title+' '+(delta>0?'+':'')+delta
      }else if(lot&&lot.owner!==i){
        const fee=rent(k,lot.level),owner=g.players[lot.owner]
        const paid=Math.min(fee,p.cash)
@@ -514,7 +529,7 @@ const party=(()=>{
      for(const p of g.players){
        p.out=false
        if(g.mode==='horse')Object.assign(p,{pawns:[-1,-1,-1,-1],rolls:0,kicks:0})
-       if(g.mode==='city')Object.assign(p,{pos:0,cash:1000,wealth:1000})
+       if(g.mode==='city')Object.assign(p,{pos:0,jailed:false,cash:1000,wealth:1000})
        if(g.mode==='paint'){p.score=0;p.combo=0}
      }
      clock(g,t)
@@ -564,7 +579,7 @@ const party=(()=>{
  }
  function view(g,me){
    const {mode,turn,version,round,board,deadline,winner,note}=g
-   const players=g.players.map(({name,wins=0,out,score,pawns,kicks,rolls,pos,cash,wealth})=>({name,wins,out,score,pawns,kicks,rolls,pos,cash,wealth}))
+   const players=g.players.map(({name,wins=0,out,score,pawns,kicks,rolls,pos,cash,wealth,jailed})=>({name,wins,out,score,pawns,kicks,rolls,pos,cash,wealth,jailed}))
    const v={mode,turn,version,round,board,deadline,winner,note,me,players}
    if(mode==='spy'&&board){
      v.keyword=g.words[+(me===g.spy)][0]

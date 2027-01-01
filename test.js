@@ -1036,3 +1036,37 @@ test('Cá ngựa · không vượt ngựa nhà để đá đối thủ, kể c�
  assert.equal(g.players[1].pawns[0],0)
  assert.equal(g.turn,1)
 })
+
+test('Tỉ phú · thẻ thưởng phạt áp dụng một lần, không chào mua ô thẻ',t=>{
+ let card=0
+ t.mock.method(require('node:crypto'),'randomInt',n=>n===5?card:0)
+ for(const [pos,index,delta] of [[2,0,250],[2,4,-120],[12,1,120],[12,3,-150]]){
+   const g=setupMode('city',2)
+   card=index
+   g.players[0].pos=pos
+   partyStep(g,0,'roll')
+   assert.equal(g.board.card.delta,delta)
+   assert.equal(g.players[0].wealth,1000+delta)
+   assert(!g.board.offer)
+   assert.equal(g.turn,1)
+   partyStep(g,1,'roll')
+   assert.equal(g.board.card,null)
+   assert.equal(g.players[0].cash,1000+delta)
+ }
+})
+test('Tỉ phú · dừng tại Nhà tù nghỉ đúng một lượt, đi qua không bị giữ',t=>{
+ t.mock.method(require('node:crypto'),'randomInt',()=>1)
+ const g=setupMode('city',2)
+ g.players[0].pos=8
+ g.players[1].pos=9
+ partyStep(g,0,'roll')
+ assert.equal(modes.view(g,1).players[0].jailed,true)
+ partyStep(g,1,'roll')
+ assert.equal(g.players[1].jailed,false)
+ partyStep(g,1,'pass')
+ assert.throws(()=>partyStep(g,0,'roll'))
+ partyStep(g,0,'release')
+ assert.equal(g.players[0].pos,10)
+ assert.equal(g.players[0].jailed,false)
+ assert.equal(g.turn,1)
+})

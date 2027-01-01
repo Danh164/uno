@@ -215,7 +215,35 @@ window.gameSound=(()=>{
      if(e.to===party.finish)ping(390,1350,.6,duration/1000,.18)
    }
  }
- return {turn,tick,extra,paintPoints,race}
+ let cityTimer,cityEvent
+ function city(state,change,purchase,delay){
+   const key=[state.code,state.round,state.version,state.note].join('|')
+   if(key===cityEvent)return
+   cityEvent=key
+   clearTimeout(cityTimer)
+   if(!ready()||!change)return
+   const room=document.querySelector('.cityRoom')
+   cityTimer=setTimeout(()=>{
+     if(!ready()||!room?.isConnected)return
+     if(purchase){
+       // Wooden hammer strikes and the bright click of a key.
+       ping(260,68,.13,0,.23)
+       ping(315,83,.13,.13,.22)
+       ping(1870,1730,.28,.26,.09)
+       ping(2700,2550,.21,.28,.035)
+     }else if(change>0){
+       for(const t of [0,.09,.18]){
+         ping(1580,1450,.24,t,.075)
+         ping(2970,2830,.16,t+.008,.035)
+       }
+     }else{
+       slide(0,true)
+       ping(515,125,.28,.055,.14)
+       ping(135,55,.19,.21,.16)
+     }
+   },delay)
+ }
+ return {turn,tick,extra,paintPoints,race,city}
 })()
 
 // Music stays independent of the effects context, including when effects are muted.
