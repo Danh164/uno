@@ -748,7 +748,12 @@ function cityRun(a,to){
 const cityLevels=['Nhà phố','Biệt thự','Cao ốc']
 const cityMoney=n=>n.toLocaleString('vi-VN')
 const citySpecial=k=>party.tax(k)?'−'+party.tax(k):k===0?'+350':k===10?'+200':party.tiles[k]==='Quỹ'?'± ?':''
-function cityBuilding(level){
+function cityBuilding(level,j){
+ const tree=(x,y,h)=>`<g transform="translate(${x} ${y}) scale(${h})">
+ <ellipse rx="9" ry="4" fill="#10466955"/>
+ <path d="M0 0v-11" stroke="#734831" stroke-width="3"/>
+ <path fill="#158464" d="M0-32Q20-4 0-5Q-20-4 0-32"/>
+ <path fill="#96e974" d="M0-32Q-20-4 0-5Z"/></g>`
  const height=level<0?0:[12,22,35][level]
  const y=40-height
  const windows=Array.from({length:level+1},(_,r)=>`<path d="M17 ${y+5+r*9}l4 2m5 2 4 2m8 -1 4 -2m5 -2 4 -2" stroke="#fff4a5" stroke-width="5"/>`).join('')
@@ -756,7 +761,7 @@ function cityBuilding(level){
  <path fill="#205d69" d="M1 38v6l33 17 33-17v-6Z"/>
  <path fill="#63cd9b" stroke="#d4ffe4" stroke-width="2" d="M2 38l32-16 32 16-32 16Z"/>
  ${level<0?`<path d="M13 38l21-10 21 10-21 10Z" fill="#399980" stroke="white" stroke-dasharray="4 2"/>
- <path d="M33 38V11" stroke="#674b39" stroke-width="3"/><path fill="#ff654a" d="M34 10l20 6-20 7Z"/>`:`
+ <path d="M33 38V1" stroke="#674b39" stroke-width="3"/><path fill="#ff654a" d="M34 0l20 6-20 8Z"/>${tree(14,37,.86)}${tree(50,40,j%2?.58:.92)}`:`
  <path fill="#e8f4fa" d="M12 ${y}l22 11v${height}L12 40Z"/>
  <path fill="#34709d" d="M34 ${y+11}l22-11v${height}L34 51Z"/>
  <path fill="#224967" d="M15 ${y+1}l17 9v${height-2}l-17-9Z"/>
@@ -780,6 +785,7 @@ function inspectCity(k){
  document.querySelectorAll('.cityLot').forEach((btn,index)=>btn.setAttribute('aria-pressed',String(index===k)))
 }
 function cityPage(restart){
+ const expanded=!!document.querySelector('.cityRoom.expanded')
  const openPanels=Array.from(document.querySelectorAll('.citySide details'),d=>d.open)
  const a=g.board,p=g.players[g.turn],me=g.players[g.me],mine=g.turn===g.me
  const last=g.players[a.last??g.turn],k=last.pos,lot=a.lots[k]
@@ -792,7 +798,7 @@ function cityPage(restart){
    const pins=g.players.map((q,i)=>q.out||q.pos!==j?'':`<i id="cityPin${i}" style="--pin:${seatColors[i]}">${i+1}</i>`).join('')
    return `<button class="cityLot ${special?'civic':''}" style="grid-area:${y+1}/${x+1};--roof:${seatColors[land?.owner]||'#e2f8ff'}" onclick="inspectCity(${j})" aria-pressed="${j===k}">
     <span>${label}</span>
-    ${special?`<b>${party.tax(j)?'🏛️':j===0?'⛵':j===10?'🏪':'🎁'}</b>`:cityBuilding(land?.level??-1)}
+    ${special?`<b>${party.tax(j)?'🏛️':j===0?'⛵':j===10?'🏪':'🎁'}</b>`:cityBuilding(land?.level??-1,j)}
     <small>${special||(land?'Thuê '+party.rent(j,land.level):'Mua '+party.price(j))}</small>
     ${land?`<u>${land.owner+1}</u>`:''}<div class="cityPins">${pins}</div></button>`
  }).join('')
@@ -801,7 +807,7 @@ function cityPage(restart){
    const owned=lots.filter(([,l])=>l.owner===i)
    const delta=a.changes?.[i]
    return `<div class="investor ${i===g.turn&&!g.winner?'acting':''}" style="--pin:${seatColors[i]}">
-    <i>${i+1}</i><div><b>${name(i)}${i===g.me?' · Bạn':''}</b>
+    <span class="cityPlayer">${face(i)}<i>${i+1}</i></span><div><b>${name(i)}${i===g.me?' · Bạn':''}</b>
     <small>${q.out?'Phá sản':'Ví '+cityMoney(q.cash)+' · '+owned.length+' nhà'}</small></div>
     <strong>${delta?`<small class="${delta>0?'gain':'loss'}">${delta>0?'+':''}${delta}</small>`:''}${rank===0?'♛ ':''}${cityMoney(q.wealth)}</strong></div>`
  }).join('')
@@ -811,7 +817,7 @@ function cityPage(restart){
  const action=g.winner?(g.me===0?restart:'Chờ chủ phòng mở ván mới'):mine?controls:'Chờ '+name(g.turn)
  const owned=lots.filter(([,l])=>l.owner===g.me)
  $('table').innerHTML=`<article class="cityRoom">
- <div class="cityTop"><button onclick="returnToLobby()">‹ Về sảnh</button><strong>Cờ tỉ phú</strong><b>Vòng ${a.cycle}/20</b></div>
+ <div class="cityTop"><button onclick="returnToLobby()">‹ Về sảnh</button><strong>Cờ tỉ phú</strong><div class="cityTools"><b style="--progress:${a.cycle*5}%">Vòng ${a.cycle}/20</b><button id="cityExpand" aria-label="Phóng to bàn cờ" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.5" fill="none"><path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/></svg></button></div></div>
  <div class="cityLayout">
  <div class="cityBoard">${cells}
  <section class="harbor">
@@ -822,13 +828,24 @@ function cityPage(restart){
  <div class="cityActions">${action}</div></div></section></div>
  <aside class="citySide">
  <div class="cityWallet"><div>Tiền mặt<strong>${cityMoney(me.cash)}</strong></div><div>Nhà đất · ${owned.length}<strong>${cityMoney(me.wealth-me.cash)}</strong></div><div>Tổng tài sản<strong>${cityMoney(me.wealth)}</strong></div></div>
- <div class="cityNews" aria-live="polite">${escapeName(g.note||'Chọn một ô trên bàn cờ để xem bảng giá.')}</div>
+ <div class="cityNews" aria-live="polite"><span aria-hidden="true">✦</span>${escapeName(g.note||'Chọn một ô trên bàn cờ để xem bảng giá.')}</div>
  <section id="cityInfo">${cityDetails(k)}</section>
  <section><h3>Bảng xếp hạng <em>Tổng tài sản</em></h3>${roster}</section>
  <details><summary>Nhà của bạn · ${owned.length}</summary>${owned.map(([j,l])=>`<button onclick="inspectCity(${j})">${party.tiles[j]} · ${cityLevels[l.level]} · Thuê ${party.rent(j,l.level)}</button>`).join('')||'Bạn chưa mua nhà.'}</details>
  <details><summary>Sổ giao dịch</summary>${(a.log||[]).map(escapeName).join('<br>')||'Chưa có giao dịch.'}</details>
  </aside></div></article>`
  document.querySelectorAll('.citySide details').forEach((d,i)=>d.open=!!openPanels[i])
+ const expand=$('cityExpand')
+ function resizeBoard(on){
+   expand.closest('.cityRoom').classList.toggle('expanded',on)
+   expand.setAttribute('aria-pressed',String(on))
+   expand.title=on?'Thu nhỏ bàn cờ':'Phóng to bàn cờ'
+ }
+ resizeBoard(expanded)
+ expand.onclick=()=>{
+   resizeBoard(expand.getAttribute('aria-pressed')!=='true')
+   window.scrollTo(0,0)
+ }
  cityRun(a,k)
  if(!g.winner)updateClock()
 }

@@ -496,14 +496,14 @@ body:has(.raceRoom){max-width:1230px;background:radial-gradient(ellipse at 25% 3
 .angled .raceMap button:enabled{pointer-events:auto}
 
 /* Waterfront property board */
-body:has(.cityRoom){max-width:1210px;background:radial-gradient(ellipse at 22% 35%,#165688,#101f43 60%,#090f25) fixed}
+body:has(.cityRoom){max-width:1720px;padding:18px clamp(16px,2.3vw,42px);background:linear-gradient(120deg,#05182be8,#09284be8 45%,#081129f7),url(/city.jpg) center/cover fixed}
 #table:has(.cityRoom){padding:0;margin-top:16px;background:none;border:0;box-shadow:none}
 .cityRoom{color:#eff8ff;font-variant-numeric:tabular-nums}
 .cityTop,.cityRoom h3,.cityTurn,.cityActions,.cityHeadline,.investor,.cityWallet{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .cityTop{margin-bottom:18px}
 .cityTop strong{font:1000 italic clamp(20px,3vw,34px) system-ui;color:#ffe399;text-shadow:0 3px #93562e,0 6px #08132e}
 .cityTop button,.cityTop b{font-size:14px;padding:9px 12px;border-radius:12px;background:#0a1935}
-.cityLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(335px,32%);align-items:start;gap:24px}
+.cityLayout{display:grid;grid-template-columns:minmax(0,1fr) clamp(338px,27vw,445px);align-items:start;gap:24px}
 .cityBoard{display:grid;grid-template:repeat(6,minmax(0,1fr))/repeat(6,minmax(0,1fr));gap:1%;aspect-ratio:1.03;container-type:inline-size;padding:1.5%;border-radius:4%;background:linear-gradient(125deg,#2792b2,#0c3e69 36%,#12668a);box-shadow:inset 0 0 0 2px #70dcff,0 0 0 3px #d3a766,0 8px 0 3px #6c492d,0 15px 0 3px #0a172a,0 30px 40px #020923aa}
 .cityBoard .cityLot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:4% 0;gap:0;min-width:0;min-height:0;border-radius:13%;border:0;background:linear-gradient(150deg,#fff,#c7e9f1);box-shadow:inset 0 0 0 .27cqw white,0 .56cqw #6997ae,0 .95cqw .6cqw #001f4399;color:#133450;font:900 2.03cqw/1.15 system-ui;transition:translate .15s}
 .cityBoard .civic{background:linear-gradient(130deg,#fff7d3,#ffca71);box-shadow:inset 0 0 0 .28cqw #fffad2,0 .56cqw #b67c37}
@@ -515,7 +515,7 @@ body:has(.cityRoom){max-width:1210px;background:radial-gradient(ellipse at 22% 3
 .cityPins{position:absolute;display:flex;justify-content:center;flex-wrap:wrap;max-width:105%;top:23%;right:-3%;pointer-events:none}
 .cityRoom i{display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 20%,white,var(--pin) 44%,color-mix(in srgb,var(--pin),black 25%));color:#081b35;font:bold 14px system-ui;width:27px;aspect-ratio:1;border:2px solid #fff;box-shadow:0 2px #173858,0 4px 6px #06142877;flex:none}
 .cityPins i{font:1000 2cqw system-ui;width:3.7cqw;border-width:.3cqw}
-.harbor{grid-area:2/2/6/6;border-radius:5%;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(transparent 28%,#07193be6 60%,#061633 85%),url('/city.jpg') center top/auto 66% no-repeat,#061633;box-shadow:inset 0 0 0 .4cqw #082949,inset 0 0 4cqw #002248;font:700 2.55cqw/1.35 system-ui}
+.harbor{grid-area:2/2/6/6;border-radius:5%;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(#09183642,transparent 34%,#061738b5 62%,#061633 98%),url('/city.jpg') center/cover;box-shadow:inset 0 0 0 .4cqw #082949,inset 0 0 4cqw #002248;font:700 2.55cqw/1.35 system-ui}
 .cityTurn{margin:3% auto 0;background:#081734ed;padding:1.2cqw 2cqw;border-radius:8cqw;max-width:96%;border:1px solid var(--pin);overflow-wrap:anywhere}
 .cityTurn i{width:4cqw;font-size:2.4cqw;border-width:.25cqw}
 .cityTurn time{color:#ffdf70}
@@ -528,7 +528,7 @@ body:has(.cityRoom){max-width:1210px;background:radial-gradient(ellipse at 22% 3
 .cityActions .gold{background:linear-gradient(#ffed96,#ffbc37);color:#37200d;box-shadow:0 .65cqw #ae631c}
 .citySide{display:grid;gap:10px;text-align:left;font-size:14px;min-width:0;overflow-wrap:anywhere}
 .citySide>*{border-radius:16px;padding:14px;background:#091a36ed;border:1px solid #87cfff40}
-.cityWallet{background:linear-gradient(120deg,#155674,#133455);text-align:center;font-size:12px;color:#caf1ff}
+.cityWallet{background:linear-gradient(115deg,#187d83,#164c71 52%,#143252);text-align:center;font-size:12px;color:#caf1ff}
 .cityWallet div{flex:1}
 .cityWallet strong{display:block;font-size:clamp(16px,1.8vw,23px);color:#fff}
 .cityWallet div:last-child strong,.investor strong,.cityNews,.cityRates strong{color:#ffdf84}
@@ -550,7 +550,8 @@ body:has(.cityRoom){max-width:1210px;background:radial-gradient(ellipse at 22% 3
 .citySide details{line-height:1.7}
 .citySide details button{font-size:13px;width:100%;margin-top:6px;padding:9px}
 @media(max-width:900px){
- .cityLayout{grid-template-columns:100%;gap:27px;max-width:680px;margin:auto}
+ body:has(.cityRoom){padding:12px}
+ .cityLayout{grid-template-columns:100%;gap:27px;max-width:800px;margin:auto}
  .cityTop button,.cityTop b{font-size:12px;padding:7px}
  .cityLot small{font-size:2.13cqw}
  .cityBoard .cityLot{font-size:2.32cqw;letter-spacing:-.05cqw}
@@ -567,3 +568,65 @@ body:has(.cityRoom){max-width:1210px;background:radial-gradient(ellipse at 22% 3
 .cityRoom .cityRunner{position:fixed;z-index:100;pointer-events:none;font-size:inherit;border-width:1px}
 .citySide details[open] summary{margin-bottom:8px}
 .cityRoom .cityHeadline .raceDie i{height:1.25cqw}
+.cityTools{display:flex;align-items:center;gap:8px}
+.cityTop .cityTools b{background:linear-gradient(90deg,#ffce68 var(--progress),#ffffff15 0) bottom/100% 3px no-repeat,#0b203d}
+#cityExpand{display:grid;place-items:center;padding:9px;border:1px solid #ffffff35}
+#cityExpand[aria-pressed=true]{background:#ffdb80;color:#17273e}
+.cityRoom .cityPlayer{position:relative;display:flex;flex:none}
+.cityPlayer svg{width:39px;border-radius:12px;border:2px solid var(--pin)}
+.cityPlayer i{position:absolute;bottom:-3px;right:-4px;width:17px;border-width:1px;font-size:11px}
+.cityRoom .investor{gap:13px;padding:10px}
+.citySide .cityNews{display:flex;align-items:center;gap:10px;background:linear-gradient(110deg,#443725,#192e46);border-color:#eeb75655}
+.cityNews span{font-size:21px}
+.cityRoom .cityWallet{box-shadow:inset 0 1px #9afff947,0 6px 18px #00102a44}
+.cityWallet div+div{border-left:1px solid #ffffff30}
+.cityTop .cityTools{flex:none}
+.cityBoard .cityLot{background:linear-gradient(#faffff 25%,#c9edee 70%,#a9d5eb)}
+.cityBoard .cityLot.civic{background:linear-gradient(#fff8dc,#ffcd79)}
+.cityDeal{text-shadow:0 2px 5px #000}
+.cityTurn{box-shadow:0 4px 14px #020c2666}
+.cityActions button{min-height:40px}
+.cityActions .gold{box-shadow:inset 0 2px #fff7c2,0 4px #b56a1a,0 8px 18px #0006}
+.cityLot small{letter-spacing:0}
+body:has(.cityRoom.expanded){max-width:none;padding:12px}
+body:has(.cityRoom.expanded)>header{display:none}
+#table:has(.cityRoom.expanded){margin-top:0}
+@media(min-width:901px){
+ .cityBoard{aspect-ratio:1.29;border-radius:2.6%;padding:1.12%;gap:1.25% .85%}
+ .cityBoard .cityLot{font-size:clamp(12px,1.75cqw,21px);padding:2% 0;border-radius:11%}
+ .cityLot small{font-size:clamp(11px,1.52cqw,18px)}
+ .cityLot b{font-size:4.7cqw}
+ .cityPins i{width:3cqw;font-size:1.7cqw}
+ .cityDeal{gap:1.1cqw;font-size:clamp(14px,2cqw,23px);padding-bottom:2.6cqw}
+ .cityActions button{font-size:clamp(15px,2.1cqw,24px);padding:1.25cqw 2.9cqw}
+ .cityTurn,.cityActions,.cityHeadline{font-size:clamp(17px,2.45cqw,30px)}
+ .cityTurn{padding:.65cqw 1.5cqw;margin-top:2%}
+ .cityRoom .cityTurn i{width:3.5cqw;font-size:2cqw}
+ .cityHeadline .raceDie{padding:.72cqw;gap:.26cqw}
+ .cityRoom .cityHeadline .raceDie i{width:1cqw;height:1cqw}
+ .citySide{font-size:clamp(14px,1vw,17px)}
+ .citySide small,.cityRates b,.cityWallet{font-size:clamp(12px,.92vw,15px)}
+ .cityRoom.expanded .cityLayout{grid-template-columns:minmax(0,1fr) clamp(310px,23vw,390px)}
+}
+@media(min-width:901px) and (max-width:1130px){
+ .cityBoard{aspect-ratio:1.09}
+}
+@media(max-width:550px){
+ .cityTop{gap:4px}
+ .cityTools{gap:4px}
+ .cityTop button,.cityTop b{padding:7px;font-size:11px}
+ #cityExpand{padding:5px}
+ .cityRoom.expanded .cityLayout{max-width:none}
+ body:has(.cityRoom.expanded){padding:7px}
+ .cityActions button{min-height:33px}
+}
+@media(min-width:901px){
+ .cityLayout{container-type:inline-size}
+ .cityBoard{width:100%;max-height:max(480px,calc(100svh - 165px),40cqw)}
+ .expanded .cityBoard{max-height:max(480px,calc(100svh - 105px),42cqw)}
+ .cityBoard .cityLot{gap:1px}
+ .cityLot .estate{min-height:0}
+ .cityLot b{font-size:min(4.7cqw,6svh)}
+ .cityBoard .cityDeal{gap:min(1.1cqw,1.45svh)}
+ .cityRoom.expanded{max-width:2000px;margin:auto}
+}
