@@ -383,3 +383,93 @@ body[data-game=cats] .teamChoice{display:grid;gap:6px}
  .catBoard tbody :is(th,td){padding-block:5px}
  .resultActions button{min-width:0}
 }
+
+/* The middle column stays free for the deck, scans and bomb placement. */
+body:has(.catOrbit){max-width:1500px}
+#table:has(.catOrbit){padding:0;border:0;background:none;box-shadow:none}
+.extra.cats:has(.catOrbit){max-width:none}
+.catOrbit{position:relative;isolation:isolate;container-type:inline-size;padding:108px 0;min-height:466px;margin:12px auto;display:grid;align-items:center}
+.catOrbit:before,.catOrbit:after{content:'';position:absolute;inset:7% 5%;border-radius:50%;z-index:-1;pointer-events:none}
+.catOrbit:before{
+ background:radial-gradient(ellipse,var(--mid),var(--edge) 63%,var(--deep));
+ box-shadow:inset 0 0 45px #17062acc,0 0 0 4px #351944,0 0 0 7px #f5bc62,0 0 0 10px #8a493c,0 8px 0 12px #160c2d,0 20px 32px #070316a6
+}
+.catOrbit:after{inset:10% 7%;border:2px dashed #ffe3a355;background:repeating-conic-gradient(#ffcf9420 0deg 6deg,transparent 6deg 16deg);mask-image:radial-gradient(ellipse,#0006,#000)}
+.catOrbit .catSeats{position:absolute;inset:0;overflow:visible;display:block;padding:0;pointer-events:none}
+.catOrbit .catPlayer{
+ --x:50%;--y:50%;position:absolute;top:var(--y);left:var(--x);translate:-50% -50%;
+ width:min(20cqw,236px);min-width:0;display:flex;align-items:center;text-align:left;
+ gap:6px;padding:7px;border-radius:18px;pointer-events:auto
+}
+.catOrbit .catPlayer:not(.playing,.upNext){background:linear-gradient(145deg,#392057,#1d1036);box-shadow:0 5px 0 #11092599}
+.catOrbit .catPlayer svg{width:clamp(32px,4cqw,48px);flex:none;border-radius:12px}
+.catOrbit .seatName{flex:1;min-width:0}
+.catOrbit .seatName b{max-width:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;line-height:1.12;overflow-wrap:anywhere}
+.catOrbit .versus b{white-space:nowrap}
+.catOrbit .seatName span{position:static;background:none;padding:0}
+.catOrbit .seatName .teamBadge{margin:1px 0}
+.catOrbit .catPlayer:is([data-place="0"],[data-place="1"],[data-place="11"]){--y:calc(100% - 42px)}
+.catOrbit .catPlayer:is([data-place="5"],[data-place="6"],[data-place="7"]){--y:42px}
+.catOrbit .catPlayer:is([data-place="5"],[data-place="1"]){--x:24%;margin-top:17px}
+.catOrbit .catPlayer:is([data-place="7"],[data-place="11"]){--x:76%;margin-top:17px}
+.catOrbit .catPlayer:is([data-place="1"],[data-place="11"]){margin-top:-17px}
+.catOrbit .catPlayer:is([data-place="2"],[data-place="3"],[data-place="4"]){--x:11%}
+.catOrbit .catPlayer:is([data-place="8"],[data-place="9"],[data-place="10"]){--x:89%}
+.catOrbit .catPlayer:is([data-place="2"],[data-place="10"]){--y:65%}
+.catOrbit .catPlayer:is([data-place="4"],[data-place="8"]){--y:35%}
+.catOrbit .catStage{width:55%;justify-self:center;min-width:0;background:none;border:none;box-shadow:none;padding:0;overflow:visible;overflow-wrap:anywhere;--deckSize:clamp(100px,12cqw,145px)}
+.catOrbit .catStage:before,.catOrbit .catStage:after{display:none}
+.catOrbit .lanes{margin:19px auto 26px}
+.catOrbit .scanResult .pawCard{width:min(15cqw,113px)}
+.catOrbit .catPeek{min-width:0}
+.catOrbit .seatHand,.catOrbit .seatOut{width:min(6cqw,76px)}
+.catOrbit .seatHand strong{white-space:nowrap;padding-inline:5px}
+.catOrbit .seatFan{scale:.85}
+@container (max-width:980px){
+ .catOrbit .catPlayer{font-size:12px;padding:5px;gap:4px}
+ .catOrbit .seatFan{display:none}
+ .catOrbit .seatHand,.catOrbit .seatOut{width:auto;height:auto;font-size:10px}
+ .catOrbit .seatHand strong{position:static;font-size:11px}
+ .catOrbit .catPlayer svg{width:28px}
+ .catOrbit .seatName span{position:static;font-size:10px;color:inherit}
+}
+@container (max-width:760px){
+ .catOrbit .catPlayer{width:21cqw;display:flex;flex-direction:column;justify-content:center;gap:2px;text-align:center;padding:4px 2px;border-radius:12px}
+ .catOrbit .seatName{width:100%}
+ .catOrbit .seatName span{display:none}
+ .catOrbit .seatName .teamBadge{margin:auto;font-size:9px;padding:1px 4px}
+ .catOrbit .catPlayer:is([data-place="0"],[data-place="1"],[data-place="5"],[data-place="6"],[data-place="7"],[data-place="11"]){width:29cqw}
+ .catOrbit .catPlayer:is([data-place="1"],[data-place="5"]){--x:17%}
+ .catOrbit .catPlayer:is([data-place="11"],[data-place="7"]){--x:83%}
+ .catOrbit .catTurn{gap:4px;padding:5px 6px 5px 9px}
+ .catOrbit .catTurn h3{font-size:14px}
+ .catOrbit .catTurn p{font-size:11px}
+ .catOrbit #catClock #timer{width:30px;height:30px;font-size:12px}
+ .catOrbit .lanes{gap:5cqw}
+ .catOrbit .catStage{--deckSize:clamp(72px,25cqw,109px)}
+ .catOrbit .catPeek{padding:6px 3px}
+ .catOrbit .catPeek .versus{width:13cqw;height:13cqw;font-size:3.1cqw}
+ .catOrbit .catPeek small{font-size:10px}
+ .catOrbit .catDeck em{font-size:11px}
+ .catOrbit .story{font-size:11px;padding:5px 8px}
+ .catOrbit .scanResult ol{gap:1cqw}
+ .catOrbit .scanResult strong{font-size:10px;padding:2px}
+ .catOrbit .scanResult .pawCard b{font-size:10px}
+ .catOrbit .slotGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .catOrbit .bombSlot{padding:5px}
+ .catOrbit .bombSlot button{flex-direction:column;font-size:11px;padding:4px 1px}
+}
+@media(max-width:870px){
+ body:has(.catOrbit){padding-inline:6px}
+ .extra.cats:has(.catOrbit){padding-inline:7px}
+ .catOrbit{padding-block:118px;min-height:520px}
+ .catOrbit .catPlayer{font-size:11px}
+ .catOrbit .catPlayer:is([data-place="5"],[data-place="6"],[data-place="7"]){--y:51px}
+ .catOrbit .catPlayer:is([data-place="0"],[data-place="1"],[data-place="11"]){--y:calc(100% - 51px)}
+}
+@container (max-width:760px){
+ .catOrbit .scanResult li{width:17cqw;min-width:0}
+ .catOrbit .scanResult strong{width:100%;min-height:28px;display:grid;place-items:center;line-height:1.1}
+ .catOrbit .scanResult .pawCard{width:17cqw}
+ .catOrbit .scanResult .catDeck{font-size:12px;padding:9px}
+}

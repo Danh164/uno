@@ -1001,3 +1001,38 @@ test('Tỉ phú · hai ô thuế, thu tiền thuê cao ốc và phá sản',t=>{
    if(cash<144)assert.equal(g.board.lots[2],undefined)
  }
 })
+
+test('Cá ngựa · ngựa nhà chặn cả đường đi và ô đến, kể cả trong chuồng',()=>{
+ const {raceOption,finish}=require('./public/party')
+ const g=setupMode('horse',4)
+ for(let i=0;i<4;i++){
+   for(const player of g.players)player.pawns=[-1,-1,-1,-1]
+   for(let from=0;from<finish;from++){
+     for(let die=1;die<=6&&from+die<=finish;die++){
+       g.board.die=die
+       g.players[i].pawns=[from,-1,finish,finish]
+       assert.equal(raceOption(g,i,0).to,from+die)
+       for(let block=from+1;block<=from+die&&block<finish;block++){
+         g.players[i].pawns[1]=block
+         assert.equal(raceOption(g,i,0),undefined)
+       }
+     }
+   }
+   g.players[i].pawns=[-1,0,-1,-1]
+   for(const die of [1,6]){
+     g.board.die=die
+     assert.equal(raceOption(g,i,0),undefined)
+   }
+ }
+})
+test('Cá ngựa · không vượt ngựa nhà để đá đối thủ, kể cả khi máy tự đi',()=>{
+ const g=setupMode('horse',4)
+ g.players[0].pawns=[10,12,-1,-1]
+ g.players[1].pawns[0]=0
+ Object.assign(g.board,{die:4,moves:[0,1]})
+ assert.throws(()=>partyStep(g,0,'move',{target:0}),/chặn/)
+ modes.action(g,{action:'poll',id:'0'},g.deadline)
+ assert.deepEqual(g.players[0].pawns,[10,12,-1,-1])
+ assert.equal(g.players[1].pawns[0],0)
+ assert.equal(g.turn,1)
+})

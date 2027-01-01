@@ -43,9 +43,18 @@ function seatHand(count){
 function teamBadge(team){
  return `<em class="teamBadge team${team}">${modes.teamNames[team]}</em>`
 }
+// Clock positions start at six. Keep DOM order for draw and elimination effects.
+const catPlaces={
+ 2:[0,6],3:[0,5,7],4:[0,3,6,9],5:[0,3,5,7,9],
+ 6:[0,2,4,6,8,10],7:[0,2,4,5,7,8,10],
+ 8:[0,1,3,5,6,7,9,11],9:[0,1,2,4,5,7,8,10,11],
+ 10:[0,1,2,4,5,6,7,8,10,11]
+}
 function catPlayer(p,i,next){
+ const n=g.players.length
+ const place=catPlaces[n][(i-g.me+n)%n]
  const active=i===g.turn&&!g.winner
- return `<div class="catPlayer ${i===next?'upNext':''} ${active?'playing':''} ${p.out?'eliminated':''}" ${active?'aria-current="true"':''}>
+ return `<div data-place="${place}" title="${escapeName(p.name).replaceAll('"','&quot;')}" class="catPlayer ${i===next?'upNext':''} ${active?'playing':''} ${p.out?'eliminated':''}" ${active?'aria-current="true"':''}>
  ${face(i)}<div class="seatName"><b>${i===g.me?'Bạn':escapeName(p.name)}</b>
  <span>★ ${p.wins}</span>${g.teams?teamBadge(p.team):''}</div>
  ${p.out?'<strong class="seatOut">Đã loại</strong>':seatHand(p.count)}</div>`
@@ -150,31 +159,27 @@ function renderCats(restart){
  ${g.winner?catResult(restart):`
  <div class="catLine">${g.teams?[0,1].map(team=>`<span>${teamBadge(team)} ${g.players.filter(p=>!p.out&&p.team===team).length}</span>`).join(''):`<span>${alive}/${g.players.length} còn chơi</span>`}<span>💣 ${g.bombs??'?'}/${total} lá</span></div>
  <div class="catFlow ${backwards?'backwards':''} ${active?.type==='reverse'?'turned':''}" role="status">
- <strong>${backwards?'Từ phải sang trái':'Từ trái sang phải'}</strong>
+ <strong>${backwards?'↺ Ngược chiều kim đồng hồ':'↻ Theo chiều kim đồng hồ'}</strong>
  <div class="seatFlow">
  <b><small>Đang chơi</small>${seatName(g.turn)}</b>
  <svg aria-hidden="true" width="52" height="22" viewBox="0 0 52 22" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
  <path d="M5 4l7 7-7 7"/><path d="M21 4l7 7-7 7"/><path d="M37 4l7 7-7 7"/></svg>
  <b><small>Tiếp theo</small>${seatName(next)}</b>
  </div></div>
- <div class="catSeats ${players.length>4?'full':'compact'}">${players.join('')}</div>
+ <div class="catOrbit">
+ <div class="catSeats">${players.join('')}</div>
  <div class="catStage">
  <div class="catTurn"><div><h3>${title}</h3><p>${guide}</p></div>
  <div id="catClock"><strong id="timer"></strong></div></div>
  ${catCenter(mine)}
  <div class="story" role="status">${escapeName(g.note)}</div>
- </div>
+ </div></div>
  <section class="catDock">
  ${catHand(mine&&!g.placing,shields)}</section>
  `}</article>`
  const hand=$('table').querySelector('.pawScroll')
  if(hand&&hand.scrollWidth>hand.clientWidth){
    hand.insertAdjacentHTML('afterend','<small class="pawHint">↔ Vuốt ngang để xem hết bài</small>')
- }
- const focused=$('table').querySelector('.catPlayer.playing')
- if(focused){
-   const row=focused.parentElement
-   row.scrollLeft=focused.offsetLeft-(row.clientWidth-focused.clientWidth)/2
  }
  if(active?.type==='shuffle')shuffleCats()
  if(active?.type==='draw'){

@@ -377,7 +377,9 @@ const party=(()=>{
    const p=g.players[i],from=p.pawns[j],die=g.board.die
    if(from<0&&die!==1&&die!==6)return
    const to=from<0?0:from+die
-   if(to>finish||(to<finish&&p.pawns.includes(to)))return
+   if(to>finish)return
+   // Own horses block both the shared track and home lane. Finished horses are parked.
+   if(p.pawns.some(x=>x>from&&x<=to&&x<finish))return
    const n=g.players.length
    const move={i,j,from,to,die}
    // Compare shared squares only, including the approach to the private lane.
