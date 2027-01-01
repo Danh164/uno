@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="/city-stop.css"><link rel="stylesheet" href="/city-debt.css">
 <link rel="stylesheet" href="/spy.css">
 <link rel="stylesheet" href="/paint.css">
+<link rel="stylesheet" href="/uno.css">
 <link rel="stylesheet" href="/shelf.css">
 <div id="splash" role="status">
  <div class="roll" aria-hidden="true"><i>✦</i><img src="/icon.svg" width="116" height="116" alt=""><i>✦</i></div>
@@ -50,6 +51,8 @@ window.addEventListener('load',()=>{
 <div class="stats"><b>2–10 người</b><b>7 lá mỗi người</b><b>20 giây</b></div>
 <h3>Hết bài trước để giành sao</h3>
 <p>Đánh một lá cùng màu hoặc cùng ký hiệu với lá giữa bàn. Nếu rút bài, bạn chỉ được đánh lá vừa rút khi hợp lệ hoặc giữ lại. Hết giờ, bạn tự rút nếu chưa rút rồi chuyển lượt.</p>
+<h3>Xếp bài và gợi ý</h3>
+<p>Bấm Xếp màu, Xếp số hoặc Thứ tự rút để đổi cách xem bài. Viền vàng đánh dấu các lá có thể đánh. Bấm Gợi ý để xem một nước đi và lý do. Nếu không có lá hợp lệ, chồng bài rút sẽ sáng lên.</p>
 <h3>Báo UNO khi còn 1 lá</h3>
 <p>Sau khi đánh còn một lá, bấm Báo UNO trước khi đối thủ bấm Bắt UNO. Nếu bị bắt, bạn rút thêm 1 lá. Cơ hội bắt kết thúc khi có lượt đánh hoặc rút tiếp theo. Khi đấu máy, máy sẽ bắt sau 3 giây nếu bạn chưa báo.</p>
 <section class="guide">
@@ -178,9 +181,10 @@ window.addEventListener('load',()=>{
   <div id="roomList" aria-live="polite"></div>
  </dialog>
 </main>
-<dialog id="palette"><h2>Chọn màu tiếp theo</h2><div class="choices"><button data-c="0" onclick="choose(0)">● Đỏ</button><button data-c="1" onclick="choose(1)">● Lam</button><button data-c="2" onclick="choose(2)">● Vàng</button><button data-c="3" onclick="choose(3)">● Lục</button></div><button onclick="palette.close()">Hủy</button></dialog>
+<dialog id="palette" aria-labelledby="foPickTitle"></dialog>
+<dialog id="foPanel" aria-labelledby="foPanelTitle"></dialog>
 <dialog id="roleReveal" aria-labelledby="roleName"></dialog>
 <main id="table" hidden></main>
 <audio id="backgroundMusic" src="/sunlit.mp3" preload="none" loop></audio>
-<script src="/engine.js"></script><script src="/sound.js"></script><script src="/paint-library.js"></script><script src="/city-estate.js"></script><script src="/city-rules.js"></script><script src="/spy-library.js"></script><script src="/party.js"></script><script src="/modes.js"></script><script src="/app.js"></script><script src="/cats.js"></script><script src="/spy.js"></script><script src="/paint-canvas.js"></script><script src="/paint.js"></script><script src="/play.js"></script><script src="/city.js"></script><script src="/city-finance.js"></script><script src="/city-strategy.js"></script>
+<script src="/engine.js"></script><script src="/sound.js"></script><script src="/paint-library.js"></script><script src="/city-estate.js"></script><script src="/city-rules.js"></script><script src="/spy-library.js"></script><script src="/party.js"></script><script src="/modes.js"></script><script src="/app.js"></script><script src="/uno.js"></script><script src="/cats.js"></script><script src="/spy.js"></script><script src="/paint-canvas.js"></script><script src="/paint.js"></script><script src="/play.js"></script><script src="/city.js"></script><script src="/city-finance.js"></script><script src="/city-strategy.js"></script>
 <script src="/city-stop.js"></script><script src="/city-debt.js"></script><script src="/hub.js"></script><script src="/shelf.js"></script><script src="/lobby.js"></script></html>

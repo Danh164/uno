@@ -25,7 +25,10 @@ function shuffle(cards){
 function freshDeck(){
  return shuffle([...Array.from({length:104},(_,i)=>i%52),52,52,52,52])
 }
+const emptyStats=()=>({plays:0,draws:0,penalties:0})
+const stats=p=>p.stats??=emptyStats()
 function deal(g){
+ g.round=(g.round||0)+1
  g.deck=freshDeck()
  g.choosing=false
  g.uno=null
@@ -33,7 +36,11 @@ function deal(g){
  g.used=[]
  g.direction=1
  g.drawn=false
- g.players.forEach(p=>{p.cards=[];draw(g,p,7)})
+ g.didDraw=false
+ for(const p of g.players){
+   p.cards=g.deck.splice(-7)
+   p.stats=emptyStats()
+ }
  const i=g.deck.findIndex(c=>rank(c)>0&&rank(c)<9)
  g.top=g.deck.splice(i,1)[0]
  g.face=g.top
@@ -46,6 +53,7 @@ function draw(g,p,n=1){
    p.cards.push(g.deck.pop())
    count++
  }
+ if(count)stats(p).draws+=count
  return count
 }
 function valid(g,c){
@@ -68,7 +76,6 @@ function move(g,i,color,timeout=false){
  g.last=g.turn
  g.lastCard=i===-1?null:p.cards[i]
  g.didDraw=false
- let step=1
  if(i===-1){
    if(g.drawn)g.note=p.name+' giữ lá vừa rút'
    else{
@@ -84,6 +91,7 @@ function move(g,i,color,timeout=false){
  }else{
    const c=p.cards[i],r=rank(c)
    p.cards.splice(i,1)
+   stats(p).plays++
    g.used.push(g.face??g.top)
    g.top=g.face=c
    if(r===13&&color===undefined){
@@ -96,7 +104,7 @@ function move(g,i,color,timeout=false){
    return
  }
  g.drawn=false
- g.turn=next(g,step)
+ g.turn=next(g)
 }
 function resolveCard(g,c,color){
    const p=g.players[g.turn],target=g.players[next(g)],r=rank(c)
@@ -111,6 +119,7 @@ function resolveCard(g,c,color){
      if(r===13)g.top=53+color
      effect.before=target.cards.length
      effect.count=draw(g,target,amount)
+     stats(p).penalties+=effect.count
      effect.after=target.cards.length
      const chosen=r===13?' chọn '+['đỏ','lam','vàng','lục'][color]:''
      const missing=effect.count<amount?' (hết bài rút)':''
@@ -132,18 +141,49 @@ function resolveCard(g,c,color){
    g.drawn=false
    g.turn=next(g,step)
 }
+function suitCounts(hand,except=-1){
+ const counts=[0,0,0,0]
+ for(let i=0;i<hand.length;i++)if(i!==except&&hand[i]!==52)counts[suit(hand[i])]++
+ return counts
+}
+function suggestColor(hand,except=-1){
+ const counts=suitCounts(hand,except)
+ return counts.indexOf(Math.max(...counts))
+}
+// Bots and on-demand hints use the same information: our cards, the visible
+// discard, turn order and public hand sizes. Always return an unsorted index.
+function suggest(g,hand){
+ if(g.winner||g.choosing||g.turn==null||(g.me!=null&&g.me!==g.turn))return -1
+ const counts=suitCounts(hand)
+ const n=g.players.length
+ const target=g.players[next(g)]
+ const threat=(target.count??target.cards?.length)<=2
+ let best=-1,score=-Infinity
+ for(let i=0;i<hand.length;i++){
+   if(!playable(g,hand,i))continue
+   const c=hand[i],r=rank(c)
+   const again=r===0||(n===2&&r>=10)
+   const strength=r===13||r===9?Math.max(...counts):counts[suit(c)]
+   let value=Math.min(6,strength)
+   if(again){
+     const remaining=hand.filter((_,j)=>i!==j)
+     const top=r===13?53+suggestColor(remaining):c
+     const follows=remaining.some((_,j)=>playable({top},remaining,j))
+     // Prefer a winning two-card sequence over blocking another player.
+     if(follows&&remaining.length===1)return i
+     value+=follows?10:-6
+   }
+   if(r===13)value+=threat?25:-8
+   else if(r===11)value+=threat?20:3
+   else if(r===10||r===12)value+=threat?14:2
+   if(value>score){best=i;score=value}
+ }
+ return best
+}
 function botMove(g){
  const hand=g.players[g.turn].cards
- const counts=[0,0,0,0]
- for(const c of hand)if(c!==52)counts[suit(c)]++
- const threat=g.players[next(g)].cards.length<=2
- const score=c=>c===52?(threat?12:0):counts[suit(c)]+({0:7,10:5,11:threat?10:3,12:4}[rank(c)]||0)
- let best=-1
- for(let i=0;i<hand.length;i++){
-   if(playable(g,hand,i)&&(best<0||score(hand[i])>score(hand[best])))best=i
- }
- if(best>=0&&hand[best]!==52)counts[suit(hand[best])]--
- move(g,best,counts.indexOf(Math.max(...counts)))
+ const best=suggest(g,hand)
+ move(g,best,suggestColor(hand,best))
 }
 function clock(g,now){
  g.deadline=g.winner?null:now+(g.players[g.turn].bot?1500:20000)
@@ -152,7 +192,10 @@ function settleUno(g,actor,catching){
  const target=g.uno.seat
  const player=g.players[target]
  const before=player.cards.length
- if(catching)check(draw(g,player,1)===1,'Không còn bài để rút')
+ if(catching){
+   check(draw(g,player,1)===1,'Không còn bài để rút')
+   stats(g.players[actor]).penalties++
+ }
  g.uno=null
  g.note=catching?g.players[actor].name+' bắt '+player.name+' quên UNO • Rút 1 lá':player.name+' báo UNO!'
  g.events=[...g.events,g.note].slice(-30)
@@ -215,6 +258,7 @@ function action(g,b,now=Date.now()){
  }
  if(b.action==='start'){
  check(p===g.players[0]&&g.players.length>=2&&(g.turn===undefined||g.winner))
+ if(g.winner&&b.version!=null)check(b.version===g.version,'Ván đã thay đổi')
  deal(g)
  g.turn=0;g.winner=null;g.note='Ván mới';g.events=[];g.last=null;g.lastCard=null;clock(g,now)
  }else if(b.action==='color'){
@@ -233,6 +277,18 @@ function action(g,b,now=Date.now()){
  }
  return b.action!=='poll'
 }
-return {action,check,randomName,valid,suit,rank,next,playable}
+function view(g,me){
+ check(g.players[me],'Bạn chưa vào phòng')
+ const {mode,version,round,turn,top,face,direction,choosing,drawn,didDraw,deadline,last,lastCard,winner,note,publicRoom}=g
+ return {mode,version,round,turn,top,face,direction,choosing,drawn,didDraw,deadline,last,lastCard,winner,note,publicRoom,me,
+   hand:g.players[me].cards.slice(),deckCount:g.deck?.length||0,usedCount:g.used?.length||0,
+   players:g.players.map(({name,cards,wins=0,stats={}})=>{
+     const {plays=0,draws=0,penalties=0}=stats
+     return {name,count:cards.length,wins,stats:{plays,draws,penalties}}
+   }),
+   uno:g.uno&&{...g.uno},effects:g.effects?.map(e=>({...e})),events:g.events?.slice(),
+   waitingMessages:g.waitingMessages?.map(m=>({...m}))}
+}
+return {action,check,randomName,valid,suit,rank,next,playable,view,suggest,suggestColor}
 })()
 if(typeof module==='object')module.exports=gameEngine

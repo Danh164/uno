@@ -1,7 +1,7 @@
 const modes=require('../public/modes')
 const {randomBytes}=require('node:crypto')
 const store=require('../rooms')
-const {check,action}=require('../public/engine')
+const {check,action,view}=require('../public/engine')
 const url=process.env.DATABASE_URL||process.env.POSTGRES_URL
 const presence=require('../presence')(url)
 let rooms
@@ -54,9 +54,7 @@ module.exports=async(req,res)=>{
      }
      const me=g.players.findIndex(x=>x.id===b.id)
      if(extra)return res.end(JSON.stringify({...modes.view(g,me),waitingMessages:g.waitingMessages,code,publicRoom:g.publicRoom,serverTime:Date.now()}))
-     const {deck,used,...view}=g
-     return res.end(JSON.stringify({...view,serverTime:Date.now(),code,me,hand:g.players[me].cards,
-       players:g.players.map(x=>({name:x.name,count:x.cards.length,wins:x.wins||0}))}))
+     return res.end(JSON.stringify({...view(g,me),serverTime:Date.now(),code}))
    }
    check(false,'Phòng vừa thay đổi, hãy thử lại')
  }catch(e){

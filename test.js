@@ -28,7 +28,7 @@ require('node:test')('Chơi với máy và chơi lại không cần API',async()
  const vm=require('node:vm'),fs=require('node:fs')
  const elements={}
  const ctx=vm.createContext({crypto,sessionStorage:{},localStorage:{},location:{hash:''},setInterval(){},document:{getElementById:key=>elements[key]??={value:''}}})
- for(const file of ['engine','app'])vm.runInContext(fs.readFileSync('public/'+file+'.js','utf8'),ctx)
+ for(const file of ['engine','app','uno'])vm.runInContext(fs.readFileSync('public/'+file+'.js','utf8'),ctx)
  const nickname=elements.nick.value
  assert.match(nickname,/^.+ \d{3}$/)
  elements.nick.value='   '
