@@ -1,0 +1,344 @@
+/* The case board lives outside the shared card table. */
+body:has(.spyCase){
+ --caseWidth:min(1180px,93%);--hud:82px;--gold:#ffdd85;--aqua:#73f6d7;--mist:#c6c3e1;
+ --ink:#16142c;--line:#ccbcff40;--panel:linear-gradient(125deg,#272344f5,#15142ef5);
+ max-width:none;padding:0 0 30px;background:#0e0a26;color:#f9f7ff;
+ font:700 16px/1.4 Nunito,system-ui,sans-serif;color-scheme:dark;isolation:isolate
+}
+body:has(.spyCase)::before{
+ content:"";position:fixed;inset:0;z-index:-1;background:
+ linear-gradient(#0c092679,transparent 47%,#0c092657),url(/spy-night.webp) center/cover no-repeat
+}
+[data-scene=ice] body:has(.spyCase)::before{filter:hue-rotate(-43deg)}
+[data-scene=fire] body:has(.spyCase)::before{filter:hue-rotate(87deg)}
+body:has(.spyCase) #bar{position:absolute;right:calc((100% - var(--caseWidth))/2);top:0;height:var(--hud);z-index:10}
+body:has(.spyCase) #bar>span{display:none}
+body:has(.spyCase) #bar nav>button,body:has(.spyCase) nav summary,.spyTop button{
+ border:1px solid var(--line);background:#181433c9;box-shadow:inset 0 1px 1px #fff1
+}
+body:has(.spyCase) nav summary{font:800 14px Nunito,system-ui}
+#table:has(.spyCase){border:none;padding:0;margin:0 auto;width:var(--caseWidth);background:none}
+.spyCase{text-align:left;--pad:clamp(16px,2vw,28px);--gap:clamp(12px,1.4vw,19px)}
+.spyCase :is(h2,h3,p){margin:0}
+.spyCase button,.spyCase input{font:850 16px/1.3 Nunito,system-ui,sans-serif}
+.spyCase button,.spyCase summary{transition:transform .17s,background-color .17s,box-shadow .2s}
+.spyCase button:focus-visible,.spyCase summary:focus-visible{outline:3px solid white;outline-offset:3px}
+.spyCase i,.spyCase em{font-style:normal}
+.spyIcon{width:1.18em;height:1.18em;flex:none;vertical-align:middle}
+.spyTop,.spyTop strong,.spyTop button,.spyHead,.spyHead h3,.spyHead>span,.spyMeta,.keyStrip span,.keyStrip button,.agentText strong,
+.spyRadio h3,.spyReply button,#spySelection>*,.spyPortrait b,.agentStatus,.spyFlag,.pickedBadge,.spyHead summary{
+ display:flex;align-items:center;gap:8px
+}
+.spyTop{height:var(--hud);gap:16px}
+.spyTop strong{font-size:clamp(22px,2.2vw,30px);letter-spacing:-1px;font-weight:1000;text-shadow:0 3px 6px #100d28}
+.spyTop strong svg{color:var(--gold)}
+.spyTop button,.spyFlag,.pickedBadge{justify-content:center;width:40px;height:40px;padding:0;border-radius:50%}
+.spyTop>span{color:var(--mist);font-size:14px;border-left:1px solid var(--line);padding-left:16px}
+.spyBanner{display:grid;grid-template-columns:1.25fr 1fr;gap:var(--gap)}
+.spyTask,.keyStrip,.spyRadio,.spyReport,.spyReveal{
+ border-radius:23px;border:1px solid var(--line);box-shadow:inset 0 1px 1px #fff1,0 12px 36px #1009274d;background:var(--panel)
+}
+.spyTask,.keyStrip{display:flex;align-items:center;gap:var(--pad);padding:22px var(--pad);min-width:0}
+.spyTask{background:radial-gradient(ellipse at 0 100%,#4a428386,transparent 75%),var(--panel)}
+#spyClock{--clock:var(--aqua);position:relative;display:grid;place-items:center;flex:none;width:86px;aspect-ratio:1;border-radius:50%;
+ background:conic-gradient(var(--clock) calc(var(--time)*1turn),#ffffff15 0);box-shadow:0 0 28px #63ffd91a}
+#spyClock.runningOut{--clock:#ff858e}
+.spyCase #timer{display:grid;place-items:center;width:89%;aspect-ratio:1;color:var(--clock);background:#191735;
+ border-radius:50%;font-weight:1000;font-size:26px;padding:0;letter-spacing:-.8px;animation:none}
+.spyMeta{color:var(--gold);font-size:14px;font-weight:950;text-transform:uppercase;letter-spacing:1px}
+.spyMeta i{width:4px;height:4px;background:currentColor;border-radius:50%}
+#spyCount{letter-spacing:0;font-size:14px;font-weight:800;text-transform:none;color:#ddd9ee}
+.spyBrief{min-width:0;overflow-wrap:anywhere}
+.spyBrief h2,.spyReveal h2{font-size:clamp(23px,2.25vw,32px);font-weight:1000;letter-spacing:-.8px;line-height:1.18;margin:5px 0}
+#spyPrompt,.agentQuote,.spyRadio p,.spyCase details,.spyReveal p{color:var(--mist);font-size:15px}
+.keyStrip{background:linear-gradient(96deg,#2e2151 12%,#372460ef 45%,#38235f55 76%,#26193418),url(/shelf/spy.webp) 60px 40% / cover;
+ position:relative;overflow:hidden;flex-wrap:wrap;align-content:center;gap:5px 15px;isolation:isolate}
+.keyStrip::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(108deg,transparent 72%,#efb9ff38 72.3%,transparent 78%);pointer-events:none}
+.keyStrip span{font-weight:850;color:#e4d9ff;font-size:15px;gap:5px}
+.keyStrip strong{display:block;font-size:30px;line-height:1.1;font-weight:1000;letter-spacing:5px;color:var(--gold);margin-top:7px;text-shadow:0 2px 4px #100824aa}
+.keyStrip.unsealed strong{letter-spacing:-.6px}
+.keyStrip button{padding:10px 16px;border:1px solid #ebdbff66;background:#311f52c9;color:white;font-size:15px;border-radius:12px}
+.spyNotice{margin-top:12px;background:#171330ea;padding:9px 16px;border-radius:13px;overflow-wrap:anywhere}
+.spyNotice summary{color:var(--gold);font-weight:850}
+.spyBody{margin-top:18px}
+.spyHead{position:relative;min-height:45px;gap:16px;margin-bottom:10px;text-shadow:0 1px 5px #0c072a}
+.spyHead>span{margin-left:auto;color:#ede5ff;font-size:14px}
+.spyHead>span svg{color:#ffda84}
+.spyCase #spySpeed{color:white;background:#211b43cc;border:1px solid var(--line);font-size:14px;border-radius:10px;padding:7px 11px}
+.spyCase #spySpeed[aria-pressed=true]{background:var(--aqua);color:var(--ink)}
+.spyHead h3,.spyRadio h3,.spyReport h3{font-size:19px;letter-spacing:-.3px;font-weight:950}
+.spyHead h3 svg,.spyRadio h3 svg{color:var(--aqua)}
+#spyHistory summary{list-style:none;color:var(--gold);font-weight:900}
+#spyHistory>div{position:absolute;right:0;top:100%;width:min(410px,100%);background:#1b1936;z-index:5;max-height:50dvh;overflow:auto;
+ border:1px solid var(--line);border-radius:18px;padding:14px 18px;box-shadow:0 16px 35px #090521b3;overflow-wrap:anywhere}
+#spyHistory section+section{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}
+#spyHistory p,.spyReport details p{color:var(--mist);line-height:1.5}
+#spyHistory b{color:white}
+.dossier{display:grid;grid-template-columns:repeat(var(--seats),minmax(0,1fr));gap:var(--gap)}
+.agentSeat{position:relative;min-width:0;display:flex}
+.agentInfo{display:flex;flex-direction:column;align-items:stretch;text-align:inherit;width:100%;padding:0;overflow:hidden;border-radius:20px;
+ border:1px solid #c8b7ff66;background:linear-gradient(155deg,#383061,#1e1c3c 82%);box-shadow:0 5px 0 #100f28b3,0 12px 18px #0b06273b}
+.agentInfo:disabled{opacity:1}
+.agentPhoto{position:relative;display:block;overflow:hidden;isolation:isolate;container-type:size;height:clamp(172px,29vh,265px)}
+.agentArt{display:block;aspect-ratio:1;flex:none;background:url(/spy-agents.webp) calc(.25% + var(--col)*24.875%) calc(.5% + var(--row)*99%) / 505% 202% no-repeat}
+.agentPhoto .agentArt{--crop:43%;position:absolute;left:50%;top:var(--crop);transform:translate(-50%,calc(-1 * var(--crop)));width:100%;width:max(100%,100cqh);z-index:-1}
+/* Center the eyes of each portrait when the grid switches to two short rows. */
+.agentSeat:is(:nth-child(2),:nth-child(5),:nth-child(7),:nth-child(8),:nth-child(9)) .agentArt{--crop:22%}
+.agentSeat:is(:nth-child(5),:nth-child(9)) .agentArt{--crop:14%}
+.agentPhoto::after{content:'';position:absolute;inset:0;background:linear-gradient(#100a2e3b,transparent 25% 64%,#130e28ab);z-index:-1}
+.seatNumber,.spyFlag,.agentStatus,.pickedBadge{position:absolute;background:#17132fd9;color:#f8f7ff;font-weight:950;border:1px solid #e6dfff38}
+.seatNumber{left:11px;top:11px;border-radius:9px;padding:4px 8px;font-size:13px;font-variant-numeric:tabular-nums}
+.spyCase .spyFlag{right:10px;top:10px;width:35px;height:35px;padding:0;font-size:15px;border-radius:11px}
+.spyFlag[aria-pressed=true]{background:var(--gold);color:#3b2454;border-color:#fff3ca}
+.spyFlag[aria-pressed=true] svg{fill:currentColor}
+.agentStatus{bottom:9px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;border-radius:20px;padding:5px 11px;gap:5px}
+.agentText{display:grid;gap:7px;padding:15px 16px 19px;overflow-wrap:anywhere}
+.agentText strong{display:block;font-weight:1000;font-size:19px;letter-spacing:-.4px}
+.agentText em{padding:2px 7px;margin-left:7px;font-size:12px;color:#e8e0ff;letter-spacing:0;background:#d3b3ff29;border-radius:6px;vertical-align:2px;white-space:nowrap}
+.agentQuote{font-weight:650;line-height:1.4}
+.hasClue .agentQuote{color:white;font-weight:800}
+.hasClue .agentStatus{color:var(--aqua)}
+.speaking .agentInfo,.agentInfo[aria-pressed=true]{
+ border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 28px #ffcc5766,0 8px 0 #231633;background:linear-gradient(145deg,#604159,#382539)
+}
+.speaking .agentStatus,.agentInfo[aria-pressed=true] .pickedBadge{background:var(--gold);color:#301a2b;border-color:#ffefac}
+.speaking .agentText strong,.finalist .agentStatus{color:var(--gold)}
+.spyVoice{display:flex;align-items:center;gap:2px;height:14px}
+.spyVoice i{width:3px;height:6px;border-radius:4px;background:currentColor}
+.spyVoice i:nth-child(2){height:13px}
+.removed .agentInfo{filter:saturate(.15);opacity:.65}
+.exposed .agentStatus{color:#fff;background:#a42957}
+.exposed .agentInfo{border-color:#ff759e}
+.pickedBadge{display:none;left:8px;top:8px;width:31px;height:31px}
+.agentInfo[aria-pressed=true] .pickedBadge{display:flex}
+.agentInfo[aria-pressed=true] .seatNumber{display:none}
+.agentInfo.toQuestion{border-color:var(--aqua)}
+.spyDraft,.spyVote{margin:26px auto 0;max-width:850px}
+.spyReply,#spySelection{display:flex;gap:10px;background:#171530ed;border:1px solid var(--line);border-radius:19px;padding:9px;box-shadow:0 12px 28px #08041e5c}
+.spyReply input{background:#100e27b3;padding:14px 17px;border:1px solid #ccbcff42;color:#fff;font-weight:700}
+.spyReply input:focus{border-color:#b698ff;outline:2px solid #b698ff40}
+.spyReply input::placeholder{color:#afa9ce}
+.spyReply button,#spySelection button,.spyReveal button.gold{flex:none;justify-content:center;border-radius:12px;color:#291936;background:linear-gradient(#ffe89c,#ffcd66);font-weight:1000;box-shadow:0 3px #bd783e;margin-bottom:3px}
+.spyReply button:hover:enabled,#spySelection button:hover:enabled,.spyReveal button.gold:hover:enabled{filter:brightness(1.05)}
+#spyError:not(:empty){text-align:center;font-size:15px;color:#ffb6c6;background:#301830ee;padding:9px;border-radius:12px;margin-top:10px}
+.voting .spyBody{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,27%,350px);gap:var(--gap)}
+.voting .spyRoster{min-width:0}
+#spySelection{align-items:center;justify-content:center}
+#spySelection>*{justify-content:center;overflow-wrap:anywhere}
+#spySelection #confirmSpy,#spySelection span{flex:1}
+#spySelection #askSpy{background:#393459;color:#f9f7ff;box-shadow:0 3px #100e27;border:1px solid #ffffff30;max-width:50%}
+#spySelection span{color:var(--aqua)}
+.spyRadio{display:flex;flex-direction:column;min-width:0;min-height:365px;max-height:75dvh;padding:18px}
+#spyChat{flex:1 0 0;overflow:auto;overscroll-behavior:contain;margin:12px -5px 12px 0;padding-right:5px;scrollbar-width:thin}
+.spyMessage{display:flex;gap:9px;padding:12px 0;border-top:1px solid #cabcff21;font-size:14px;overflow-wrap:anywhere}
+.spyMessage .agentArt,.spyReport .agentArt{width:36px;border-radius:12px;height:36px}
+.spyMessage b{color:#dbc3ff;font-weight:950}
+.spyMessage p{font-size:15px;color:white;margin-top:3px;line-height:1.36}
+.spyMessage.asked p{color:var(--gold)}
+.spyMessage.forMe{border-left:3px solid var(--gold);background:#ffdd8514;padding-left:7px}
+.miniStatus,#spyJump,.spyReturn,#spyChatTime{display:none}
+.spyRadio .spyReply{padding:0;background:none;border:0;box-shadow:none;gap:7px}
+.spyRadio input{padding:12px}
+.spyRadio button{padding:11px}
+
+/* Post-game reveal and ballot archive */
+.spyEnd{display:grid;grid-template-columns:1fr 1.2fr;gap:var(--gap);align-items:start;--result:var(--aqua)}
+.missionLost .spyEnd{--result:#ff94b3}
+.spyReveal,.spyReport{padding:var(--pad);min-width:0}
+.spyReveal{position:relative;isolation:isolate;text-align:center;background:radial-gradient(ellipse at top,#7653a8bb,transparent 65%),var(--panel)}
+.spyBurst{display:none}
+.spyPortrait{position:relative;width:min(190px,54%);margin:0 auto 26px}
+.spyPortrait .agentArt{border-radius:50%;box-shadow:0 0 0 4px var(--result),0 0 32px #b497ff91}
+.spyPortrait b{position:absolute;justify-content:center;bottom:-9px;left:50%;transform:translateX(-50%) rotate(-4deg);
+ white-space:nowrap;background:#bb294e;border:2px solid #ffd5d1;padding:4px 12px;border-radius:8px;text-transform:uppercase;letter-spacing:1px;font-size:14px}
+.spyReveal h2{font-size:clamp(26px,3vw,41px);color:var(--result)}
+.spyReveal>b{font-size:19px;overflow-wrap:anywhere}
+.spyPair{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:20px auto;font-size:14px}
+.spyPair div{padding:12px;color:var(--aqua);border-radius:15px;background:#73f6d716}
+.spyPair div+div{color:#ff94b3;background:#ff94b319}
+.spyPair b{display:block;color:white;font-size:20px;font-weight:950;overflow-wrap:anywhere}
+.spyReveal button{width:100%}
+.spyTotals{display:flex;justify-content:space-between;color:var(--aqua);font-size:14px;margin:16px 0 6px}
+.spyTotals b+b{color:#ff94b3}
+.spyMeter{height:7px;border-radius:6px;overflow:hidden;background:#ff94b3}
+.spyMeter div{height:100%;background:var(--aqua);transform-origin:left}
+.spyReport table{margin:15px 0;width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px;text-align:center}
+.spyReport tr>*{padding:9px 5px;border-bottom:1px solid #ccbcff26}
+.spyReport tr>:first-child{text-align:left;overflow-wrap:anywhere}
+.spyReport td>div{display:flex;align-items:center;gap:9px}
+.spyReport th,.spyReport td span{font-size:13px;color:var(--mist)}
+.spyReport td span{display:block;font-size:12px}
+.spySelf{color:var(--gold);background:#ffdd8509}
+.spyReport summary{font-weight:950;color:#fff}
+.spyReport details>div{margin-top:8px;font-size:14px;color:var(--gold);overflow-wrap:anywhere}
+.spyCase.many,.spyCase.voting{--gap:13px}
+.many .agentPhoto,.voting .agentPhoto{height:clamp(110px,18vh,174px)}
+.many .agentText,.voting .agentText{padding:10px 12px 13px;gap:4px}
+.many .agentText strong,.voting .agentText strong{font-size:17px}
+.many .agentQuote,.voting .agentQuote{font-size:14px}
+.many .agentStatus,.voting .agentStatus{padding:4px 9px;bottom:6px;font-size:12px}
+@media(min-width:901px) and (max-height:800px){
+ body:has(.spyCase){--hud:67px}
+ .spyBody{margin-top:9px}
+ .spyHead{min-height:36px}
+ .spyTask,.keyStrip{padding-block:14px}
+ #spyClock{width:72px}
+ .spyCase #timer{font-size:22px}
+ .spyDraft,.spyVote{margin-top:16px}
+ .many .agentPhoto{height:clamp(106px,16.2vh,128px)}
+ .many .agentText{padding:7px 11px 10px;gap:2px}
+}
+@media(max-width:1100px){
+ .spyCase{--gap:12px}
+ .spyTask{gap:14px}
+ .agentText{padding:12px}
+ .agentText strong{font-size:17px}
+ .spyBanner{grid-template-columns:1.3fr 1fr}
+ .keyStrip{gap:8px;padding-right:12px}
+ .keyStrip button{padding:9px 11px}
+ .voting .spyBody{grid-template-columns:minmax(0,1fr) 270px}
+ .voting .dossier{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .voting .dossier:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .voting.many .dossier{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:900px){
+ body:has(.spyCase){--hud:70px;--caseWidth:95%}
+ .spyTop{gap:10px}
+ .spyTop>span{display:none}
+ .spyTask,.keyStrip{padding:14px}
+ .spyBanner{grid-template-columns:1.65fr 1fr}
+ .keyStrip{flex-direction:column;align-items:start;justify-content:center;align-content:flex-start;background-position:0 0,50px 40%}
+ .keyStrip strong{font-size:23px;margin-top:3px}
+ .keyStrip button{padding:7px 11px;font-size:14px}
+ #spyClock{width:68px}
+ .spyCase #timer{font-size:20px}
+ .spyMeta,#spyCount{font-size:12px}
+ .spyBody{margin-top:12px}
+ .spyHead h3,.spyRadio h3{font-size:17px}
+ .spyHead{gap:10px;min-height:36px;margin-bottom:8px}
+ .spyHead>span,.spyHead details{font-size:13px}
+ .voting .spyBody{display:block}
+ .voting .dossier{grid-template-columns:repeat(var(--seats),minmax(0,1fr))}
+ .spyRadio{margin-top:16px;min-height:0;height:280px;padding:14px}
+ .spyCase #spyJump,.spyCase .spyReturn{display:block;padding:6px 9px;border:1px solid var(--line);border-radius:9px;background:#252146cc;color:var(--aqua);font-size:13px}
+ .spyCase .spyReturn{margin-left:auto}
+ #spyChatTime{display:inline;color:var(--gold);font-size:15px}
+ .spyRoster{display:flex;flex-direction:column}
+ .spyDraft{order:-2;width:100%;margin-bottom:10px}
+ .spyRoster:has(.spyDraft) #spyError:not(:empty){order:-1;margin:0 0 10px}
+ .spyVote{width:100%}
+ .spyEnd{grid-template-columns:1fr}
+ .spyDraft{margin-top:0}
+ .spyVote{margin-top:17px}
+ .agentPhoto{height:165px}
+ .spyCase .agentText{padding:9px 10px 12px}
+ .spyCase .agentText strong{font-size:16px}
+ .agentQuote{font-size:14px}
+ .spyCase .spyFlag{top:6px;right:6px}
+ .seatNumber,.pickedBadge{top:7px;left:7px}
+}
+@media(max-width:1100px){
+ .spyCase.many .dossier{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .many .agentInfo{flex-direction:row;border-radius:14px}
+ .many .agentPhoto{width:74px;height:auto;min-height:85px;flex:none}
+ .many .agentText{padding-right:44px;align-content:center}
+ .many .seatNumber{display:none}
+ .many .agentStatus{font-size:10px;bottom:2px;padding:3px 5px;gap:3px}
+ .many .agentStatus svg,.many .spyVoice{display:none}
+ .many .spyFlag{top:7px;right:6px}
+}
+@media(max-width:680px){
+ body:has(.spyCase){--hud:60px;--caseWidth:calc(100% - 24px)}
+ body:has(.spyCase) #bar nav{gap:5px}
+ body:has(.spyCase) #bar :is(nav>button,nav summary),.spyTop button{width:33px;height:33px;padding:0;border-radius:50%}
+ body:has(.spyCase) #bar nav summary{font-size:0;gap:0;justify-content:center}
+ body:has(.spyCase) #bar nav summary::before{content:'?';font:900 17px Nunito,sans-serif}
+ body:has(.spyCase) #bar nav #theme::before{content:'✦'}
+ body:has(.spyCase) #bar nav summary::after{display:none}
+ .spyTop strong{font-size:20px;letter-spacing:-.7px}
+ .spyTop strong svg{display:none}
+ .spyCase,.spyCase.voting,.spyCase.many{--gap:10px}
+ .spyBanner{display:flex;flex-direction:column;gap:8px}
+ .spyTask,.keyStrip,.spyReport,.spyReveal,.spyRadio{border-radius:16px}
+ .spyTask,.keyStrip{padding:12px;gap:12px}
+ #spyClock{width:59px}
+ .spyCase #timer{font-size:18px}
+ .spyBrief h2{font-size:20px;margin:2px 0}
+ #spyPrompt{font-size:13px}
+ .keyStrip{flex-direction:row;align-items:center;background-position:0 0,35px 40%;justify-content:space-between;flex-wrap:nowrap}
+ .keyStrip span{font-size:12px}
+ .keyStrip strong{font-size:21px}
+ .keyStrip button{font-size:14px;min-height:38px}
+ .spyHead{gap:9px;flex-wrap:wrap}
+ .spyHead h3{font-size:15px;gap:4px}
+ .spyHead>span,.spyHead details{font-size:12px;gap:4px}
+ .spyCase .dossier{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .agentInfo{border-radius:14px}
+ .spyCase .agentPhoto{height:clamp(95px,14vh,130px)}
+ .spyCase .agentText{gap:4px;padding:9px}
+ .spyCase .agentText strong{font-size:15px}
+ .agentText em{font-size:10px;vertical-align:1px}
+ .agentStatus{font-size:11px;padding:3px 8px;bottom:4px}
+ .spyCase .spyFlag{width:33px;height:33px}
+ .spyCase .agentQuote{font-size:13px}
+ .spyCase.many .agentInfo{display:grid;grid-template-columns:clamp(43px,13.5vw,63px) minmax(0,1fr);grid-template-rows:minmax(54px,auto) auto;align-content:start}
+ .spyCase.many .agentPhoto{width:100%;height:auto;min-height:0;border-bottom-right-radius:12px}
+ .many .agentStatus{display:none}
+ .many .agentText{display:contents}
+ .many .agentText strong{align-self:center;padding:6px 5px;font-size:14px}
+ .many .agentSeat:has(.spyFlag) .agentText strong{padding-right:33px}
+ .many .agentText em{display:table;margin:3px 0 0}
+ .many .agentQuote{grid-column:1/-1;padding:6px 9px 8px}
+ .many .miniStatus{display:block;font-size:11px;color:var(--gold);letter-spacing:0}
+ .many .agentText em+.miniStatus{display:none}
+ .many .exposed .miniStatus{color:#ff94b3}
+ .many .pickedBadge{width:22px;height:22px;left:2px;top:2px;font-size:12px}
+ .many .spyFlag{right:3px;top:5px;width:29px;height:33px;font-size:14px}
+ .spyCase #spySpeed,.spyCase #spyJump{font-size:12px;padding:7px 8px}
+ .spyHead:has(#spyHistory)>span,.spyHead:has(#spyJump)>span{display:none}
+ .spyHead:has(#spyHistory) #spyHistory,.spyHead:not(:has(#spyHistory)) #spyJump{margin-left:auto}
+ .spyReply,#spySelection{padding:6px;gap:6px;border-radius:16px}
+ .spyReply input{padding:12px 9px}
+ .spyReply input::placeholder{font-size:14px}
+ .spyReply button,#spySelection button{padding:10px;font-size:14px}
+ .spyReply button{width:45px}
+ .spyDraft span{display:none}
+ .spyNotice{font-size:13px}
+ .spyPortrait{width:120px}
+ .spyPair{margin:14px auto}
+ .spyPair b{font-size:17px}
+ .spyReport table{font-size:14px}
+ .spyReport tr>*{padding:8px 3px}
+ .spyReport th{font-size:11px}
+ .spyReport .agentArt{display:none}
+ .spyReport{padding:12px}
+}
+@media(max-width:365px){
+ .spyTop{gap:6px}
+ .spyTop strong{font-size:16px}
+ body:has(.spyCase) #bar nav{gap:3px}
+ .spyBrief h2{font-size:18px}
+ .spyHead>span,.spyHead details{font-size:11px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .spyCase{animation:spyAppear .3s ease-out}
+ .spyVoice i{animation:spySpeak .5s ease-in-out infinite alternate}
+ .spyVoice i:nth-child(2){animation-delay:-.27s}
+ .spyVoice i:nth-child(3){animation-delay:-.13s}
+ .keyStrip.unsealed strong,.spyMessage:last-child,.speaking .agentStatus,.pickedBadge{animation:spyAppear .22s ease-out}
+ .spyPortrait{animation:spyReveal .82s cubic-bezier(.2,.8,.18,1.25)}
+ .spyBurst{display:block;position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
+ .spyBurst i{position:absolute;top:-20px;width:7px;height:12px;background:var(--gold);animation:spyFall 2s ease-in both}
+ .spyBurst i:nth-child(even){background:var(--aqua)}
+ .spyBurst i:nth-child(3n){background:#ff94b3}
+ .missionLost .spyReveal{animation:spySignal .85s ease-out}
+ .spyMeter div{animation:spyScore .85s ease-out}
+ .runningOut #timer{animation:spyAlert .6s ease infinite alternate}
+}
+@keyframes spyAppear{from{opacity:.35;translate:0 6px}}
+@keyframes spyReveal{from{opacity:0;transform:scale(.65) rotateY(100deg)}}
+@keyframes spyScore{from{transform:scaleX(0)}}
+@keyframes spyFall{to{transform:translate(30px,490px) rotate(640deg);opacity:0}}
+@keyframes spySignal{30%{box-shadow:inset 0 0 55px #ff497c66;border-color:#ff91ae}}
+@keyframes spySpeak{to{transform:scaleY(.36)}}
+@keyframes spyAlert{to{background:#57213e}}

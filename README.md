@@ -10,7 +10,7 @@ Chọn trò ở sảnh rồi chơi với máy hoặc tạo phòng. Mã phòng v�
 - Mèo Nổ cho 2–10 người. Mỗi người có 7 lá ngẫu nhiên và 1 lá Gỡ bom. Soi tối đa 3 lá, rút từ một chồng chung và bí mật đặt lại bom sau khi gỡ.
 - Ma Sói cho 5–10 người. Bảo vệ, tiên tri và sói hành động trong đêm. Ban ngày cả làng có thể trò chuyện, bỏ phiếu và xem kết quả trong nhật ký. Khi hết thời gian, máy chủ xử lý giai đoạn tiếp theo ở lần cập nhật phòng kế tiếp.
 
-- Ai là nội gián cho 3–10 người. Mô tả từ riêng rồi bỏ phiếu kín.
+- Ai là nội gián cho 3–10 người. Mỗi phòng lần lượt dùng hết 64 cặp từ trước khi lặp lại. Đánh dấu nghi vấn riêng, hỏi thêm một lần mỗi vòng và bỏ phiếu kín. Khi đấu máy có thể bật Máy ×3 để rút ngắn thời gian chờ máy mô tả.
 - Vẽ hình đoán chữ cho 2–10 người. Mỗi người có 12 giây chọn từ và 60 giây vẽ. Mỗi người đoán đúng nhận 40 điểm cộng số giây còn lại, họa sĩ được 25 điểm. Tranh đồng bộ theo từng đợt, tối đa 120 nét. Chơi cùng 1–9 máy qua 2 vòng luân phiên vẽ. Máy so khớp nét vẽ với kho 200 mẫu và các chữ gợi ý.
 - Cờ cá ngựa cho 2–4 người. Mỗi người đưa 4 quân đi ngược chiều kim đồng hồ qua 56 ô chung và về đích đúng ô 6 trong chuồng cùng màu.
 - Cờ tỉ phú cho 2–8 người. Bàn cờ 3D có 32 ô, camera theo quân, chế độ ngày đêm và hiệu ứng thời tiết. Trình duyệt thiếu WebGL 2 sẽ dùng bàn cờ nhẹ.

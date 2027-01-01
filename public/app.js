@@ -55,7 +55,7 @@ function join(code,solo){
 async function send(action,data={}){
  if(busy){
    if(action==='react'&&queuedInput)return
-   if((mode==='city'&&g&&action!=='poll'&&action!=='join')||['color','uno','catch','vote','draw','tool','place','switchTeam','chat','roll','move','buy','pass','release','bail','bid','withdraw','hint','guess','chooseWord','ink','react','paintSettings','accuse','discuss'].includes(action))queuedInput={version:g.version,action,data}
+   if((mode==='city'&&g&&action!=='poll'&&action!=='join')||['color','uno','catch','vote','draw','tool','place','switchTeam','chat','roll','move','buy','pass','release','bail','bid','withdraw','hint','guess','chooseWord','ink','react','paintSettings','accuse','discuss','question'].includes(action))queuedInput={version:g.version,action,data}
    return
  }
  busy=true
@@ -73,6 +73,7 @@ async function send(action,data={}){
       players:soloGame.players.map(p=>({name:p.name,count:p.cards.length,wins:p.wins||0}))}
    $('error').textContent=''
    render()
+   if(mode==='spy')spySent(action,data)
    return
  }
  const sent=Date.now()
@@ -85,14 +86,18 @@ async function send(action,data={}){
  g=result
  location.hash=g.code
  render()
+ if(mode==='spy')spySent(action,data)
  }
  $('error').textContent=''
- }catch(e){$('error').textContent=e.message}
+ }catch(e){
+   const notice=mode==='spy'&&action!=='poll'&&$('spyError')
+   ;(notice||$('error')).textContent=e.message
+ }
  finally{
    busy=false
    const pick=queuedInput
    queuedInput=null
-   if(pick&&(g.version===pick.version||['vote','chat','guess','chooseWord','ink','react','paintSettings','accuse','discuss'].includes(pick.action)))send(pick.action,pick.data)
+   if(pick&&(g.version===pick.version||['vote','chat','guess','chooseWord','ink','react','paintSettings','accuse','discuss','question'].includes(pick.action)))send(pick.action,pick.data)
  }
 }
 function setTheme(value){
@@ -279,7 +284,8 @@ function updateClock(){
  if(mode==='cats')$('catClock')?.style.setProperty('--remaining',Math.min(1,left/(soloGame?.players[g.turn].bot?1400:20000)))
  const timer=$('timer')
  if(timer){
-   if(mode!=='wolves'||(g.choices.length&&g.voted==null))globalThis.gameSound?.tick(mode==='wolves'?{...g,turn:g.me}:g,Math.ceil(left/1000))
+   if(mode==='spy')spyClock(left)
+   else if(mode!=='wolves'||(g.choices.length&&g.voted==null))globalThis.gameSound?.tick(mode==='wolves'?{...g,turn:g.me}:g,Math.ceil(left/1000))
    timer.textContent=Math.ceil(left/1000)+'s'
    if(mode==='wolves'&&$('talkTime')){
      $('talkTime').textContent=timer.textContent

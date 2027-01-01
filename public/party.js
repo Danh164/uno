@@ -4,24 +4,7 @@ const party=(()=>{
  const rand=node?n=>require('node:crypto').randomInt(n):n=>Math.floor(Math.random()*n)
  const pick=a=>a[rand(a.length)]
  const names={spy:'Ai là nội gián',paint:'Vẽ hình đoán chữ',horse:'Cờ cá ngựa',city:'Cờ tỉ phú'}
- const pairs=[
- ['Guitar|Thường ôm trước ngực|Có sáu dây|Hay gặp ở lửa trại','Piano|Có phím trắng đen|Cần ghế ngồi|Có bàn đạp'],
- ['Máy bay|Có cánh|Cần đường băng|Ở trên mây','Tàu hỏa|Nhiều toa|Chạy trên ray|Hay qua hầm'],
- ['Phở|Sợi dẹt|Thường ăn với bò|Có mùi quế','Bún|Sợi tròn|Hay đi cùng chả|Có thể ăn với đậu'],
- ['Dưa hấu|Ruột đỏ|Hạt đen|Vỏ sọc','Dừa|Có xơ|Chặt lấy nước|Mọc thành buồng'],
- ['Kính râm|Đeo ngoài nắng|Thường màu đen|Hay mang đi biển','Kính cận|Giúp nhìn xa|Có số độ|Hay dùng trong lớp'],
- ['Bút chì|Có thể tẩy|Có lõi than|Cần gọt','Bút bi|Dùng mực|Thường có nút bấm|Dùng để ký'],
- ['Thư viện|Phải giữ yên lặng|Có thẻ mượn|Trả đúng hạn','Nhà sách|Có quầy tính tiền|Nhiều đồ văn phòng|Có giá niêm yết'],
- ['Hổ|Có vằn|Hay sống một mình|Thích bơi','Sư tử|Có bờm|Sống theo đàn|Đồng cỏ'],
- ['Cà phê|Có thể pha phin|Tỉnh táo|Hơi đắng','Trà|Có lá|Hay uống nóng|Có vị chát'],
- ['Biển|Nước mặn|Có sóng|Bãi cát','Hồ|Thường nước ngọt|Mặt nước lặng|Có bờ bao quanh'],
- ['Xe đạp|Cần sức chân|Có bàn đạp|Không tốn xăng','Xe máy|Có động cơ|Cần bằng lái|Có tay ga'],
- ['Mưa|Có giọt nước|Cần ô|Mây đen','Tuyết|Rất lạnh|Trắng xóa|Nặn thành hình'],
- ['Mèo|Thích cá|Hay leo trèo|Có ria','Chó|Trông nhà|Vẫy đuôi|Thích xương'],
- ['Bánh mì|Có vỏ giòn|Kẹp thịt|Dài một gang','Bánh bao|Hấp nóng|Tròn|Vỏ trắng'],
- ['Mặt trời|Tỏa nhiệt|Ban ngày|Bình minh','Mặt trăng|Có khi khuyết|Ban đêm|Trung thu'],
- ['Bóng đá|Sân cỏ|Khung thành|Thủ môn','Bóng rổ|Ném cao|Có vành|Dùng tay']
- ].map(a=>a.map(s=>s.split('|')))
+ const pairs=node?require('./spy-library'):spyLibrary
  const sketches={
  'ngôi nhà':[[100,160,300,30,500,160,100,160],[140,160,140,320,460,320,460,160],[260,320,260,205,340,205,340,320]],
  'con cá':[[140,180,220,100,350,100,500,180,350,260,220,260,140,180,60,250,60,110,140,180],[400,155,404,155],[290,100,230,55,230,100]],
@@ -102,34 +85,132 @@ const party=(()=>{
    return {strides,step,strike,duration:strides*step+strike}
  }
  function clock(g,t,seconds=20){
-   g.deadline=t+(g.players[g.turn].bot&&g.mode!=='paint'&&g.board.step!=='vote'?(g.mode==='spy'?2400:g.mode==='horse'?raceWait(g.board.event):750):seconds*1000)
+   if(g.mode==='spy')g.deadline=t+spyDuration(g)
+   else g.deadline=t+(g.players[g.turn].bot&&g.mode!=='paint'&&g.board.step!=='vote'?(g.mode==='horse'?raceWait(g.board.event):750):seconds*1000)
  }
+ function spyDuration(g){
+   if(g.board.step==='vote'){
+     if(g.players.every(p=>p.out||p.bot))return 3000
+     return g.board.runoff?20000:45000
+   }
+   if(!g.players[g.turn].bot)return 30000
+   return g.spyFast?800:2400
+ }
+ // The next speaker is also shown in the client. Wrap back to seat zero
+ // when the opening speaker has rotated, skipping those who already spoke.
+ function spyNext(g,after){
+   const seen=new Set(g.board.lines.filter(l=>l.cycle===g.board.cycle).map(l=>l.i))
+   for(let offset=1;offset<g.players.length;offset++){
+     const i=(after+offset)%g.players.length
+     if(!g.players[i].out&&!seen.has(i))return i
+   }
+   return -1
+ }
+ // Keep the unused pairs off the public board. A new bag must not start
+ // with the last pair of the previous one, even in reverse order.
+ function spyDeal(g){
+   if(!g.spyBag?.length||g.spyBag.some(k=>!pairs[k]))g.spyBag=pairs.map((_,i)=>i)
+   const other=g.spyBag.filter(k=>!g.words?.some(w=>pairs[k].some(next=>next[0]===w[0])))
+   const k=pick(other.length?other:g.spyBag)
+   g.spyBag.splice(g.spyBag.indexOf(k),1)
+   g.words=pairs[k].slice()
+   if(rand(2))g.words.reverse()
+   g.spy=rand(g.players.length)
+   g.votes={}
+   Object.assign(g.board,{step:'clue',lines:[],chat:[],asked:{}})
+ }
+ const spyWord=(g,i)=>g.words[Number(i===g.spy)]
+ const cleanSpy=s=>s.toLowerCase().normalize('NFKD').replace(/[\p{M}\p{Cf}]/gu,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim()
+ const spyKey=s=>cleanSpy(s).replaceAll(' ','')
  function mentions(text,word){
-   const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim()
-   return (' '+clean(text)+' ').includes(' '+clean(word)+' ')||fold(text)===fold(word)
+   // Match the complete word even when punctuation or syllable spacing changes.
+   const key=spyKey(word),parts=cleanSpy(text).split(' ')
+   return parts.some((_,i)=>{
+     let candidate=''
+     while(i<parts.length&&candidate.length<key.length)candidate+=parts[i++]
+     return candidate===key
+   })
+ }
+ function botClue(board,[word,...hints]){
+   const prior=new Set(board.lines.filter(l=>l.cycle!==board.cycle).map(l=>spyKey(l.text)))
+   const current=new Set(board.lines.filter(l=>l.cycle===board.cycle).map(l=>spyKey(l.text)))
+   for(const line of board.chat||[])current.add(spyKey(line.text))
+   const valid=hints.filter(h=>!mentions(h,word))
+   const unused=valid.filter(h=>!current.has(spyKey(h)))
+   const fresh=unused.filter(h=>!prior.has(spyKey(h)))
+   if(fresh.length&&(board.cycle===1||rand(2)))return pick(fresh)
+   // A later round can combine two details. Prefer a new sentence over
+   // repeating a clue, even in older rooms with only three base hints.
+   const combos=valid.flatMap(first=>valid.filter(h=>h!==first).map(h=>first+', '+h.toLowerCase()))
+   const more=combos.filter(h=>h.length<=100&&!current.has(spyKey(h))&&!prior.has(spyKey(h))&&!mentions(h,word))
+   if(more.length)return pick(more)
+   if(fresh.length)return pick(fresh)
+   return unused.length?pick(unused):null
+ }
+ // The bot only knows its own vocabulary and visible evidence. Weight
+ // unfamiliar clues rather than treating an unscripted human clue as proof.
+ function spySuspect(board,word,choices){
+   const terms=s=>cleanSpy(s).split(' ').filter(w=>w.length>2)
+   const known=new Set(terms(word.slice(1).join(' ')))
+   const clues=board.lines.filter(l=>l.cycle===board.cycle)
+   const weighted=choices.flatMap(i=>{
+     const clue=clues.find(l=>l.i===i)
+     if(!clue||clue.skipped)return [i,i,i,i]
+     const answer=(board.chat||[]).findLast(l=>l.i===i&&!l.question)
+     const familiar=terms(clue.text+' '+(answer?.text||'')).some(w=>known.has(w))
+     return familiar?[i,i]:[i,i,i,i,i]
+   })
+   return pick(weighted)
+ }
+ function spyDiscussion(g,alive){
+   const bots=alive.filter(j=>g.players[j].bot)
+   if(!bots.length||bots.length===alive.length)return
+   const i=pick(bots)
+   const target=spySuspect(g.board,spyWord(g,i),alive.filter(j=>j!==i))
+   const clue=g.board.lines.find(l=>l.cycle===g.board.cycle&&l.i===target)
+   const subject=clue.skipped||clue.text.length>36?g.players[target].name:'“'+clue.text+'”'
+   const text=clue.skipped?subject+' chưa kịp mô tả. Bạn có thể gợi ý ở đây không?'
+     :pick([subject+' làm mình phân vân. Mọi người nghĩ sao?',
+       'Mọi người thấy '+subject+' có khớp với các gợi ý khác không?',
+       'Mình muốn nghe thêm về '+subject+' trước khi bỏ phiếu.'])
+   g.board.chat=[{i,text}]
  }
  function describe(g,i,b,t){
    const a=g.board,p=g.players[i]
    if(a.step==='clue'){
      check(i===g.turn)
-     const hints=g.words[+(i===g.spy)]
-     const used=a.lines.filter(l=>l.cycle===a.cycle).map(l=>fold(l.text))
-     const options=hints.slice(1).filter(h=>!used.includes(fold(h)))
-     const text=p.bot?(options.length?pick(options):pick(['Mình nghĩ đến ','Liên quan tới ','Gợi nhớ đến '])+pick(hints.slice(1)).toLowerCase()):b.text||'Bỏ qua'
-     if(!p.bot&&b.action==='hint'){
+     const hints=spyWord(g,i)
+     const text=p.bot?botClue(a,hints):b.action==='hint'?b.text:null
+     if(!p.bot&&text){
        check(!mentions(text,hints[0]),'Đừng nói thẳng từ khóa!')
-       check(fold(text)&&!used.includes(fold(text)),'Hãy đưa ra một gợi ý khác.')
+       const key=spyKey(text)
+       check(key&&!a.lines.some(l=>l.cycle===a.cycle&&spyKey(l.text)===key),'Hãy đưa ra một gợi ý khác.')
      }
-     a.lines.push({i,text,cycle:a.cycle})
-     const next=seats(g).find(j=>j>i)
-     if(next!=null)g.turn=next
-     else{a.step='vote';g.votes={}}
-     return clock(g,t,a.step==='vote'?(seats(g).every(j=>g.players[j].bot)?3:45):30)
+     a.lines.push({i,cycle:a.cycle,...(text?{text}:{text:'Bỏ qua',skipped:true})})
+     const next=spyNext(g,i)
+     if(next>=0)g.turn=next
+     else{a.step='vote';g.votes={};spyDiscussion(g,seats(g))}
+     return clock(g,t)
    }
    const alive=seats(g)
    const candidates=a.runoff||alive
+   if(b.action==='question'){
+     const target=b.target
+     check(candidates.includes(target)&&i!==target&&!g.players[target].out,'Chọn người có thể bị bỏ phiếu.')
+     check(a.asked?.[i]==null,'Bạn đã hỏi trong vòng này.')
+     a.asked??={}
+     a.asked[i]=target
+     const text=g.players[target].name+' ơi, bạn có thể mô tả thêm không?'
+     const lines=[...(a.chat||[]),{i,text,target,question:true}]
+     if(g.players[target].bot){
+       const answer=botClue(a,spyWord(g,target))||'Mình chưa nghĩ ra cách mô tả khác.'
+       lines.push({i:target,text:answer})
+     }
+     a.chat=lines.slice(-35)
+     return
+   }
    if(b.action==='discuss'){
-     check(b.text&&!mentions(b.text,g.words[+(i===g.spy)][0]),'Giữ kín từ khóa của bạn.')
+     check(b.text&&!mentions(b.text,spyWord(g,i)[0]),'Giữ kín từ khóa của bạn.')
      a.chat=[...(a.chat||[]),{i,text:b.text}].slice(-35)
      return
    }
@@ -140,10 +221,7 @@ const party=(()=>{
    }
    for(const j of alive)if(g.players[j].bot){
      const choices=candidates.filter(k=>k!==j)
-     const own=g.words[+(j===g.spy)].slice(1)
-     const familiar=new Set(a.lines.filter(l=>l.cycle===a.cycle&&own.some(h=>l.text.toLowerCase().includes(h.toLowerCase()))).map(l=>l.i))
-     const suspects=choices.filter(k=>!familiar.has(k))
-     g.votes[j]=pick(suspects.length&&rand(3)===0?suspects:choices)
+     g.votes[j]=spySuspect(a,spyWord(g,j),choices)
    }
    const tally=alive.map(j=>Object.values(g.votes).filter(k=>k===j).length)
    const tied=alive.filter((j,k)=>candidates.includes(j)&&tally[k]===Math.max(...tally))
@@ -154,7 +232,7 @@ const party=(()=>{
    if(tied.length>1&&!a.runoff){
      a.runoff=tied;g.votes={}
      g.note='Hòa phiếu · Bỏ phiếu lại giữa các ứng viên bằng điểm.'
-     return clock(g,t,alive.every(j=>g.players[j].bot)?3:20)
+     return clock(g,t)
    }
    delete a.runoff
    const lost=pick(tied)
@@ -167,8 +245,9 @@ const party=(()=>{
      g.spyWins[caught?'civilian':'spy']++
      return end(g,g.players.map((_,j)=>j).filter(j=>(j!==g.spy)===caught),caught?'Dân thường':'Nội gián')
    }
-   a.cycle++;a.step='clue';a.chat=[];g.turn=seats(g)[0];g.votes={}
-   clock(g,t,30)
+   const first=a.lines.find(l=>l.cycle===a.cycle).i
+   a.cycle++;a.step='clue';a.chat=[];a.asked={};g.turn=spyNext(g,first);g.votes={}
+   clock(g,t)
  }
  function champ(g,key){
    const max=Math.max(...seats(g).map(i=>g.players[i][key]))
@@ -459,8 +538,7 @@ const party=(()=>{
      }
      clock(g,t)
      if(g.mode==='spy'){
-       g.spy=rand(g.players.length);g.words=pick(pairs.filter(pair=>!g.words?.some(w=>w[0]===pair[0][0]))).slice();if(rand(2))g.words.reverse()
-       g.votes={};Object.assign(g.board,{step:'clue',lines:[]});clock(g,t,30)
+       spyDeal(g)
      }
      if(g.mode==='paint'){
        g.config??={...defaults,rounds:g.players[1]?.bot?2:1}
@@ -494,7 +572,8 @@ const party=(()=>{
    }
    const text=String(b.text||'').trim().slice(0,100)
    if(g.mode==='spy'){
-     if(g.board.step==='clue')check(poll||(b.action==='hint'&&text))
+     if(g.board.step==='clue')check(poll||(b.action==='hint'&&typeof b.text==='string'&&text))
+     if(b.action==='discuss')check(typeof b.text==='string')
      describe(g,i,{...b,text},t)
    }
    if(g.mode==='paint')paint(g,i,{...b,text},t)
@@ -509,7 +588,7 @@ const party=(()=>{
    const v={mode,turn,version,round,board,deadline,winner,note,me,players}
    if(mode==='city')city.view(g,v)
    if(mode==='spy'&&board){
-     v.keyword=g.words[+(me===g.spy)][0]
+     v.keyword=spyWord(g,me)[0]
      v.voted=g.votes[me]
      v.voteCount=Object.keys(g.votes).length
      if(winner){
@@ -530,6 +609,6 @@ const party=(()=>{
    if(mode==='paint'&&turn===me){v.keyword=g.word;v.options=g.options}
    return v
  }
- return {names,action,view,city,cityHelp:k=>city.special[k]?.[2],reactions,trackLength,homeLength,finish,corner,raceTiming,raceOption,square,price,rent,tax,cityCost,cityArrival,cityRollTime,cityStepTime,tiles,templateWords:Object.keys(sketches)}
+ return {names,action,view,spyNext,spyDuration,city,cityHelp:k=>city.special[k]?.[2],reactions,trackLength,homeLength,finish,corner,raceTiming,raceOption,square,price,rent,tax,cityCost,cityArrival,cityRollTime,cityStepTime,tiles,templateWords:Object.keys(sketches)}
 })()
 if(typeof module==='object')module.exports=party

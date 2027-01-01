@@ -302,7 +302,17 @@ window.gameSound=(()=>{
      }else cityCash(change)
    })
  }
- return {turn,tick,extra,paintPoints,race,city}
+ function spyCue(event){
+   if(!ready())return
+   if(event==='key')slide(0)
+   if(event==='pick')ping(460,710,.08,0,.09)
+   if(event==='turn')ping(410,910,.24,0,.12)
+   if(event==='vote'){
+     slide(0,true)
+     ping(620,385,.23,.11,.13)
+   }
+ }
+ return {turn,tick,extra,paintPoints,race,city,spyCue}
 })()
 
 // Music stays independent of the effects context, including when effects are muted.

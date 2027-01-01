@@ -460,6 +460,7 @@ test('Sảnh · tìm không dấu, lọc theo sức chứa, thể loại và tr�
  assert.deepEqual(find(' Ve Hinh ĐOÁN tu '),['paint'])
  assert.deepEqual(find('cờ tỷ phú'),['city'])
  assert.deepEqual(find('meo no'),['cats'])
+ assert.deepEqual(find('gian diep'),['spy'])
  assert.deepEqual(find('sói',4),[])
  assert.deepEqual(find('',5,'Suy luận',new Set(['wolves','uno'])),['wolves'])
  assert.deepEqual(find('',3,'Suy luận'),['spy'])

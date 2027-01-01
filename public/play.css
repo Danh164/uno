@@ -36,99 +36,6 @@
 }
 .partyBoard small{position:static;font:600 .88em/1.3 system-ui}
 
-body[data-game=spy]:has(.spyCase){background:radial-gradient(ellipse at top,#204250,#080f1b 75%) fixed}
-#table:has(.spyCase){background:#0b1825dd;border:1px solid #51727e66;box-shadow:0 20px 60px #02061266;margin-top:14px}
-.spyCase{--mint:#88f6d7;text-align:left;overflow-wrap:anywhere;color:#fff6e6}
-.spyCase button{padding:10px 14px}
-.caseTop,.keyStrip,.caseBanner{display:flex;align-items:center;gap:14px}
-.caseTop{justify-content:space-between;color:#ffdb9c;letter-spacing:1px;margin-bottom:15px}
-.caseTop button{color:white}
-.caseBanner{position:relative;isolation:isolate;overflow:hidden;background:repeating-linear-gradient(125deg,transparent 0 19px,#ffffff06 20px 21px),linear-gradient(110deg,#153647,#0c2333 55%,#387578);border-radius:20px;padding:24px;border:1px solid #92d1d638}
-.caseBanner>svg{position:absolute;bottom:0;right:3%;width:min(36%,265px);z-index:-1}
-.caseBanner>div{width:65%}
-.caseBanner small{position:static;color:var(--mint);font:800 12px system-ui;letter-spacing:1.3px}
-.caseBanner h2{font:950 clamp(22px,3vw,34px)/1.12 system-ui;letter-spacing:-1px;margin:10px 0 15px;color:#fff1cd}
-.caseBanner p{color:#fff;line-height:1.6}
-.keyStrip{margin-top:18px;width:fit-content;background:#091622e6;padding:6px 6px 6px 14px;border:1px dashed #85b7bc88;border-radius:12px;font-size:14px}
-.keyStrip b{color:#ffdc97;font-size:18px}
-.keyStrip button,.spyCase .reply button{background:var(--mint);color:#10222d;white-space:nowrap}
-.caseBody{display:flex;gap:14px;align-items:start;margin:16px 0}
-.dossier{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:12px;flex:1;min-width:0}
-.spyCase .dossier button{opacity:1;display:grid;align-content:start;grid-template-columns:44px 1fr;align-items:center;text-align:left;gap:12px;background:linear-gradient(150deg,#233848,#112231);border:1px solid #ffffff24;padding:15px;min-height:124px}
-.dossier svg{width:100%;border-radius:13px}
-.dossier span{display:block;color:#a4c4d2;font-size:12px;margin-top:2px}
-.dossier q{grid-column:1/-1;font-weight:550;font-size:15px;color:#e2edf2;background:#091b2b88;padding:9px;border-radius:9px}
-.spyCase .dossier .removed{opacity:.58}
-.spyCase .dossier :is(.speaking,[aria-pressed=true]){border-color:var(--mint);box-shadow:inset 0 0 20px #2ed8b425,0 0 12px #66edd329}
-.spyCase .dossier :is(.speaking,[aria-pressed=true]) span{color:var(--mint)}
-.spyCase .dossier .exposed{border-color:#ff957d;background:#692d37}
-.spyCase .reply{max-width:none}
-.spyCase aside,.caseNote{padding:14px;border-radius:14px;background:#183041}
-.spyCase aside{width:35%;color:var(--mint)}
-#spyChat{height:195px;overflow:auto;color:white;font-size:14px;line-height:1.6;margin-top:8px}
-#spyChat b{color:#ffda94}
-.spyCase .reply input{padding:11px}
-.caseNote{margin-top:12px;color:#ffda94}
-.caseNote div{font-size:13px;color:#cee0ea;margin-top:5px}
-.caseConfirm{position:sticky;top:6px;z-index:2;text-align:center;margin:12px auto;background:#102432;border-radius:14px;padding:8px;color:var(--mint)}
-.caseConfirm button{width:100%}
-.caseConfirm button:disabled{opacity:1;background:#304553;box-shadow:none;color:white}
-@media(max-width:720px){
- .caseTop{font-size:12px;letter-spacing:0;gap:5px}
- .caseTop button,.keyStrip button{font-size:12px;padding:9px}
- .caseBanner{padding:14px}
- .caseBanner>div{width:100%}
- .caseBanner h2{max-width:73%;font-size:21px}
- .caseBanner small{font-size:10px}
- .caseBanner>svg{width:31%;right:-2%;bottom:31%;mask-image:linear-gradient(black 80%,transparent)}
- .keyStrip{gap:8px;font-size:12px;width:100%;justify-content:space-between;padding-left:7px}
- .keyStrip b{font-size:15px}
- .caseBody{flex-direction:column}
- .spyCase aside{width:100%;order:-1}
- #spyChat{height:76px}
- .dossier{width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
- .spyCase .dossier button{padding:9px;gap:7px;font-size:13px;grid-template-columns:32px 1fr}
- .dossier q{font-size:13px}
- .dossier span{font-size:11px}
-}
-@media(prefers-reduced-motion:no-preference){
- .caseBanner svg{animation:caseIn .5s ease-out}
- @keyframes caseIn{from{opacity:0;transform:translateY(12px)}}
-}
-.spyCase.missionWon .caseBanner{background:radial-gradient(ellipse at top right,#9f7b35,transparent 62%),#12413f;border-color:#ffd782}
-.spyCase.missionLost .caseBanner{background:linear-gradient(110deg,#381b31,#822f38);border-color:#ff877b}
-.spyCase.missionLost .caseBanner h2{color:#ffb1a3}
-.spyCase:is(.missionWon,.missionLost) h2{font-size:clamp(26px,4vw,48px)}
-.spyReport{margin:18px 0;padding:16px;border:1px solid #334755;border-radius:17px;background:#101f2d}
-.spyReport h3{margin:0 0 14px}
-.sideTotals{display:flex;justify-content:space-between;color:var(--mint);font-size:14px}
-.sideTotals b+b{color:#ff9887}
-.sideMeter{height:8px;background:#ff9887;border-radius:8px;overflow:hidden;margin:8px 0 18px}
-.sideMeter div{background:var(--mint);height:100%;transform-origin:left}
-.spyReport table{width:100%;border-collapse:collapse;font-size:14px;text-align:center}
-.spyReport :is(th,td){padding:9px 5px;border-bottom:1px solid #ffffff14}
-.spyReport :is(th,td):first-child{text-align:left;width:46%}
-.spyReport th,.spyReport td span{color:#a5bfce;font-size:12px}
-.spyReport td span{display:block}
-.spyReport .selfRow{background:#91ffde14;color:var(--mint);font-weight:750}
-.spyReport summary{padding-top:12px;font-weight:800;color:#ffdb9c}
-.spyReport details>div{margin-top:8px}
-.spyBurst{display:none}
-@media(prefers-reduced-motion:no-preference){
- .spyBurst{display:block;position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:8}
- .spyBurst i{position:absolute;top:-20px;width:8px;height:15px;background:#ffdf88;animation:spyFall 2.3s ease-in both}
- .spyBurst i:nth-child(even){background:#78f8dc}
- .spyBurst i:nth-child(3n){background:#ff947d}
- .missionWon h2{animation:spyStamp .55s ease-out}
- .missionLost .caseBanner{animation:spyShake .5s ease-out}
- .missionLost .exposed{animation:spyStamp .6s ease-out}
- .sideMeter div{animation:spyFill .85s ease-out}
- @keyframes spyFill{from{transform:scaleX(0)}}
- @keyframes spyStamp{from{opacity:0;transform:scale(1.3) rotate(-5deg)}}
- @keyframes spyShake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
- @keyframes spyFall{to{transform:translate(32px,105vh) rotate(640deg);opacity:.25}}
-}
-
 body[data-game=paint]:has(.studio){background:radial-gradient(circle at 20% 20%,#175471,#101732 72%) fixed}
 #table:has(.studio){margin-top:14px;background:#101c39ed;border:1px solid #78d2fb44;box-shadow:0 20px 70px #04091d88}
 .studio{overflow-wrap:anywhere;--aqua:#78ffe1}
@@ -354,7 +261,7 @@ body:has(.raceRoom){max-width:1230px;background:radial-gradient(ellipse at 25% 3
 }
 .raceFinish{display:grid;gap:5px;margin:0 auto 22px;padding:15px;border-radius:19px;background:linear-gradient(115deg,#ffcd66,#fff2ac,#f3bc53);color:#322515}
 .raceFinish strong{font:1000 italic 26px system-ui}
-@media(prefers-reduced-motion:no-preference){.raceFinish{animation:spyStamp .5s ease-out}}
+@media(prefers-reduced-motion:no-preference){.raceFinish{animation:raceStamp .5s ease-out}@keyframes raceStamp{from{opacity:0;transform:scale(1.3) rotate(-5deg)}}}
 
 /* Lacquered race board and recessed sockets */
 .raceMap{
