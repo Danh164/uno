@@ -250,7 +250,11 @@ window.gameSound=(()=>{
      knock(560,.14)
      ping(810,1760,.18,.045,.085)
    }
-   if(a.rolled&&delay>0){
+   if(a.skill||a.finance||a.rolled&&!a.die){
+     slide(0,a.skill==='storm')
+     ping(640,a.trade?1360:925,.16,.07,.08)
+   }
+   if(a.rolled&&a.die&&delay>0){
      for(const [i,fraction] of [0,.21,.46,.75,.92].entries()){
        after(fraction*party.cityRollTime,()=>knock(i%2?510:640,.11-i*.01))
      }

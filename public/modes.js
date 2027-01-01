@@ -195,6 +195,7 @@ const modes=(()=>{
      if(b.solo&&Object.hasOwn(more.names,g.mode))b.bots=Math.min(max(g.mode)-1,Math.max(min(g.mode)-1,Number.isInteger(b.bots)?b.bots:1))
      const first=!g.players.length
      const joined=core.action(g,b,now)
+     if(first&&g.mode==='city')g.citySettings=more.city.settings(b)
      if(g.config)g.config.bots=Math.min(g.config.bots,10-g.players.length)
      if(first&&g.mode==='cats')g.teams=b.teams===true
      if(g.teams)for(const p of g.players){

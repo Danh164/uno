@@ -82,15 +82,8 @@ const party=(()=>{
  const library=node?require('./paint-library'):paintLibrary
  Object.assign(sketches,library.drawings)
  const fold=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/^(con|cai|chiec|ngoi|cay) +/,'').replace(/[^a-z0-9]/g,'')
- const tiles=['Bến','Hà Nội','Sa Pa','Cơ hội','Huế','Hội An','Đà Nẵng','Đà Lạt','Thuế','Nha Trang','Nhà tù','Cần Thơ','Hạ Long','Khí vận','Phú Quốc','Vũng Tàu','Ninh Bình','Sa Đéc','Thuế','Sài Gòn']
- const cityCards={
-   3:[['Trúng vé số',250],['Thắng thầu',180],['Bán hàng đắt khách',100],['Hỏng xe',-90],['Lỡ chuyến bay',-120]],
-   13:[['Nhận cổ tức',200],['Được hoàn phí',120],['Sửa mái nhà',-80],['Vi phạm hợp đồng',-150],['Đóng bảo hiểm',-100]]
- }
- const tax=k=>k===8?80:k===18?120:0
- const cityCost=(k,lot)=>price(k)/(lot?2:1)
- const price=k=>100+20*k
- const rent=(k,l)=>Math.round(price(k)*[.35,.7,1.2][l])
+ const city=node?require('./city-rules'):cityRules
+ const {price,rent,cityCost,tax,tiles,cityArrival,cityRollTime,cityStepTime}=city
  const seats=g=>g.players.map((_,i)=>i).filter(i=>!g.players[i].out)
  function end(g,winners,label){
    g.winner=label||winners.map(i=>g.players[i].name).join(', ')
@@ -108,12 +101,8 @@ const party=(()=>{
    const strike=e.hit?540:0
    return {strides,step,strike,duration:strides*step+strike}
  }
- const cityRollTime=580,cityStepTime=155
- function cityArrival(board){
-   return board.rolled?cityRollTime+cityStepTime*board.die:0
- }
  function clock(g,t,seconds=20){
-   g.deadline=t+(g.players[g.turn].bot&&g.mode!=='paint'&&g.board.step!=='vote'?(g.mode==='spy'?2400:g.mode==='city'?Math.max(1650,cityArrival(g.board)+(g.board.card?2600:g.board.changes?.some(Boolean)?1450:600)):g.mode==='horse'?raceWait(g.board.event):750):seconds*1000)
+   g.deadline=t+(g.players[g.turn].bot&&g.mode!=='paint'&&g.board.step!=='vote'?(g.mode==='spy'?2400:g.mode==='horse'?raceWait(g.board.event):750):seconds*1000)
  }
  function mentions(text,word){
    const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim()
@@ -449,130 +438,6 @@ const party=(()=>{
    a.die=0;a.moves=[]
    clock(g,t)
  }
- function nextBidder(g,i){
-   const a=g.board,sale=a.auction
-   // A standing bid is binding. A bidder unable to raise can still win.
-   sale.eligible=sale.eligible.filter(j=>j===sale.leader||g.players[j].cash>=sale.next)
-   const waiting=sale.eligible.filter(j=>j!==sale.leader)
-   if(waiting.length){
-     g.turn=waiting.find(j=>j>i)??waiting[0]
-     return
-   }
-   const {k,leader,price:paid}=sale
-   if(leader!=null){
-     const winner=g.players[leader]
-     winner.cash-=paid
-     a.lots[k]={owner:leader,level:0,paid}
-     g.note+=' · '+winner.name+' thắng đấu giá '+tiles[k]+' với '+paid
-   }else g.note+=' · '+tiles[k]+' chưa có chủ'
-   a.auctionResult={k,winner:leader,price:paid}
-   delete a.auction
- }
- function cityBid(g,action){
-   const i=g.turn,p=g.players[i],sale=g.board.auction
-   const value=price(sale.k)
-   // Bots protect a cash reserve, then bid more aggressively when rent is likely.
-   const reserve=g.board.cycle<19?100:0
-   const limit=value+(g.board.cycle<16?value*(1+i%3)/10:0)
-   const auto=action==='poll'&&p.bot&&sale.next<=Math.min(limit,p.cash-reserve)
-   if(action==='bid'||auto){
-     sale.leader=i
-     sale.price=sale.next
-     sale.next+=value/10
-     g.note=p.name+' trả '+sale.price+' cho '+tiles[sale.k]
-   }else{
-     sale.eligible=sale.eligible.filter(j=>j!==i)
-     g.note=p.name+' rút khỏi đấu giá '+tiles[sale.k]
-   }
-   nextBidder(g,i)
- }
- function business(g,b,t){
-   const a=g.board,i=g.turn,p=g.players[i]
-   const before=g.players.map(q=>q.cash)
-   const auto=b.action==='poll'&&!!p.bot
-   const lot=a.lots[p.pos]
-   if(a.auction){
-     check(['bid','withdraw','poll'].includes(b.action)&&a.auction.eligible.includes(i)&&a.auction.leader!==i)
-     check(b.action!=='bid'||p.cash>=a.auction.next,'Không đủ tiền trả giá')
-   }else if(p.jailed){
-     check(['bail','release','poll'].includes(b.action))
-     check(b.action!=='bail'||p.cash>=100,'Cần 100 để ra tù ngay')
-   }else if(a.offer){
-     check(['buy','pass','poll'].includes(b.action))
-     check(a.offer===cityCost(p.pos,lot)&&p.cash>=a.offer&&(!lot||lot.owner===i&&lot.level<2))
-   }else check(['roll','poll'].includes(b.action))
-   // Keep the roller's seat throughout bidding, even if someone else buys the lot.
-   if(!a.auction)a.last=i
-   a.auctionResult=null
-   a.bailed=!a.auction&&p.jailed&&(b.action==='bail'||auto&&p.cash>=450&&a.cycle<20)
-   a.released=!a.auction&&p.jailed&&!a.bailed
-   a.rolled=!a.auction&&!a.offer&&!a.released
-   a.card=null
-   if(a.auction){
-     cityBid(g,b.action)
-   }else if(a.released){
-     p.jailed=false
-     g.note=p.name+' nghỉ một lượt và ra tù'
-   }else if(a.offer){
-     if(b.action==='buy'||(auto&&(lot||p.cash-a.offer>=100||a.cycle>=19))){
-       p.cash-=a.offer
-       if(lot)lot.level++
-       else a.lots[p.pos]={owner:i,level:0}
-       g.note=p.name+(lot?' nâng cấp ':' mua ')+tiles[p.pos]+' · −'+a.offer
-     }else if(!lot){
-       a.auction={k:p.pos,price:0,leader:null,next:a.offer/2,eligible:seats(g)}
-       g.note=p.name+' mở đấu giá '+tiles[p.pos]+' từ '+a.auction.next
-       nextBidder(g,i)
-     }else g.note=p.name+' bỏ qua nâng cấp '+tiles[p.pos]
-     a.offer=0
-   }else{
-     if(a.bailed){p.cash-=100;p.jailed=false}
-     a.die=1+rand(6)
-     const passed=p.pos+a.die>=tiles.length
-     if(passed)p.cash+=350
-     const k=p.pos=(p.pos+a.die)%tiles.length,lot=a.lots[k]
-     g.note=p.name+(a.bailed?' trả 100 để ra tù · ':' ')+'tung '+a.die+' → '+tiles[k]+(passed?' · Qua Bến +350':'')
-     if(tax(k)){
-       p.cash-=tax(k)
-       g.note+=' −'+tax(k)
-     }else if(k===10){
-       p.jailed=true
-       g.note+=' · Lượt tới nghỉ hoặc nộp 100 để ra tù'
-     }else if(cityCards[k]){
-       const [title,delta]=pick(cityCards[k])
-       a.card={title,delta}
-       p.cash+=delta
-       g.note+=' · '+title+' '+(delta>0?'+':'')+delta
-     }else if(lot&&lot.owner!==i){
-       const fee=rent(k,lot.level),owner=g.players[lot.owner]
-       const paid=Math.min(fee,p.cash)
-       owner.cash+=paid
-       p.cash-=fee
-       g.note+=' · Trả '+paid+' tiền thuê cho '+owner.name
-     }else if(k&&(!lot||lot.level<2)){
-       const cost=cityCost(k,lot)
-       if(p.cash>=cost)a.offer=cost
-       else g.note+=' · Thiếu '+(cost-p.cash)+' để '+(lot?'nâng cấp':'mua')
-     }
-     if(p.cash<0){
-       p.out=true;p.cash=0;g.note+=' · Phá sản'
-       for(const key in a.lots)if(a.lots[key].owner===i)delete a.lots[key]
-     }
-   }
-   a.changes=g.players.map((q,j)=>q.cash-before[j])
-   a.log=[g.note,...(a.log||[])].slice(0,20)
-   g.players.forEach((q,j)=>q.wealth=q.cash+Object.entries(a.lots).reduce((v,[k,l])=>v+(l.owner===j?price(k)*(1+l.level/2):0),0))
-   if(a.auction){
-     g.deadline=t+(g.players[g.turn].bot?1000:10000)
-     return
-   }
-   if(a.offer)return clock(g,t)
-   const next=seats(g).find(j=>j>a.last)
-   if(seats(g).length===1||(next==null&&a.cycle===20))return champ(g,'wealth')
-   if(next==null)a.cycle++
-   g.turn=next??seats(g)[0]
-   clock(g,t)
- }
  function action(g,i,b,t){
    if(g.mode==='paint'&&b.action==='paintSettings'){
      check(i===0&&g.turn==null,'Chỉ chủ phòng được chỉnh khi đang chờ')
@@ -581,12 +446,15 @@ const party=(()=>{
    }
    if(b.action==='start'){
      check(i===0&&(g.turn==null||g.winner))
+     if(g.mode==='city'){
+       if(g.winner&&b.version!=null)check(b.version===g.version,'Ván đã đổi')
+       city.validateStart(g)
+     }
      g.round=(g.round||0)+1;g.turn=0;g.note='';g.winner=null
      g.board={cycle:1}
      for(const p of g.players){
        p.out=false
        if(g.mode==='horse')Object.assign(p,{pawns:[-1,-1,-1,-1],rolls:0,kicks:0})
-       if(g.mode==='city')Object.assign(p,{pos:0,jailed:false,cash:1000,wealth:1000})
        if(g.mode==='paint'){p.score=0;p.combo=0}
      }
      clock(g,t)
@@ -609,7 +477,7 @@ const party=(()=>{
        g.pictureHistory??=[];g.offered=[]
        g.board={history:[],page:0,total:rounds*g.players.length,practice,seconds,rounds,reactions:[]};sketch(g,t)
      }
-     if(g.mode==='city')g.board.lots={}
+     if(g.mode==='city')city.start(g)
      return true
    }
    const poll=b.action==='poll'
@@ -631,13 +499,15 @@ const party=(()=>{
    }
    if(g.mode==='paint')paint(g,i,{...b,text},t)
    if(g.mode==='horse')race(g,b,t)
-   if(g.mode==='city')business(g,b,t)
+   if(g.mode==='city')city.business(g,b,t,end)
    return true
  }
  function view(g,me){
+   if(g.mode==='city')city.upgradeRoom(g)
    const {mode,turn,version,round,board,deadline,winner,note}=g
    const players=g.players.map(({name,wins=0,out,score,pawns,kicks,rolls,pos,cash,wealth,jailed})=>({name,wins,out,score,pawns,kicks,rolls,pos,cash,wealth,jailed}))
    const v={mode,turn,version,round,board,deadline,winner,note,me,players}
+   if(mode==='city')city.view(g,v)
    if(mode==='spy'&&board){
      v.keyword=g.words[+(me===g.spy)][0]
      v.voted=g.votes[me]
@@ -660,6 +530,6 @@ const party=(()=>{
    if(mode==='paint'&&turn===me){v.keyword=g.word;v.options=g.options}
    return v
  }
- return {names,action,view,reactions,trackLength,homeLength,finish,corner,raceTiming,raceOption,square,price,rent,tax,cityCost,cityArrival,cityRollTime,cityStepTime,tiles,templateWords:Object.keys(sketches)}
+ return {names,action,view,city,cityHelp:k=>city.special[k]?.[2],reactions,trackLength,homeLength,finish,corner,raceTiming,raceOption,square,price,rent,tax,cityCost,cityArrival,cityRollTime,cityStepTime,tiles,templateWords:Object.keys(sketches)}
 })()
 if(typeof module==='object')module.exports=party

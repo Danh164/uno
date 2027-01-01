@@ -47,12 +47,12 @@ function join(code,solo){
  const name=playerName()
  $('nick').value=name
  localStorage.nick=name===sessionStorage.suggestedName?'':name
- send('join',{code,solo,mode,teams:mode==='cats'&&teamPlayEnabled,publicRoom:!!$('listed').checked,bots:Number($('bots').value),name})
+ send('join',{code,solo,mode,...(mode==='city'?{style:$('cityStyle').value,difficulty:$('cityDifficulty').value}:{}),teams:mode==='cats'&&teamPlayEnabled,publicRoom:!!$('listed').checked,bots:Number($('bots').value),name})
 }
 async function send(action,data={}){
  if(busy){
    if(action==='react'&&queuedInput)return
-   if(['color','uno','catch','vote','draw','tool','place','switchTeam','chat','roll','move','buy','pass','release','bail','bid','withdraw','hint','guess','chooseWord','ink','react','paintSettings','accuse','discuss'].includes(action))queuedInput={version:g.version,action,data}
+   if((mode==='city'&&g&&action!=='poll'&&action!=='join')||['color','uno','catch','vote','draw','tool','place','switchTeam','chat','roll','move','buy','pass','release','bail','bid','withdraw','hint','guess','chooseWord','ink','react','paintSettings','accuse','discuss'].includes(action))queuedInput={version:g.version,action,data}
    return
  }
  busy=true
@@ -140,7 +140,7 @@ function render(){
  $('table').hidden=false
  const waiting=g.turn==null
  const bar=`<div class="toolbar"><button onclick="returnToLobby()">‹ Về sảnh</button><b>${soloGame?'Đấu máy':'Phòng '+g.code}</b></div>`
- const ready=g.teams?modes.teamsReady(g):g.players.length+(g.config?.bots||0)>=(mode==='uno'?2:modes.min(mode))
+ const ready=mode==='city'&&g.citySettings?.style==='teams'?g.players.length>=4&&g.players.length%2===0:g.teams?modes.teamsReady(g):g.players.length+(g.config?.bots||0)>=(mode==='uno'?2:modes.min(mode))
  const restart=g.me===0?'<button class="gold" onclick="send(\'start\')" '+(ready?'':'disabled')+'>'+(waiting?'Bắt đầu':'Chơi lại')+'</button>':'Chờ chủ phòng bắt đầu'
  if(waiting){
    const markup=waitingRoom(restart)
@@ -293,7 +293,7 @@ function chooseTeams(enabled){
  selectBots(Number($('bots').value))
 }
 function selectBots(n){
- const teams=mode==='cats'&&teamPlayEnabled
+ const teams=mode==='cats'&&teamPlayEnabled||mode==='city'&&$('cityStyle').value==='teams'
  if(teams)n=Math.max(3,n%2?n:n+1)
  if($('botLabel'))$('botLabel').textContent=teams?'Số máy':'Số đối thủ'
  if(mode!=='uno')n=Math.max(modes.min(mode)-1,Math.min(n,modes.max(mode)-1))
@@ -323,6 +323,11 @@ function browseRooms(){
  listRooms()
 }
 let listing=false
+function roomTitle(room){
+ const title=modes.names[room.mode]||'Uno FO'
+ if(room.mode==='city')return title+' · '+cityRules.styles[cityRules.settings(room).style]
+ return title+(room.teams?' · Đồng đội':'')
+}
 async function listRooms(){
  if(listing)return
  listing=true
@@ -330,7 +335,7 @@ async function listRooms(){
  if(!list.children.length)list.textContent='Đang tìm phòng…'
  try{
    const {rooms}=await roomRequest('list')
-   list.innerHTML=rooms.length?rooms.map(r=>`<div class="roomRow"><div><b>${escapeName(r.host)}</b><small>${modes.names[r.mode]||'Uno FO'}${r.teams?' · Đồng đội':''} · ${r.code} · ${r.count}/${modes.max(r.mode)} người</small></div><button class="create" onclick="$('directory').close();join('${r.code}',false)">Vào →</button></div>`).join(''):'<p>Chưa có phòng công khai đang chờ.</p><button onclick="$(\'directory\').close();openBox(\'createBox\')">＋ Tạo phòng mới</button>'
+   list.innerHTML=rooms.length?rooms.map(r=>`<div class="roomRow"><div><b>${escapeName(r.host)}</b><small>${roomTitle(r)} · ${r.code} · ${r.count}/${modes.max(r.mode)} người</small></div><button class="create" onclick="$('directory').close();join('${r.code}',false)">Vào →</button></div>`).join(''):'<p>Chưa có phòng công khai đang chờ.</p><button onclick="$(\'directory\').close();openBox(\'createBox\')">＋ Tạo phòng mới</button>'
  }catch(e){list.textContent=e.message}
  finally{listing=false}
 }
@@ -346,7 +351,8 @@ async function invite(share){
  const status=$('inviteStatus')
  try{
    if(share&&navigator.share){
-     await navigator.share({title:modes.names[mode],text:'Vào phòng '+g.code+' chơi '+modes.names[mode]+' cùng mình nhé!',url})
+     const title=roomTitle({mode,teams:g.teams,style:g.citySettings?.style})
+     await navigator.share({title,text:'Vào phòng '+g.code+' chơi '+title+' cùng mình nhé!',url})
    }else{
      await navigator.clipboard.writeText(url)
      status.textContent='Đã sao chép liên kết mời.'
@@ -408,8 +414,9 @@ function waitingRoom(restart){
  ${g.teams?`<p>Đồng đội · ${modes.teamsReady(g)?'Hai đội đã cân bằng':'Cần hai đội bằng nhau, mỗi đội 2–5 người'}</p>
  <button class="switchTeam" onclick="send('switchTeam')">⇄ Sang đội ${modes.teamNames[1-g.players[g.me].team]}</button>`:''}
  <div class="roster">${g.players.map((p,i)=>`<div>${face(i)}${escapeName(p.name)}${i===g.me?' (bạn)':''}${i===0?' ★':''}${g.teams?teamBadge(p.team):''}</div>`).join('')}</div>
+ ${mode==='city'?cityWaiting():''}
  ${mode==='paint'?artSettings():''}
- ${!g.teams&&g.players.length+(g.config?.bots||0)<modes.min(mode)?'<p>Cần ít nhất '+modes.min(mode)+' người để bắt đầu.</p>':''}
+ ${!g.teams&&g.citySettings?.style!=='teams'&&g.players.length+(g.config?.bots||0)<modes.min(mode)?'<p>Cần ít nhất '+modes.min(mode)+' người để bắt đầu.</p>':''}
  ${restart}</section>`
 }
 

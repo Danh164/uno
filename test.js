@@ -970,7 +970,7 @@ test('Cá ngựa · chặn ở cửa chuồng, máy bỏ qua đường bị ch�
 test('Tỉ phú · qua Bến cập nhật tài sản ngay khi đang chờ mua',t=>{
  t.mock.method(require('node:crypto'),'randomInt',()=>1)
  const g=setupMode('city',2)
- g.players[0].pos=19
+ g.players[0].pos=31
  partyStep(g,0,'roll')
  assert.equal(g.board.offer,120)
  assert.equal(g.players[0].wealth,1350)
@@ -989,15 +989,16 @@ test('Tỉ phú · hai ô thuế, thu tiền thuê cao ốc và phá sản',t=>{
    assert.equal(g.players[1].cash,1000)
    assert.equal(g.turn,1)
  }
- for(const cash of [100,1000]){
+ for(const cash of [10,100,1000]){
    const g=setupMode('city',2)
    g.players[0].cash=cash
    g.board.lots[1]={owner:1,level:2}
    g.board.lots[2]={owner:0,level:0}
    partyStep(g,0,'roll')
-   assert.equal(g.players[1].cash,1000+Math.min(cash,144))
-   assert.equal(g.players[0].cash,Math.max(cash-144,0))
-   assert.equal(g.players[0].out,cash<144)
+   const funds=cash+(cash<144?70:0)
+   assert.equal(g.players[1].cash,1000+Math.min(funds,144))
+   assert.equal(g.players[0].cash,Math.max(funds-144,0))
+   assert.equal(g.players[0].out,funds<144)
    if(cash<144)assert.equal(g.board.lots[2],undefined)
  }
 })
@@ -1197,10 +1198,46 @@ test('Tỉ phú · 8 linh vật và các cấp nhà nằm gọn trong ô 3D',asy
    return bounds.max.y
  }
  for(let i=0;i<8;i++)fits(models.pawn(i,'#54aadd'))
- for(let k=0;k<20;k++){
-   if([0,3,8,10,13,18].includes(k)){fits(models.special(k));continue}
+ for(let k=0;k<32;k++){
+   if(require('./public/city-rules').special[k]){fits(models.special(k));continue}
    fits(models.empty(k))
-   const h=[0,1,2].map(level=>fits(models.building(level,'#54aadd',k)))
-   assert(h[0]<h[1]&&h[1]<h[2])
+   const h=[0,1,2,3,4].map(level=>fits(models.building(level,'#54aadd',k)))
+   assert(h.every((y,i)=>!i||y>h[i-1]))
  }
+})
+
+test('Tỉ phú · chế độ phòng công khai, mời nhanh và chia bài riêng trong phòng đội',async()=>{
+ let code
+ const call=async(i,action,data={})=>{
+   let result
+   await api({method:'POST',body:{id:String(i).repeat(32),action,name:'P'+i,code,...data}},
+     {setHeader(){},end(s){result=JSON.parse(s)}})
+   return result
+ }
+ code=(await call(1,'join',{mode:'city',style:'teams',publicRoom:true})).code
+ const listing=(await call(2,'list')).rooms.find(r=>r.code===code)
+ assert.equal(listing.style,'teams')
+ assert.equal(listing.mode,'city')
+ await call(2,'presence')
+ const target=(await call(1,'online')).online.find(p=>p.name==='P2').alias
+ await call(1,'invite',{target})
+ assert.equal((await call(2,'presence')).invite.style,'teams')
+ await call(2,'offline')
+ await call(2,'join',{style:'quick'})
+ await call(3,'join')
+ assert.match((await call(1,'start')).error,/4, 6 hoặc 8/)
+ await call(4,'join')
+ const host=await call(1,'start')
+ assert.equal(host.board.style,'teams')
+ assert.equal(host.skills.length,2)
+ assert.equal(host.players[1].skills,undefined)
+ assert.deepEqual(host.board.history,[[1000,1000,1000,1000]])
+ const roll={round:host.round,version:host.version,skill:'gold',target:1}
+ assert.equal((await call(1,'skill',roll)).board.offer,120)
+ assert.ok((await call(1,'skill',roll)).error)
+ const next=await call(2,'poll')
+ assert.equal(next.skills.length,2)
+ assert.equal(next.players[0].skillCount,1)
+ assert.equal(next.players[0].skills,undefined)
+ assert.equal((await call(2,'list')).rooms.some(r=>r.code===code),false)
 })

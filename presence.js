@@ -78,7 +78,7 @@ module.exports=url=>{
      if(!invite||invite.until<=now)return {}
      const room=await rooms.read(invite.code)
      if(!room||room.closed||room.turn!=null||room.players.length>=require('./public/modes').max(room.mode)||room.players.some(p=>p.id===b.id))return {}
-     return {invite:{...invite,host:room.players[0].name,mode:room.mode,teams:!!room.teams}}
+     return {invite:{...invite,host:room.players[0].name,mode:room.mode,style:room.citySettings?.style,teams:!!room.teams}}
    }
    check(typeof b.code==='string'&&/^[0-9A-F]{6}$/.test(b.code))
    const room=await rooms.read(b.code)

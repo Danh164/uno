@@ -7,7 +7,8 @@ function store(url){
        return [...rooms].filter(([,item])=>{
          const g=item.state
          return g.publicRoom&&g.turn==null&&g.players.length<10&&g.seen>Date.now()-100000
-       }).reverse().slice(0,30).map(([code,{state}])=>({code,...(state.teams?{teams:true}:{}),...(state.mode&&state.mode!=='uno'?{mode:state.mode}:{}),host:state.players[0].name,count:state.players.length}))
+       }).reverse().slice(0,30).map(([code,{state}])=>({code,...(state.teams?{teams:true}:{}),...(state.mode&&state.mode!=='uno'?{mode:state.mode}:{}),
+         ...(state.citySettings?{style:state.citySettings.style}:{}),host:state.players[0].name,count:state.players.length}))
      },
      async read(code){
        const item=rooms.get(code)
@@ -33,7 +34,7 @@ function store(url){
  return {
    async list(){
      await init()
-     return sql`SELECT code,state->>'mode' AS mode,state->'teams' AS teams,state->'players'->0->>'name' AS host,
+     return sql`SELECT code,state->>'mode' AS mode,state->'teams' AS teams,state->'citySettings'->>'style' AS style,state->'players'->0->>'name' AS host,
        jsonb_array_length(state->'players') AS count FROM sac_bai_rooms
        WHERE expires>now() AND state->>'publicRoom'='true' AND NOT (state ? 'turn')
        AND (state->>'seen')::bigint > ${Date.now()-100000}

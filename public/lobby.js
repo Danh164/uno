@@ -23,7 +23,7 @@ async function publishLobby(){
    }
    offer=invite
    incoming.hidden=false
-   incoming.innerHTML=`<b>${escapeName(invite.host)}</b> mời bạn chơi ${modes.names[invite.mode]}${invite.teams?' đồng đội':''} · ${invite.code}
+   incoming.innerHTML=`<b>${escapeName(invite.host)}</b> mời bạn chơi ${roomTitle(invite)} · ${invite.code}
      <div class="onlineActions"><button class="create" onclick="acceptOffer()">Vào phòng</button><button onclick="declineOffer()">Từ chối</button></div>`
  }catch{
    if(offer&&offer.until<Date.now())incoming.hidden=true

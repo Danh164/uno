@@ -97,6 +97,39 @@ export function cityModels(T){
    ball(p,lemon,.145,.36,.007,.023,.023,.006)
    loop(p,red,.008,.094,.128,.055)
  }
+ // A short-haul jet. Its nose points down the local +Z axis.
+ function jet(p){
+   ball(p,ivory,0,0,0,.074,.08,.38)
+   ball(p,blue,0,.033,.262,.065,.042,.061)
+   for(const a of both){
+     for(let i=-2;i<3;i++)ball(p,glass,.066*a,.016,i*.053,.012,.018,.012)
+     box(p,white,.185*a,0,0,.373,.024,.124).rotation.y=a*.36
+     box(p,red,.349*a,.029,-.06,.017,.071,.09)
+     ball(p,red,.154*a,-.049,.054,.035,.042,.103)
+     ball(p,deep,.154*a,-.049,.13,.028,.032,.02)
+     box(p,red,.07*a,.018,-.28,.143,.024,.072).rotation.y=a*.31
+   }
+   box(p,red,0,.068,-.295,.018,.18,.078).rotation.x=-.41
+ }
+ function station(p,c){
+   // A toy express on a double rail.
+   p.rotation.y=.32
+   for(const side of both)box(p,deep,.108*side,.031,0,.04,.062,.722)
+   for(let j=-2;j<=2;j++)box(p,wood,0,.013,.148*j,.363,.023,.045)
+   box(p,c,0,.161,0,.34,.162,.57)
+   box(p,ivory,0,.27,0,.326,.112,.537)
+   box(p,blue,0,.298,.272,.277,.084,.016)
+   box(p,c,0,.378,0,.36,.082,.58)
+   for(const a of both){
+     ball(p,lemon,.089*a,.19,.283,.039)
+     for(let j=-1;j<=1;j++){
+       box(p,glass,.163*a,.275,j*.164,.015,.082,.124)
+       ball(p,deep,.15*a,.087,j*.173,.04,.059,.059)
+     }
+   }
+   drum(p,deep,0,.454,0,.057,.097,1.3)
+   box(p,blue,0,.092,.274,.271,.07,.083)
+ }
  function special(index){
    const p=new T.Group()
    if(index===0){
@@ -105,7 +138,59 @@ export function cityModels(T){
      ship.rotation.y=.37
      skiff(ship)
      for(const a of both)ball(p,white,a*.061,.04,a*.2,.107,.014,.025)
-   }else if(index===3){
+   }else if(index===5||index===28){
+     station(p,index===5?red:0x1e8ae4)
+   }else if(index===16){
+     drum(p,blue,0,.023,0,.337,.046)
+     for(let i=-2;i<=2;i++)box(p,ivory,0,.05,i*.131,.026,.01,.072)
+     const plane=group(p,0,.194,0)
+     plane.rotation.set(-.34,-.22,.32)
+     jet(plane)
+   }else if(index===20){
+     drum(p,red,0,.167,0,.288,.29,1,12)
+     drum(p,red,0,.417,0,.351,.245,0,12)
+     for(let j=0;j<6;j++){
+       const stripe=group(p)
+       stripe.rotation.y=j*pi/3
+       box(stripe,ivory,0,.171,.282,.118,.29,.023)
+       box(stripe,ivory,0,.416,.171,.062,.018,.42).rotation.x=.61
+     }
+     box(p,deep,0,.113,.302,.145,.226,.019)
+     drum(p,gold,0,.578,0,.016,.143)
+     box(p,gold,.083,.631,0,.164,.097,.026)
+   }else if(index===23){
+     box(p,deep,-.134,.042,0,.26,.084,.31)
+     for(const a of both){
+       box(p,gold,-.134+a*.067,.348,0,.036,.601,.095)
+       for(let n=0;n<3;n++)box(p,0xff8535,-.134,.15+n*.152,0,.022,.202,.055).rotation.z=a*.73
+     }
+     box(p,lemon,0,.609,0,.724,.071,.109)
+     box(p,blue,-.286,.561,0,.106,.1,.158)
+     box(p,deep,.242,.438,0,.018,.292,.018)
+     box(p,red,.242,.254,0,.182,.172,.22)
+     for(const a of both)box(p,white,.242+.043*a,.254,0,.024,.177,.225)
+   }else if(index===24){
+     for(const a of both){
+       const die=group(p,.138*a,a>0?.154:.269,-.074*a)
+       die.rotation.set(.11,a*.43,a*.17)
+       box(die,a>0?red:blue,0,0,0,.262,.262,.262)
+       for(const x of both)for(const z of both){
+         ball(die,ivory,.073*x,.13,.073*z,.023,.008,.023)
+         if(x===z)ball(die,white,.073*x,.073*z,.131,.024,.024,.008)
+       }
+       ball(die,white,0,0,.131,.024,.024,.008)
+       ball(die,ivory,.129,0,0,.008,.03,.03)
+     }
+     for(let n=0;n<4;n++)drum(p,n%2?gold:lemon,.156,.03+n*.044,.194,.118,.044)
+   }else if(index===26){
+     // Transparent blue vault with a gold dial and coin stacks.
+     box(p,blue,-.045,.247,-.048,.458,.47,.368)
+     box(p,glass,-.045,.248,.144,.387,.395,.026)
+     loop(p,ivory,-.045,.246,.167,.112)
+     for(const a of [0,pi/3,2*pi/3])box(p,gold,-.045,.246,.191,.223,.022,.024).rotation.z=a
+     ball(p,lemon,-.045,.246,.185,.043)
+     for(const a of both)for(let n=0;n<(a<0?3:7);n++)drum(p,n%2?lemon:gold,a*.182,.023+n*.035,.23,.098,.035)
+   }else if(index===3||index===30){
      box(p,0xef1749,0,.176,0,.429,.352,.429)
      box(p,0xb71844,0,.31,0,.44,.046,.44)
      box(p,0xff426b,0,.365,0,.48,.09,.48)
@@ -164,6 +249,8 @@ export function cityModels(T){
  }
  // Unowned destinations are tiny parks, not player-coloured buildings.
  function empty(k){
+   // Regional architecture shared by the two coasts and the mountain towns.
+   k=({21:5,22:16,25:9,27:7,29:15,31:12})[k]??k
    const p=new T.Group()
    const lake=[6,9,11,12,14,15].includes(k)
    drum(p,lake?glass:leaf,0,.018,0,.314,.036,.97,12)
@@ -264,6 +351,39 @@ export function cityModels(T){
      }
      for(const a of both)tree(p,.254*a,.078,.158,.157,k%2===0)
      box(p,white,0,.083,.218,.118,.027,.114)
+   }else if(level===3){
+     // A double-wing hotel with an entrance canopy and lit balconies.
+     for(const side of both){
+       const x=.157*side
+       box(p,color,x,.407,0,.24,.675,.355)
+       for(let floor=0;floor<6;floor++){
+         box(p,blue,x,.137+floor*.107,0,.21,.085,.373)
+         box(p,ivory,x,.19+floor*.107,0,.265,.028,.411)
+       }
+       roof(p,color,x,.75,0,.284,.114,.434,.43)
+     }
+     box(p,glass,0,.491,0,.159,.809,.398)
+     for(const a of both)box(p,gold,a*.074,.57,.204,.024,.653,.024)
+     box(p,lemon,0,.89,0,.187,.062,.409)
+     box(p,deep,0,.163,.218,.129,.17,.053)
+     box(p,red,0,.264,.26,.24,.044,.138)
+     ball(p,gold,0,.937,0,.027)
+   }else if(level===4){
+     // Observatory and gilded needle.
+     drum(p,deep,0,.126,0,.301,.12,.86,8)
+     drum(p,gold,0,.208,0,.272,.048,.95,8)
+     drum(p,color,0,.443,0,.214,.491,.42,8)
+     for(let j=0;j<8;j++){
+       const rib=group(p)
+       rib.rotation.y=j*pi/4
+       box(rib,lemon,0,.446,.162,.037,.469,.026).rotation.x=-.256
+     }
+     drum(p,gold,0,.645,0,.164,.084,1.49,12)
+     drum(p,blue,0,.713,0,.236,.074,1,12)
+     drum(p,gold,0,.76,0,.249,.044,.9,12)
+     drum(p,color,0,.83,0,.206,.12,.239,12)
+     drum(p,gold,0,.91,0,.033,.117,.34)
+     ball(p,lemon,0,.963,0,.033)
    }else{
      // Tiered glass facade with owner-coloured cornices and a beacon.
      for(let i=0;i<7;i++){
@@ -283,7 +403,7 @@ export function cityModels(T){
    }
    return bake(p)
  }
- function pawn(i,color){
+ function pawn(i,color,mood=0){
    // Match the fur, crowns and suits of the two-dimensional player badges.
    const p=new T.Group()
    p.rotation.y=pi/4
@@ -295,12 +415,12 @@ export function cityModels(T){
    ball(p,ivory,0,.19,.081,.107,.094,.062)
    for(const a of both){
      ball(p,ivory,.083*a,.096,.084,.079,.051,.093)
-     ball(p,fur,.156*a,.197,.031,.048,.094,.055).rotation.z=a*.44
+     ball(p,fur,.156*a,mood>0?.28:.197,.031,.048,.094,.055).rotation.z=-a*(mood>0?.86:-.44)
    }
    ball(p,color,0,.289,.013,.177,.055,.141)
    ball(p,gold,0,.263,.134,.046)
    const h=group(p,0,.432,-.017)
-   h.rotation.x=-.56
+   h.rotation.x=-.56-mood*.144
    ball(h,fur,0,0,0,.231,.193,.192)
    for(const a of both){
      if(i===3)ball(h,ink,.157*a,.124,0,.079)
@@ -314,10 +434,18 @@ export function cityModels(T){
        drum(ear,0xff8c96,0,-.008,.044,.059,.128,.05,8)
      }
      ball(h,ivory,a*.069,-.061,.136,.118,.078,.052)
-     ball(h,ink,a*.085,.019,.174,i===3?.052:.034,i===3?.066:.047,.025)
-     ball(h,white,a*.085-.009,.035,.197,.012)
+     if(mood>0){
+       for(const side of both)ball(h,ink,a*.085+side*.016,.018,.185,.028,.009,.014).rotation.z=-side*.6
+     }else{
+       ball(h,ink,a*.085,.019,.174,i===3?.052:.034,i===3?.066:.047,.025)
+       ball(h,white,a*.085-.009,.035,.197,.012)
+       if(mood<0){
+         ball(h,ink,.081*a,.078,.178,.048,.011,.013).rotation.z=-a*.35
+         ball(h,0x48d6ff,.103*a,-.033,.19,.017,.042,.014)
+       }
+     }
      ball(h,0xff6e81,a*.139,-.039,.164,.034,.017,.012)
-     ball(h,ink,a*.018,-.068,.19,.019,.006,.005).rotation.z=a*.32
+     ball(h,ink,a*.018,-.068,.19,.019,.006,.005).rotation.z=a*(mood<0?-.55:.32)
    }
    ball(h,ink,0,-.039,.196,.024,.017,.013)
    const crown=group(h,0,.194,.013)
@@ -331,5 +459,10 @@ export function cityModels(T){
    ball(crown,red,0,.012,.099,.018,.025,.013)
    return bake(p)
  }
- return {building,pawn,special,empty}
+ function airliner(){
+   const p=new T.Group()
+   jet(p)
+   return bake(p)
+ }
+ return {building,pawn,special,empty,airliner}
 }
