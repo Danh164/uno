@@ -64,6 +64,37 @@ const party=(()=>{
  })
  const library=node?require('./paint-library'):paintLibrary
  Object.assign(sketches,library.drawings)
+ // Palette indices follow paint-canvas.js. The final colour continues across
+ // repeated features like petals and spokes. Index 6 is reserved for erasing.
+ const sketchInks={
+   'ngôi nhà':[1,13,9],'con cá':[2,0,7],'cái cây':[9,3],'chiếc thuyền':[13,1,7],
+   'phong bì':[13,2],'ngôi sao':[4],'cây kem':[8,9],'vương miện':[4,7],
+   'mặt trời':[7,4],'đồng hồ':[13,...Array(12).fill(0),1],'kính lúp':[2,0],
+   'xe đạp':[0,0,1,1,13,0],'kính mắt':[2,2,13],'máy ảnh':[0,0,2,13,1],
+   'bông hoa':[3,3,1,8,1,8,1,8,4],'người tuyết':[2,2,0,0,7,9,9,0],
+   'bánh sinh nhật':[9,8,2,4,5,4,1,4],'đèn giao thông':[0,1,4,3,0],
+   'trái tim':[1],'tên lửa':[13,1,1,2,7],'quả táo':[1,9,3],'cây nấm':[1,9,7],
+   'ô tô':[1,1,1,2,2,0],'con mèo':[7,0,0,8,0],'con thỏ':[9,8,8,0,0,1],
+   'cánh diều':[5,1],'cái kéo':[1,1,10,10,0],'cây thông':[3,9],'núi lửa':[9,1,7],
+   'điện thoại':[0,2,5,0],'bút chì':[7,9,1,0],'cái ô':[5,0],'chiếc cốc':[9,9,7,10],
+   'hộp quà':[2,13,1],'màn hình':[0,2,0],'quả bóng bay':[1,1,0],'mặt cười':[4,0,0,1],
+   'chiếc nhẫn':[4,7,11],'lá cờ':[1,0],'cà rốt':[7,3,9],'con rùa':[3,12,0,12],
+   'đám mây':[2],'chiếc ghế':[9],'quyển sách':[13,2],
+   'chó':[0,0,9,0,9],'chim':[0,2,7,9,9,13],'sâu':[3,12],'sóc':[9,7,9],
+   'mặt trăng':[4],'cầu vồng':[1,4,2],'mưa':[13,2],'bông tuyết':[2],'tia chớp':[4],
+   'ngọn lửa':[7],'ngọn núi':[9],'chiếc lá':[3,12],'giọt nước':[2],'sóng biển':[13,2,11],
+   'cây dừa':[3,3,3,9],'bình minh':[4,4,2,2,4,2,7,7],'giông bão':[13,4],'mầm cây':[3,12,9],
+   'quả chuối':[4,9],'quả anh đào':[1,1,3],'chùm nho':[3,5],'bánh pizza':[7,1],
+   'chanh':[3,12],'cà phê':[10,10,9,10],'rau trộn':[9,7,3,1,12],
+   'xe cứu thương':[1,13,13,1,13,0],'cọc tiêu':[7,0,7],'thuyền buồm':[9,2,1],
+   'bệnh viện':[1,13,1,13],'vòi sen':[0,0,0,2],'bảng màu':[9,1,4,3,2],
+   'bình thí nghiệm':[13,11],'nam châm':[13,1,13],'cúp':[4,7,4],
+   'đàn guitar':[0,9,9,7],'mũ tốt nghiệp':[0,4,0],'viên thuốc':[2,1]
+ }
+ function botDrawing(word){
+   const colors=sketchInks[word]||[0,pick([1,2,3,5,7,13])]
+   return sketches[word].map((points,i)=>[colors[i]??colors.at(-1),6,...points])
+ }
  const fold=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim().replace(/^(con|cai|chiec|ngoi|cay) /,'').replaceAll(' ','')
  const city=node?require('./city-rules'):cityRules
  const {price,rent,cityCost,tax,tiles,cityArrival,cityRollTime,cityStepTime}=city
@@ -392,7 +423,7 @@ const party=(()=>{
    delete g.options
    a.choosing=false
    a.hint=g.word.replace(/\S/g,'_')
-   if(a.autoDraw)a.strokes=sketches[g.word].map(points=>[0,6,...points])
+   if(a.autoDraw)a.strokes=botDrawing(g.word)
    if(a.practice)g.guessers=g.players.flatMap((p,i)=>p.bot&&i!==g.turn?[{
      i,at:t+10000+rand(14000),threshold:.34+rand(20)/100,tried:[]
    }]:[]).sort((a,b)=>a.at-b.at)
@@ -680,7 +711,10 @@ const party=(()=>{
      }
      if(winner)v.gallery=g.gallery
    }
-   if(mode==='paint'&&turn===me){v.keyword=g.word;v.options=g.options}
+   if(mode==='paint'&&turn===me){
+     v.keyword=g.word;v.options=g.options
+     if(g.options&&g.wordsCustom?.length)v.customWords=true
+   }
    return v
  }
  return {names,action,view,spyNext,spyDuration,city,cityHelp:k=>city.special[k]?.[2],reactions,trackLength,homeLength,finish,corner,raceTiming,raceOption,square,price,rent,tax,cityCost,cityArrival,cityRollTime,cityStepTime,tiles,templateWords:Object.keys(sketches)}

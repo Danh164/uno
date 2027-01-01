@@ -22,6 +22,7 @@ function saveArtSettings(e){
 }
 let reactionKey='',lastEmoji=0
 function reactArt(emoji){
+ $('partyInput')?.focus({preventScroll:true})
  send('react',{emoji,round:g.round,page:g.board.page})
 }
 function paintReactions(){
@@ -42,8 +43,6 @@ function galleryPage(index){
  const record=g.board.history[index]
  const strokes=g.gallery[index]
  const canvas=$('artReplay')
- canvas.run=(canvas.run||0)+1
- const token=canvas.run
  $('galleryTitle').textContent=(index+1)+' · '+record.word+' · '+g.players[record.artist].name
  $('galleryScore').textContent='Họa sĩ +'+25*record.solved.length+' · '+(record.solved.map(r=>g.players[r.i].name+' +'+r.points).join(', ')||'Chưa ai đoán đúng')
  $('gallerySelect').value=index
@@ -57,24 +56,11 @@ function galleryPage(index){
    const link=document.createElement('a')
    link.href=copy.toDataURL();link.download='Tranh-'+(index+1)+'.png';link.click()
  }
- $('replayDrawing').onclick=()=>galleryPage(index)
- const start=performance.now()
- const size=strokes.reduce((n,s)=>n+s.length/2-1,0)
- function frame(now){
-   if(!canvas.isConnected||token!==canvas.run)return
-   if(!size||now-start>=4000)return redraw(strokes,canvas)
-   let left=Math.ceil((now-start)*size/4000)
-   const lines=[]
-   for(const line of strokes){
-     if(left<=0)break
-     lines.push(line.slice(0,2+left*2))
-     left-=line.length/2-1
-   }
-   redraw(lines,canvas)
-   requestAnimationFrame(frame)
- }
- if(matchMedia('(prefers-reduced-motion: reduce)').matches&&token===1)redraw(strokes,canvas)
- else requestAnimationFrame(frame)
+ $('replayDrawing').onclick=()=>animateDrawing(strokes,canvas,4000)
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+   canvas.run=(canvas.run||0)+1
+   redraw(strokes,canvas)
+ }else animateDrawing(strokes,canvas,4000)
 }
 let paintScores
 function showPaintPoints(){
@@ -110,6 +96,9 @@ function showPaintPoints(){
  setTimeout(()=>badge.remove(),1700)
 }
 function animateStandings(restart){
+ // Ink packets can be frequent. Avoid measuring a whole scoreboard for every stroke.
+ const key=[g.round,g.board.page,g.board.choosing,!!g.winner,...g.players.map(p=>p.score)].join('/')
+ if($('artStudio')?.dataset.standings===key)return studio(restart)
  const previous=new Map()
  function rows(){
    return document.querySelectorAll('.artRanks [data-art-seat]')
@@ -122,6 +111,7 @@ function animateStandings(restart){
    for(const row of rows())previous.set(row.dataset.artSeat,{row,top:offset(row),rank:Number(row.dataset.rank)})
  }
  studio(restart)
+ if($('artStudio'))$('artStudio').dataset.standings=key
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  for(const row of rows()){
    const old=previous.get(row.dataset.artSeat)
@@ -215,7 +205,7 @@ function artStandings(){
 function artPick(artist){
  if(!artist)return `<div class="artPick waitingPick">${artFace(g.turn)}<h2>${artName(g.turn)} đang chọn từ…</h2><p>Chuẩn bị đoán nhé!</p></div>`
  const choices=g.options.map((word,i)=>{
-   const info=paintLibrary.info[word]
+   const info=!g.customWords&&paintLibrary.info[word]
    const stars=1+paintLibrary.levels.indexOf(info?.level)
    return `<button onclick="playMove('chooseWord',${i})">
     <span>${info?.topic||'Từ riêng'}</span>
@@ -242,9 +232,38 @@ function partyForm(e){
  e.preventDefault()
  const input=$('partyInput'),text=input.value.trim()
  if(!text)return
+ if(paintQueue.length>=8)return paintNotice('Đang gửi các câu trước. Bạn chờ một chút nhé!')
+ $('paintError').textContent=''
+ $('artClose').textContent=''
  input.value=''
  input.focus({preventScroll:true})
  send('guess',{text,round:g.round,page:g.board.page})
+}
+// A poll can still be in flight when a player asks for a hint and types a
+// guess. Keep their order, but coalesce full canvas snapshots while waiting.
+const paintQueue=[]
+function queuePaint(action,data){
+ const previous=paintQueue.find(p=>p.action===action)
+ if(previous&&action==='ink')previous.data=data
+ if(!previous||action==='guess')paintQueue.push({action,data})
+}
+function flushPaint(){
+ while(paintQueue.length){
+   const {action,data}=paintQueue.shift()
+   if(g.winner||g.round!==data.round||g.board.page!==data.page)continue
+   if(action==='chooseWord'&&!g.board.choosing)continue
+   if(action==='paintHint'&&!g.canHint)continue
+   if(action==='guess'&&g.board.solved.some(s=>s.i===g.me))continue
+   send(action,data)
+   break
+ }
+}
+function paintNotice(message){
+ const el=$('paintError')
+ if($('artClose'))$('artClose').textContent=''
+ clearTimeout(el.expiry)
+ el.textContent=message
+ el.expiry=setTimeout(()=>el.textContent='',3200)
 }
 function artAsk(){
  if(!g.canHint)return
@@ -288,14 +307,20 @@ function partyLog(){
 function artFeedback(){
  const hint=$('artHint')
  if(!hint)return
- hint.disabled=!g.canHint
- const label=g.personalHint?'Đã mở':g.canHint?'Gợi ý':'Hết gợi ý'
+ hint.disabled=!g.canHint||paintQueue.some(p=>p.action==='paintHint')
+ const label=g.personalHint?'Đã mở':g.canHint?'Gợi ý':'Từ ngắn'
  if(hint.dataset.label!==label){
    hint.dataset.label=label
+   hint.title=g.canHint?'Mở riêng một chữ, giảm 10 điểm nếu đoán đúng':g.personalHint?'Đã mở một chữ riêng, giảm 10 điểm nếu đoán đúng':'Gợi ý riêng dành cho từ có ít nhất 4 chữ cái'
+   hint.setAttribute('aria-label',hint.title)
    hint.innerHTML=`${artIcon('hint')}<span>${label}</span>${g.canHint||g.personalHint?'<b>−10</b>':''}`
  }
- const close=g.closeGuess?'Gần đúng rồi! Thử lại nhé.':''
- if($('artClose').textContent!==close)$('artClose').textContent=close
+ const close=$('artClose')
+ if(close.lastGuess===g.lastGuess)return
+ close.lastGuess=g.lastGuess
+ close.textContent=g.closeGuess?'Gần đúng rồi! Thử lại nhé.':''
+ clearTimeout(close.expiry)
+ if(g.closeGuess)close.expiry=setTimeout(()=>close.textContent='',3200)
 }
 function artRail(){
  const a=g.board
@@ -383,7 +408,10 @@ function studio(restart){
      </div></article>`
    if(!a.choosing)bindPaper()
    if(window.scrollY>0&&!solved)$('table').scrollIntoView({block:'start'})
-   $('partyInput')?.focus({preventScroll:true})
+   if($('partyInput')){
+     $('partyInput').oninput=()=>{$('artClose').textContent='';$('paintError').textContent=''}
+     $('partyInput').focus({preventScroll:true})
+   }
  }
  paintReactions()
  const standing=$('myStanding')
@@ -394,6 +422,10 @@ function studio(restart){
  if($('artRanks').lastRanks!==standings.rows){
    $('artRanks').innerHTML=standings.rows
    $('artRanks').lastRanks=standings.rows
+   if(fresh){
+     const ranks=$('artRanks'),artistRow=ranks.querySelector('.activeArtist')
+     ranks.scrollTop=artistRow.getBoundingClientRect().bottom-ranks.getBoundingClientRect().bottom+3
+   }
  }
  $('artistPay').textContent=a.choosing?'12 giây chọn từ':'Họa sĩ +'+25*a.solved.length+' điểm'
  $('solvedCount').textContent=a.choosing?'':a.solved.length+'/'+(g.players.length-1)+' đoán đúng'

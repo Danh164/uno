@@ -54,8 +54,8 @@ function join(code,solo){
 }
 async function send(action,data={}){
  if(busy){
-   if(action==='react'&&queuedInput)return
-   if((mode==='city'&&g&&action!=='poll'&&action!=='join')||['color','uno','catch','vote','draw','tool','place','switchTeam','chat','roll','move','buy','pass','release','bail','bid','withdraw','hint','guess','chooseWord','ink','react','paintSettings','accuse','discuss','question'].includes(action))queuedInput={version:g.version,action,data}
+   if(mode==='paint'&&['guess','paintHint','paintNext','chooseWord','ink','react'].includes(action))return queuePaint(action,data)
+   if((mode==='city'&&g&&action!=='poll'&&action!=='join')||['color','uno','catch','vote','draw','tool','place','switchTeam','chat','roll','move','buy','pass','release','bail','bid','withdraw','hint','paintSettings','accuse','discuss','question'].includes(action))queuedInput={version:g.version,action,data}
    return
  }
  busy=true
@@ -90,14 +90,20 @@ async function send(action,data={}){
  }
  $('error').textContent=''
  }catch(e){
-   const notice=mode==='spy'&&action!=='poll'&&$('spyError')
-   ;(notice||$('error')).textContent=e.message
+   if(mode==='paint'&&action!=='poll'&&$('paintError')){
+     if(action==='paintHint'&&$('artHint'))$('artHint').disabled=!g.canHint
+     return paintNotice(e.message)
+   }
+   const notice=action!=='poll'&&mode==='spy'&&$('spyError')
+   const destination=notice||$('error')
+   destination.textContent=e.message
  }
  finally{
    busy=false
    const pick=queuedInput
    queuedInput=null
-   if(pick&&(g.version===pick.version||['vote','chat','guess','chooseWord','ink','react','paintSettings','accuse','discuss','question'].includes(pick.action)))send(pick.action,pick.data)
+   if(pick&&(g.version===pick.version||['vote','chat','paintSettings','accuse','discuss','question'].includes(pick.action)))send(pick.action,pick.data)
+   else if(mode==='paint')flushPaint()
  }
 }
 function setTheme(value){
@@ -285,15 +291,16 @@ function updateClock(){
  const timer=$('timer')
  if(timer){
    if(mode==='spy')spyClock(left)
+   else if(mode==='paint')paintClock(left)
    else if(mode!=='wolves'||(g.choices.length&&g.voted==null))globalThis.gameSound?.tick(mode==='wolves'?{...g,turn:g.me}:g,Math.ceil(left/1000))
    timer.textContent=Math.ceil(left/1000)+'s'
    if(mode==='wolves'&&$('talkTime')){
      $('talkTime').textContent=timer.textContent
      $('talkTime').classList.toggle('urgent',left<=10000)
    }
-   timer.className=left<=5000&&!(soloGame?.players[g.turn].bot)?'urgent':''
+   timer.className=left<=5000&&(mode==='paint'||!soloGame?.players[g.turn].bot)?'urgent':''
  }
- const paintDue=soloGame&&mode==='paint'&&!g.board.choosing&&((g.board.revealed<2&&left<=g.board.seconds*1000*(2-g.board.revealed)/3)||soloGame.guessers.some(b=>b.at<=Date.now()))
+ const paintDue=soloGame&&mode==='paint'&&!g.board.choosing&&((g.board.revealed<Math.min(2,g.board.hint.replaceAll(' ','').length-1)&&left<=g.board.seconds*1000*(2-g.board.revealed)/3)||soloGame.guessers.some(b=>b.at<=Date.now()))
  if((paintDue||!left||(g.uno?.botAt&&Date.now()+clockOffset>=g.uno.botAt))&&!busy&&!document.hidden)send('poll')
 }
 setInterval(updateClock,200)
