@@ -432,18 +432,41 @@ test('Mèo Nổ · đảo chiều, bỏ lượt, soi khi còn hai lá và rút �
  assert.equal(g.turn,0)
 })
 
-test('Liên kết chọn đúng trò, fallback an toàn và giữ luật theo trò',()=>{
+function loadHub(search=''){
  const vm=require('node:vm'),fs=require('node:fs')
  const hub=fs.readFileSync('public/hub.js','utf8')
- for(const [search,expected,title] of [['?game=uno','uno','Uno FO'],['?game=cats','cats','Mèo Nổ'],['?game=wolves','wolves','Ma Sói'],['?game=toString','uno','Board Game'],['','uno','Board Game']]){
-   const els={rules:{innerHTML:'Uno rules'},bots:{value:3}},buttons=Array.from({length:3},()=>({setAttribute(k,v){this[k]=v}})),choice={h:{},p:{}},document={body:{dataset:{}},title:'',querySelector(s){return s.endsWith('h2')?choice.h:choice.p},querySelectorAll(){return buttons}}
-   const ctx=vm.createContext({URLSearchParams,location:{search},document,modes:{names:{uno:'Uno FO',cats:'Mèo Nổ',wolves:'Ma Sói'}},$:id=>els[id],selectBots(n){this.lastBots=n},mode:null})
-   vm.runInContext(hub,ctx)
+ const els={rules:{innerHTML:'Uno rules'},bots:{value:3}},choice={h:{},p:{}}
+ const buttons=Object.keys(modes.names).map(gameKey=>({dataset:{gameKey},setAttribute(k,v){this[k]=v}}))
+ const document={body:{dataset:{}},title:'',querySelector(s){return s.endsWith('h2')?choice.h:choice.p},querySelectorAll(){return buttons}}
+ const ctx=vm.createContext({URLSearchParams,location:{search},document,modes,$:id=>els[id],selectBots(n){this.lastBots=n},mode:null})
+ vm.runInContext(hub,ctx)
+ return {ctx,document,buttons,choice,els}
+}
+test('Liên kết chọn đúng trò, fallback an toàn và giữ luật theo trò',()=>{
+ const links=Object.keys(modes.names).map(key=>['?game='+key,key,modes.names[key]+' · Board Game'])
+ for(const [search,expected,title] of [...links,['?game=toString','uno','Board Game'],['','uno','Board Game']]){
+   const {ctx,document,buttons,choice,els}=loadHub(search)
    assert.equal(ctx.mode,expected)
    assert.equal(document.body.dataset.game,expected)
-   assert.equal(choice.h.textContent,ctx.modes.names[expected])
-   assert.equal(document.title,title==='Board Game'?title:title+' · Board Game')
-   assert.equal(buttons.filter(b=>b['aria-pressed']===true).length,1)
+   assert.equal(choice.h.textContent,modes.names[expected])
+   assert.equal(document.title,title)
+   assert.deepEqual(buttons.filter(b=>b['aria-pressed']).map(b=>b.dataset.gameKey),[expected])
+   assert(els.rules.innerHTML.includes(expected==='uno'?'Uno rules':modes.names[expected]))
+ }
+})
+test('Sảnh · tìm không dấu, lọc theo sức chứa, thể loại và trò yêu thích',()=>{
+ const {ctx}=loadHub()
+ const find=(...args)=>Array.from(ctx.findGames(...args))
+ assert.deepEqual(find(' Ve Hinh ĐOÁN tu '),['paint'])
+ assert.deepEqual(find('cờ tỷ phú'),['city'])
+ assert.deepEqual(find('meo no'),['cats'])
+ assert.deepEqual(find('sói',4),[])
+ assert.deepEqual(find('',5,'Suy luận',new Set(['wolves','uno'])),['wolves'])
+ assert.deepEqual(find('',3,'Suy luận'),['spy'])
+ assert.deepEqual(find('',8,'Cờ bàn'),['city'])
+ assert.deepEqual(find('',9,'Cờ bàn'),[])
+ for(let n=2;n<=10;n++){
+   assert.deepEqual(find('',n).sort(),Object.keys(modes.names).filter(k=>modes.min(k)<=n&&n<=modes.max(k)).sort())
  }
 })
 test('Về sảnh giữ đúng trò và bỏ mã phòng',()=>{
@@ -985,6 +1008,8 @@ test('Tỉ phú · hai ô thuế, thu tiền thuê cao ốc và phá sản',t=>{
    const g=setupMode('city',2)
    g.players[0].pos=pos
    partyStep(g,0,'roll')
+   assert.equal(g.players[0].cash,1000)
+   partyStep(g,0,'resolveStop')
    assert.equal(g.players[0].cash,1000-fee)
    assert.equal(g.players[1].cash,1000)
    assert.equal(g.turn,1)
@@ -995,6 +1020,8 @@ test('Tỉ phú · hai ô thuế, thu tiền thuê cao ốc và phá sản',t=>{
    g.board.lots[1]={owner:1,level:2}
    g.board.lots[2]={owner:0,level:0}
    partyStep(g,0,'roll')
+   partyStep(g,0,'resolveStop')
+   if(cash<144)partyStep(g,0,'debtSell',{target:2})
    const funds=cash+(cash<144?70:0)
    assert.equal(g.players[1].cash,1000+Math.min(funds,144))
    assert.equal(g.players[0].cash,Math.max(funds-144,0))
@@ -1041,11 +1068,23 @@ test('Cá ngựa · không vượt ngựa nhà để đá đối thủ, kể c�
 test('Tỉ phú · thẻ thưởng phạt áp dụng một lần, không chào mua ô thẻ',t=>{
  let card=0
  t.mock.method(require('node:crypto'),'randomInt',n=>n===5?card:0)
- for(const [pos,index,delta] of [[2,0,250],[2,4,-120],[12,1,120],[12,3,-150]]){
+ for(const [pos,index,delta] of [[2,0,250],[2,4,-120],[12,1,120],[12,3,-150],[29,1,180]]){
    const g=setupMode('city',2)
    card=index
    g.players[0].pos=pos
    partyStep(g,0,'roll')
+   assert.deepEqual(g.board.draw,{k:pos+1})
+   assert.equal(g.board.card,null)
+   assert.throws(()=>partyStep(g,0,'acceptEvent'))
+   assert.throws(()=>partyStep(g,1,'drawEvent'))
+   partyStep(g,0,'drawEvent')
+   assert.equal(g.board.draw.card.delta,delta)
+   assert.equal(g.players[0].cash,1000)
+   assert.equal(g.players[0].stats.luck,0)
+   assert.throws(()=>partyStep(g,0,'drawEvent'))
+   partyStep(g,0,'acceptEvent',{delta:99999})
+   assert.throws(()=>partyStep(g,0,'acceptEvent'))
+   assert.equal(g.board.draw,undefined)
    assert.equal(g.board.card.delta,delta)
    assert.equal(g.players[0].wealth,1000+delta)
    assert(!g.board.offer)
@@ -1061,6 +1100,7 @@ test('Tỉ phú · dừng tại Nhà tù nghỉ đúng một lượt, đi qua kh
  g.players[0].pos=8
  g.players[1].pos=9
  partyStep(g,0,'roll')
+ partyStep(g,0,'resolveStop')
  assert.equal(modes.view(g,1).players[0].jailed,true)
  partyStep(g,1,'roll')
  assert.equal(g.players[1].jailed,false)
@@ -1104,7 +1144,7 @@ test('Tỉ phú · đấu giá đúng thứ tự, loại người rút, tính ti
  partyStep(g,0,'roll')
  partyStep(g,0,'pass')
  assert.equal(g.turn,2)
- assert.equal(g.deadline,10010)
+ assert.equal(g.deadline,12010)
  assert.deepEqual(modes.view(g,0).board.auction,{k:1,leader:null,price:0,next:60,eligible:[0,2,3]})
  assert.throws(()=>partyStep(g,0,'bid'))
  assert.throws(()=>partyStep(g,2,'release'))
@@ -1170,7 +1210,7 @@ test('Tỉ phú · máy đấu giá, tự chốt khi đối thủ hết vốn, t
  partyStep(g,2,'pass')
  assert.equal(g.winner,null)
  assert.equal(g.turn,0)
- assert.equal(g.deadline,1010)
+ assert.equal(g.deadline,1660)
  modes.action(g,{action:'poll',id:'2'},g.deadline)
  assert.equal(g.board.auction.leader,0)
  assert.equal(g.turn,1)

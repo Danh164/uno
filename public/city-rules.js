@@ -48,10 +48,10 @@ const cityRules=(()=>{
  ]
  const seats=g=>g.players.map((_,i)=>i).filter(i=>!g.players[i].out)
  const ally=(g,i,j)=>g.board.style==='teams'&&i%2===j%2
- const cityRollTime=580,cityStepTime=185
+ const cityRollTime=740,cityStepTime=245
  function cityArrival(a){
    if(!a.rolled)return 0
-   if(!a.die)return 680
+   if(!a.die)return 950
    return cityRollTime+cityStepTime*a.die+(a.path?.length>a.die?520:0)
  }
  function settings(b){
@@ -66,7 +66,7 @@ const cityRules=(()=>{
    p.skills.push(pick(Object.keys(skills).filter(key=>!p.skills.includes(key))))
  }
  const freshStats=()=>({earned:0,rent:0,tax:0,luck:0,used:0})
- function start(g){
+ function start(g,t){
    const {style,difficulty}=settings(g.citySettings||{})
    const cash=style==='rich'?3000:1000
    Object.assign(g.board,{lots:{},style,difficulty,limit:style==='quick'?10:style==='survival'?0:20,history:[g.players.map(()=>cash)]})
@@ -74,6 +74,7 @@ const cityRules=(()=>{
      Object.assign(p,{pos:0,jailed:false,cash,wealth:cash,skills:['gold'],shield:false,double:false,exitRank:null,stats:freshStats()})
      deal(p)
    }
+   if(t!=null)clock(g,t)
  }
  // Active 20-space rooms predate skills. Move the two displaced cities with
  // their owners. Use a fixed hand so repeated reads agree until the next save.
@@ -120,16 +121,23 @@ const cityRules=(()=>{
  }
  function canSkill(g,i,key){
    const a=g.board,p=g.players[i]
-   if(g.winner||g.turn!==i||a.offer||a.auction||a.trade||a.airport||a.usedSkill||!Object.hasOwn(skills,key))return false
+   if(g.winner||g.turn!==i||a.offer||a.auction||a.trade||a.airport||a.arrival||a.draw||a.debt||a.usedSkill||!Object.hasOwn(skills,key))return false
    if(p.jailed||key==='key')return p.jailed&&key==='key'
    if(key==='double'||key==='shield')return !p[key]
    const options=targets(g,i,key)
    return key==='magnet'?options.opponents.length>0&&options.own.length>0:options.length>0
  }
+ // Start the decision timer after the travel animation. A fresh deadline is
+ // issued for each step, including drawing and acknowledging a card separately.
  function clock(g,t){
    const a=g.board,bot=g.players[g.turn].bot
-   const duration=a.auction?(bot?1000:10000):bot?Math.max(1650,cityArrival(a)+(a.card?2400:a.changes?.some(Boolean)?1450:800)):20000
-   g.deadline=t+duration
+   let ms=bot?2250:30000
+   if(a.debt)ms=bot?2600:35000
+   else if(a.auction)ms=bot?1650:12000
+   else if(a.draw)ms=bot?(a.draw.card?3800:1950):25000
+   else if(a.arrival)ms=bot?2400:25000
+   else if(a.offer||a.airport)ms=bot?2300:30000
+   g.deadline=t+cityArrival(a)+ms
  }
  const price=land.price
  const rent=(k,l)=>land.rent({board:{lots:{}}},k,l)
@@ -139,17 +147,36 @@ const cityRules=(()=>{
      p.wealth=p.cash+Object.entries(g.board.lots).reduce((sum,[k,l])=>sum+(l.owner===i?land.value(g,+k,l):0),0)
    })
  }
- function charge(g,i,fee){
-   const p=g.players[i]
-   p.cash-=fee
-   if(p.cash<0)land.liquidate(g,i,tiles)
-   const paid=fee+Math.min(0,p.cash)
+ // Leave the full charge pending, without debiting either side, until the
+ // debtor raises enough cash, exhausts their saleable lots or times out.
+ function settle(g,i,bill,auto=false){
+   const a=g.board,p=g.players[i]
+   if(!auto&&p.cash<bill.fee&&properties.some(k=>a.lots[k]?.owner===i&&!a.lots[k].mortgage)){
+     g.turn=i
+     a.debt=bill
+     g.note+=' · '+p.name+' còn thiếu '+(bill.fee-p.cash)+', chọn nhà để bán'
+     return
+   }
+   delete a.debt
+   p.cash-=bill.fee
+   if(p.cash<0&&auto)land.liquidate(g,i,tiles)
+   const paid=bill.fee+Math.min(0,p.cash)
+   if(bill.creditor!=null){
+     const owner=g.players[bill.creditor]
+     owner.cash+=paid
+     owner.stats.rent+=paid
+     g.note+=' · '+p.name+' trả '+paid+' tiền thuê cho '+owner.name
+   }else{
+     if(bill.tax)p.stats.tax+=paid
+     g.note+=' · '+bill.reason+' −'+paid
+   }
    if(p.cash<0){
      p.exitRank=seats(g).length
-     p.out=true;p.cash=0;g.note+=' · '+p.name+' phá sản'
-     for(const key in g.board.lots)if(g.board.lots[key].owner===i)delete g.board.lots[key]
+     p.out=true
+     p.cash=0
+     g.note+=' · '+p.name+' phá sản'
+     for(const k of properties)if(a.lots[k]?.owner===i)delete a.lots[k]
    }
-   return paid
  }
  function collect(g,i,k){
    const p=g.players[i],lot=g.board.lots[k],owner=g.players[lot.owner]
@@ -164,10 +191,15 @@ const cityRules=(()=>{
    }
    const fee=land.nextRent(g,k,lot.level)
    owner.double=false
-   const paid=charge(g,i,fee)
-   owner.cash+=paid
-   owner.stats.rent+=paid
-   g.note+=' · '+p.name+' trả '+paid+' tiền thuê cho '+owner.name
+   settle(g,i,{fee,creditor:lot.owner,reason:'Tiền thuê tại '+tiles[k]})
+ }
+ function survivalFee(a){
+   return a.style==='survival'?Math.max(0,a.cycle-10)*60:0
+ }
+ function paySurvival(g){
+   const a=g.board,fee=survivalFee(a),p=g.players[g.turn]
+   if(!fee||a.debt||p.out)return
+   settle(g,g.turn,{fee,creditor:null,reason:'Phí sinh tồn',tax:true,survival:true})
  }
  function useSkill(g,i,b){
    const a=g.board,p=g.players[i],key=b.skill,target=b.target
@@ -197,29 +229,58 @@ const cityRules=(()=>{
  }
  function bonus(g,p,title,delta){
    g.board.card={title,delta}
-   g.note+=' · '+title+' '+(delta>0?'+':'')+delta
-   if(delta>0){p.cash+=delta;p.stats.luck+=delta}
-   else charge(g,g.turn,-delta)
+   if(delta>0){
+     p.cash+=delta
+     p.stats.luck+=delta
+     g.note+=' · '+title+' +'+delta
+   }else settle(g,g.turn,{fee:-delta,creditor:null,reason:title})
  }
+ // Travel stops at a decision. Do not select a random event or charge rent
+ // until the corresponding player action has been validated.
  function landOn(g,i,k){
    const a=g.board,p=g.players[i],lot=a.lots[k]
    p.pos=k
    g.note+=' → '+tiles[k]
-   if(tax(k)){
-     g.note+=' −'+tax(k)
-     p.stats.tax+=charge(g,i,tax(k))
-   }else if(k===10){
-     p.jailed=true
-     g.note+=' · Lượt sau nghỉ hoặc bảo lãnh'
-   }else if(k===3||k===13||k===30){
-     bonus(g,p,...pick(k===13?fortune:chance))
-   }else if(k===5||k===28){
-     p.pos=k===5?28:5
-     a.path.push(p.pos)
-     g.note+=' → '+tiles[p.pos]
-   }else if(k===16){
+   if(k===3||k===13||k===30){
+     a.draw={k}
+     g.note+=' · Chờ rút thẻ'
+     return
+   }
+   if(k===16){
      a.airport=true
      g.note+=' · Chọn điểm đến'
+     return
+   }
+   if(!special[k]&&(!lot||lot.owner===i&&!lot.mortgage&&lot.level<4)){
+     const cost=land.cost(g,k,lot)
+     const short=cost+survivalFee(a)-p.cash
+     if(short<=0){
+       paySurvival(g)
+       a.offer=cost
+       return
+     }
+     g.note+=' · Thiếu '+short+' để '+(lot?'nâng cấp':'mua')
+   }
+   a.arrival={k}
+ }
+ function resolveStop(g,i,k){
+   const a=g.board,p=g.players[i],lot=a.lots[k]
+   g.note=p.name+' · '+tiles[k]
+   if(k===0){
+     p.cash+=350
+     g.note+=' +350'
+   }else if(tax(k))settle(g,i,{fee:tax(k),reason:'Nộp thuế',creditor:null,tax:true})
+   else if(k===10){
+     p.jailed=true
+     g.note+=' · Lượt sau nghỉ hoặc bảo lãnh'
+   }else if(k===5||k===28){
+     a.origin=k
+     p.pos=k===5?28:5
+     a.path=[p.pos]
+     a.rail=true
+     a.rolled=true
+     a.die=0
+     g.note+=' → '+tiles[p.pos]
    }else if(k===20){
      p.double=true
      g.note+=' · Nhân đôi lần thu tiền thuê kế tiếp'
@@ -234,11 +295,7 @@ const cityRules=(()=>{
    }else if(k===24)bonus(g,p,'Vòng quay may mắn',pick([-150,150]))
    else if(k===26)bonus(g,p,'Lãi tiền gửi',Math.max(50,Math.min(300,Math.floor(p.cash/10))))
    else if(lot&&lot.owner!==i)collect(g,i,k)
-   else if(k&&(!lot||!lot.mortgage&&lot.level<4)){
-     const cost=land.cost(g,k,lot)
-     if(p.cash>=cost)a.offer=cost
-     else g.note+=' · Thiếu '+(cost-p.cash)+' để '+(lot?'nâng cấp':'mua')
-   }
+   else g.note+=' · Kết thúc lượt'
  }
  function travel(g,b){
    const i=g.turn,p=g.players[i],a=g.board
@@ -255,7 +312,7 @@ const cityRules=(()=>{
      a.path=Array.from({length:a.die},(_,n)=>(a.origin+n+1)%tiles.length)
      if(!a.skill)g.note=p.name+(a.bailed?' bảo lãnh −100 · tung ':' tung ')+a.die
      else g.note+=' · '+a.die+' bước'
-     if(a.path.includes(0)){p.cash+=350;g.note+=' · Qua Bến +350'}
+     if(a.path.includes(0)&&a.path.at(-1)!==0){p.cash+=350;g.note+=' · Qua Bến +350'}
    }
    landOn(g,i,a.path.at(-1))
  }
@@ -398,7 +455,66 @@ const cityRules=(()=>{
    wealth(g)
  }
  function clearFX(a){
-   Object.assign(a,{auctionResult:null,bailed:false,released:false,rolled:false,card:null,skill:null,build:null,path:[],finance:false})
+   Object.assign(a,{auctionResult:null,bailed:false,released:false,rail:false,resolved:null,rolled:false,card:null,skill:null,build:null,path:[],finance:false})
+ }
+ function continueSkill(g,t,end,remaining){
+   if(endIfReady(g,end,false))return
+   if(g.players[g.turn].bot)clock(g,t)
+   else if(remaining!=null)g.deadline=t+remaining
+ }
+ function repay(g,b,t,end,before){
+   const a=g.board,bill=a.debt,i=g.turn,p=g.players[i],k=b.target
+   const timeout=b.action==='poll'
+   if(!timeout){
+     check(b.action==='debtSell'&&properties.includes(k),'Hãy chọn nhà để thanh toán')
+     const lot=a.lots[k]
+     check(lot&&lot.owner===i&&!lot.mortgage,'Chỉ bán được nhà của bạn chưa thế chấp')
+   }
+   clearFX(a)
+   if(timeout)g.note=p.name+' · Thanh lý tự động'
+   else{
+     const what=a.lots[k].level?' hạ một cấp tại ':' bán đất tại '
+     g.note=p.name+what+tiles[k]+' +'+land.sell(g,k)
+   }
+   settle(g,i,bill,timeout)
+   // Partial sales share a single deadline. A magnet temporarily hands control
+   // to the debtor, then returns the unspent time to the skill user.
+   if(a.debt)return result(g,before)
+   if(bill.remaining!=null){
+     g.turn=a.last
+     result(g,before)
+     return continueSkill(g,t,end,bill.remaining)
+   }
+   if(!bill.survival)paySurvival(g)
+   result(g,before)
+   if(a.debt)return clock(g,t)
+   nextTurn(g,t,end)
+ }
+ function handleStop(g,b,t,end,before){
+   const a=g.board,p=g.players[g.turn],k=p.pos
+   const action=a.arrival?'resolveStop':a.draw.card?'acceptEvent':'drawEvent'
+   check(b.action===action||b.action==='poll','Hãy hoàn tất thao tác tại ô vừa đến')
+   clearFX(a)
+   if(a.arrival){
+     delete a.arrival
+     a.resolved=k
+     resolveStop(g,g.turn,k)
+   }else if(action==='drawEvent'){
+     const [title,delta]=pick(k===13?fortune:chance)
+     a.draw.card={title,delta}
+     g.note=p.name+' rút thẻ '+tiles[k]+' · '+title+' · Chờ xác nhận'
+     result(g,before)
+     return clock(g,t)
+   }else{
+     const {title,delta}=a.draw.card
+     delete a.draw
+     g.note=p.name+' · '+tiles[k]
+     bonus(g,p,title,delta)
+   }
+   paySurvival(g)
+   result(g,before)
+   if(a.debt)return clock(g,t)
+   nextTurn(g,t,end)
  }
  function business(g,b,t,end){
    upgradeRoom(g)
@@ -406,6 +522,8 @@ const cityRules=(()=>{
    const before=g.players.map(q=>q.cash)
    const auto=b.action==='poll'&&!!p.bot
    const lot=a.lots[p.pos]
+   if(a.debt)return repay(g,b,t,end,before)
+   if(a.draw||a.arrival)return handleStop(g,b,t,end,before)
    if(a.trade||land.actions.includes(b.action)){
      land.action(g,b,t,tiles)
      clearFX(a)
@@ -458,8 +576,11 @@ const cityRules=(()=>{
        useSkill(g,i,b)
        if(!['gold','fly'].includes(a.skill)){
          result(g,before)
-         if(!endIfReady(g,end,false)&&auto)clock(g,t)
-         return
+         if(a.debt){
+           a.debt.remaining=g.deadline-t
+           return clock(g,t)
+         }
+         return continueSkill(g,t,end)
        }
      }
      if(p.jailed){
@@ -470,17 +591,11 @@ const cityRules=(()=>{
          g.note=p.name+' nghỉ một lượt và ra tù'
        }
      }
-     if(!a.released)travel(g,b)
-     if(a.style==='survival'&&a.cycle>10&&!a.airport&&!p.out){
-       const fee=(a.cycle-10)*60
-       g.note+=' · Phí sinh tồn −'+fee
-       p.stats.tax+=charge(g,i,fee)
-       // The fee can force a sale of the very property just landed on.
-       if(p.out||p.cash<a.offer||(a.offer&&a.offer!==land.cost(g,p.pos,a.lots[p.pos])))a.offer=0
-     }
+     if(a.released)paySurvival(g)
+     else travel(g,b)
    }
    result(g,before)
-   if(a.offer||a.airport||a.auction)return clock(g,t)
+   if(a.arrival||a.draw||a.debt||a.offer||a.airport||a.auction)return clock(g,t)
    nextTurn(g,t,end)
  }
  return {business,view,settings,start,upgradeRoom,validateStart,styles,difficulties,special,properties,skills,canSkill,targets,price,rent,tax,cityCost,tiles,cityArrival,cityRollTime,cityStepTime}

@@ -1,15 +1,3 @@
-.gameTabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-[data-game=spy] #home,.cover.spy{--accent:#ffb395;--aura:#bb2151;--surface:#30112aef}
-[data-game=paint] #home,.cover.paint{--accent:#84ffef;--aura:#077d97;--surface:#08283bef}
-[data-game=horse] #home,.cover.horse{--accent:#ffeb93;--aura:#139059;--surface:#0b3026ef}
-[data-game=city] #home,.cover.city{--accent:#ffc985;--aura:#6846ed;--surface:#171846ef}
-.gameTabs .cover{isolation:isolate;text-align:left;container-type:inline-size;background:radial-gradient(circle at 85% 30%,var(--accent),transparent 52%),linear-gradient(135deg,var(--surface),var(--aura));color:white}
-.cover i{position:absolute;right:-5%;top:0;font:normal 50cqw/1.15 system-ui;transform:rotate(10deg);filter:drop-shadow(1px 5px 3px #11053188);transition:transform .3s}
-.cover[aria-pressed=true] i,.cover:hover i{transform:scale(1.1) rotate(-6deg)}
-.cover b{position:absolute;left:6%;top:14%;font:1000 italic 11cqw/1.1 system-ui;text-shadow:0 3px #120929,0 0 6px #170921}
-[data-game=horse] #home #botChoices{grid-template-columns:repeat(3,1fr)}
-[data-game=city] #home #botChoices{grid-template-columns:repeat(7,1fr)}
-:is([data-game=horse],[data-game=city]) #botChoices button{height:46px;aspect-ratio:auto}
 .partyBoard{max-width:850px;margin:auto;text-align:center;overflow-wrap:anywhere;padding-bottom:12px}
 .partyBoard .toolbar,.squad,.actions,.reply{display:flex;align-items:center;justify-content:center;gap:9px}
 .partyBoard .toolbar{justify-content:space-between}
@@ -31,8 +19,6 @@
 #brushes [aria-label]{width:34px;height:34px;padding:0;border-radius:50%;border:2px solid #fff8}
 #brushes [aria-pressed=true]{outline:3px solid gold;outline-offset:2px}
 @media(max-width:720px){
- .gameTabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
- .gameTabs .cover b{top:20%;font-size:13cqw}
  .partyBoard .toolbar,.squad>div,.partyBoard button{font-size:13px}
  .partyBoard button,.squad>div{padding:8px}
  .partyBoard .actions{gap:6px}
@@ -49,14 +35,6 @@
  @keyframes dicePop{from{transform:rotate(-35deg) scale(.6)}}
 }
 .partyBoard small{position:static;font:600 .88em/1.3 system-ui}
-.cover.city i{transform:rotate(0);font-size:44cqw;top:7%}
-@media(max-width:720px){
- .gameTabs .cover.city{grid-column:1/-1;aspect-ratio:5}
- .gameTabs .cover.city b{font-size:6cqw;top:12%}
- .gameTabs .cover.city br{display:none}
- .gameTabs .cover.city i{font-size:24cqw;top:-25%;right:8%}
- .gameTabs .cover.city span{text-align:left;left:6%}
-}
 
 body[data-game=spy]:has(.spyCase){background:radial-gradient(ellipse at top,#204250,#080f1b 75%) fixed}
 #table:has(.spyCase){background:#0b1825dd;border:1px solid #51727e66;box-shadow:0 20px 60px #02061266;margin-top:14px}

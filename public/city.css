@@ -257,3 +257,27 @@ body:has(.cityRoom) header :is(button,summary){background:#142c50;border-color:v
  32%{transform:translate(4cqw,26cqw) rotateY(280deg) rotateZ(142deg)}
  100%{transform:translate(-2cqw,110cqw) rotateY(870deg) rotateZ(750deg)}
 }
+
+/* A compact public view stays on the board when the player checks other lots. */
+.cityBoard .cityFocus .decisionCard{
+ pointer-events:auto;display:grid;justify-items:center;align-content:center;gap:.26em;
+ max-width:36%;min-width:23%;padding:.78em 1.12em;border:1px solid #87dfff99;
+ background:linear-gradient(145deg,#183e69f7,#091b3bf7);border-radius:1.05em;
+ color:#fbfdff;text-shadow:0 1px 3px #021332;box-shadow:0 .2em #0a2043,0 .55em 1em #06133785;
+ font:700 clamp(13px,1.85cqw,20px)/1.2 system-ui;overflow-wrap:anywhere;
+}
+.cityBoard .cityFocus div.decisionCard{pointer-events:none}
+.cityFocus .decisionCard small{display:flex;align-items:center;gap:.35em;font-weight:750;color:#a3d4ef}
+.cityFocus .decisionCard strong{font-size:1.18em}
+.cityFocus .decisionCard span{color:var(--mint);font-weight:850;font-size:.9em}
+.cityFocus .decisionCard.loss span{color:#ffac9e}
+.cityFocus .decisionCard b{font-size:.8em;padding-top:.12em}
+.cityBoard .cityFocus button.decisionCard:hover{border-color:#ffe396}
+.cityBoard .cityFocus:has(.decisionCard){animation:cityDecisionIn .28s var(--arrival) both}
+@keyframes cityDecisionIn{from{opacity:0;transform:translateY(6px)}}
+@media(max-width:680px){
+ .cityBoard .cityFocus .decisionCard{max-width:45%;font-size:12px;padding:.65em .83em}
+ .cityBoard .cityFocus .decisionCard small{font-size:10px}
+ .cityBoard .cityFocus .decisionCard span{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){.cityBoard .cityFocus:has(.decisionCard){animation:none}}

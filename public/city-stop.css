@@ -1,0 +1,127 @@
+/* The stop panel is in the top layer and does not resize the board. */
+#cityStop{
+ --gap:clamp(14px,4vw,22px);--gold:#ffdf72;
+ position:fixed;inset:0;margin:auto;padding:0;color:#f5faff;background:linear-gradient(145deg,#17395d,#091c39 84%);
+ width:min(448px,94vw);max-width:none;max-height:94dvh;overflow:auto;overscroll-behavior:contain;
+ border:1px solid #93daf68c;border-radius:24px;box-shadow:0 18px 70px #00102bed,inset 0 1px #a1f5ff44;
+ font:650 15px/1.4 system-ui;font-variant-numeric:tabular-nums;text-align:left;scrollbar-width:thin
+}
+#cityStop::backdrop{background:#0211299e;backdrop-filter:blur(4px)}
+#cityStop .stopTop{position:absolute;inset:12px 12px auto;z-index:1;display:flex;gap:7px;align-items:center}
+#cityStop .stopTop>*{
+ display:flex;gap:6px;align-items:center;justify-content:center;border:1px solid #bcecff44;
+ height:34px;padding:0 10px;border-radius:20px;background:#041932df;font-size:13px;color:#e6f5ff
+}
+#cityStop .stopTop span+span{margin-left:auto;color:var(--gold);font-weight:850}
+#cityStop .stopTop .urgent{background:#a82845;color:white}
+#cityStop .stopTop .stopDismiss{width:34px;font-size:23px;padding:0 0 3px;line-height:1}
+.stopPhoto{
+ position:relative;overflow:hidden;isolation:isolate;height:clamp(136px,23dvh,190px);
+ display:flex;align-items:end;padding:16px var(--gap);background:#184169;border-bottom:1px solid #83d3ff44
+}
+.stopPhoto .cityScene{height:auto;inset:50% 0 auto;translate:0 -50%;aspect-ratio:3/2;animation:none;z-index:-2}
+.stopPhoto .specialScene{font-size:0;justify-content:end;padding-right:13%;background:radial-gradient(circle at 73% 52%,#29adc2,transparent 48%),linear-gradient(130deg,#145396,#262456)}
+.stopPhoto .specialScene span{font-size:clamp(54px,10dvh,80px);translate:0 13px;filter:drop-shadow(0 10px 10px #00132655)}
+.stopPhoto::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#0a1e3cee,transparent 68%),linear-gradient(90deg,#02102678,transparent 73%)}
+#cityStop h2{margin:0;letter-spacing:-.03em;font-size:clamp(26px,7vw,34px);font-weight:950;line-height:1.1;color:white;text-shadow:0 3px 8px #071832ad}
+#cityStop h2 small{color:var(--mint);font-weight:850;letter-spacing:.02em;margin-bottom:3px}
+.stopBody{padding:var(--gap)}
+.stopProperty,.stopBalance,.stopActions{display:flex;align-items:center;gap:12px}
+.stopProperty .estate{width:56px;flex:none;filter:drop-shadow(0 4px 5px #040d24ad)}
+.stopProperty div{color:#f8fbff;overflow-wrap:anywhere}
+.stopProperty div:last-child{margin-left:auto;text-align:right;color:var(--mint)}
+.stopProperty strong{font-size:19px;font-weight:900}
+.stopProperty s{color:#aac9e1;font-size:.8em;font-weight:600}
+.stopBalance{background:#06142e99;border-radius:11px;gap:7px;margin-top:14px;font-size:14px;color:#c8e6ff;padding:10px 13px}
+.stopBalance b{margin-left:auto;color:var(--gold);font-size:18px}
+#cityStop .stopMessage{font:650 17px/1.5 system-ui;color:#eef6ff;overflow-wrap:anywhere}
+#cityStop .stopShort{color:#ffb3a1;margin:8px 0 0;font-weight:750;text-wrap:balance}
+#cityStop .stopPerk{color:var(--mint);margin:8px 0 0}
+#cityStop .stopActions{margin-top:18px}
+#cityStop .stopActions button,#cityStop .stopPrimary{
+ padding:12px 8px;min-height:46px;font:850 16px/1.3 system-ui;flex:1;
+ background:#20446b;color:white;box-shadow:inset 0 1px #80acdb55,0 3px #041531;border-radius:13px
+}
+#cityStop .stopActions .stopPrimary,#cityStop .stopEvent .stopPrimary{
+ flex:1.45;background:linear-gradient(#ffed8a,#ffbe34);color:#322138;
+ box-shadow:inset 0 2px #fff5c9,0 4px #ba581c,0 8px 18px #03112c55
+}
+#cityStop .stopError{color:#ffbcc0;padding:0 var(--gap) var(--gap)}
+#cityStop .stopError:empty{display:none}
+
+/* A two-sided ticket stays in the same place between the draw and its reveal. */
+#cityStop:has(.stopEvent){width:min(406px,94vw)}
+.stopEvent{
+ --tint:#0c828a;--ink:#083b63;
+ background:radial-gradient(ellipse at 50% 42%,var(--tint),transparent 70%),#0b1c3a;
+ padding:54px var(--gap) 22px;text-align:center
+}
+.stopEvent.mystic{--tint:#7149b4;--ink:#271e60}
+#cityStop .stopDraw{
+ display:block;padding:0;width:100%;background:none;
+ box-shadow:none;transform:none
+}
+#cityStop .stopEvent .stopPrimary{display:block;width:100%;margin:24px auto 16px}
+#cityStop .stopEvent small{color:#cedef2;text-wrap:balance}
+.stopDeck{
+ position:relative;display:block;width:clamp(164px,30dvh,218px);
+ aspect-ratio:4/5;margin:24px auto 0;perspective:900px
+}
+.stopDeck::before,.stopDeck::after,.stopCard,.stopBack,.stopFace{position:absolute;inset:0;border-radius:18px}
+.stopDeck::before,.stopDeck::after,.stopBack,.stopFace{
+ background:linear-gradient(145deg,var(--tint),var(--ink));
+ box-shadow:0 7px 19px #020c3066,inset 0 0 0 5px var(--ink),inset 0 0 0 6px #ffe47888;
+ border:3px solid #ffde84
+}
+.stopDeck::before,.stopDeck::after{content:'';rotate:-12deg}
+.stopDeck::after{rotate:10deg}
+.stopCard{z-index:1;transform-style:preserve-3d}
+.stopBack,.stopFace{backface-visibility:hidden;display:grid;place-content:center;justify-items:center}
+.stopBack{
+ background:radial-gradient(circle,#ffe8784d,transparent 56%),repeating-conic-gradient(#c4ffff0d 0 11deg,transparent 11deg 22deg),linear-gradient(130deg,var(--tint),var(--ink));
+ color:#ffea85;text-shadow:0 3px #a55424
+}
+.stopBack::before,.stopBack::after{content:'✦';position:absolute;inset:13px auto auto 14px;font-size:26px;line-height:1}
+.stopBack::after{inset:auto 14px 13px auto}
+.stopBack b{
+ width:1.21em;line-height:1.16em;border-radius:100%;border:3px solid #ffdb65;
+ box-shadow:inset 0 4px 12px #021c4266,0 0 0 5px #ffe26a38,0 6px 18px #14215580;
+ font-size:clamp(74px,13dvh,96px);font-weight:1000;rotate:-8deg;
+ background:linear-gradient(140deg,var(--ink),var(--tint))
+}
+.stopEvent.revealed .stopCard,.stopFace{transform:rotateY(180deg)}
+.stopFace{
+ --ink:#093845;--tint:#167a70;--delta:#78ffdb;
+ gap:8px;padding:14px;overflow-wrap:anywhere
+}
+.stopFace.bad{--ink:#431f40;--tint:#9e344b;--delta:#ffcbab}
+#cityStop .stopFace small{color:#ffde84;font-size:14px;font-weight:850}
+.stopFace strong{font-size:clamp(18px,3.4dvh,24px);line-height:1.25;text-wrap:balance}
+.stopFace b{font-size:clamp(34px,7dvh,50px);color:var(--delta);line-height:1.1}
+@media(max-width:380px){
+ .stopProperty{gap:8px}
+ .stopProperty .estate{width:42px}
+ #cityStop .stopProperty small{font-size:12px}
+ .stopBalance b{font-size:16px}
+ .stopProperty strong{font-size:16px}
+ #cityStop .stopActions button{font-size:14px}
+}
+@media(max-height:520px){
+ #cityStop{--gap:13px}
+ .stopPhoto{height:112px;padding-bottom:10px}
+ .stopEvent{padding:44px 14px 12px}
+ .stopDeck{width:132px;margin-top:8px}
+ .stopBack b{font-size:62px}
+ #cityStop .stopEvent .stopPrimary{margin:10px auto}
+ #cityStop h2{font-size:24px}
+ .stopFace{padding:10px;gap:4px}
+ .stopFace strong{font-size:16px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #cityStop:not(:has(.revealed)){animation:stopOpen .24s ease-out}
+ .stopEvent.revealed .stopCard{animation:stopFlip .55s ease-in-out both}
+ .stopDraw .stopCard{transition:transform .23s}
+ .stopDraw:hover .stopCard{transform:translateY(-6px) rotateZ(-2deg)}
+ @keyframes stopOpen{from{opacity:0;transform:translateY(12px) scale(.96)}}
+ @keyframes stopFlip{from{transform:rotateY(0)}50%{transform:translateZ(60px) rotateY(90deg)}to{transform:rotateY(180deg)}}
+}

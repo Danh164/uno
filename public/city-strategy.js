@@ -24,9 +24,11 @@ function cityHand(){
 }
 function cityPicker(key){
  const a=g.board,airport=key==='airport'
- const [symbol,label,hint]=airport?['✈️','Chọn điểm đến',cityRules.special[16][2]]:cityRules.skills[key]
+ if(airport&&(!a.airport||g.turn!==g.me||g.winner))return
  const ready=airport||cityRules.canSkill(g,g.me,key)
  const options=airport?cityRules.properties:cityRules.targets(g,g.me,key)
+ if(airport||key==='fly'&&ready)return openCityFlight(airport,options)
+ const [symbol,label,hint]=cityRules.skills[key]
  const dialog=$('cityPicker')
  const player=j=>j===g.me?'Bạn':escapeName(g.players[j].name)
  function area(k){
@@ -37,7 +39,7 @@ function cityPicker(key){
  }
  let body=''
  if(!ready){
-   const msg=g.turn!==g.me?'Chờ đến lượt bạn.':a.usedSkill?'Bạn đã dùng thẻ ở lượt này.':a.offer||a.trade||a.auction||a.airport?'Chờ hoàn tất thao tác trên bàn.':key==='key'?'Chỉ dùng khi đang ở tù.':g.players[g.me].jailed?'Bạn cần ra tù trước.':'Chưa có mục tiêu hợp lệ hoặc hiệu ứng đang bật.'
+   const msg=g.turn!==g.me?'Chờ đến lượt bạn.':a.usedSkill?'Bạn đã dùng thẻ ở lượt này.':a.offer||a.trade||a.auction||a.airport||a.arrival||a.draw||a.debt?'Chờ hoàn tất thao tác trên bàn.':key==='key'?'Chỉ dùng khi đang ở tù.':g.players[g.me].jailed?'Bạn cần ra tù trước.':'Chưa có mục tiêu hợp lệ hoặc hiệu ứng đang bật.'
    body='<p>'+msg+'</p>'
  }else if(key==='gold'){
    body=options.map(n=>`<button value="${n}"><b>${n}</b> ${party.tiles[(g.players[g.me].pos+n)%32]}</button>`).join('')
@@ -54,9 +56,125 @@ function cityPicker(key){
    if(!ready||!e.submitter)return
    const target=Number(e.submitter.value)
    dialog.close()
-   send(airport?'fly':'skill',{round:g.round,skill:key,target:key==='magnet'?Number(e.target.elements.opponent.value):target,lot:key==='magnet'?target:undefined})
+   send('skill',{round:g.round,skill:key,target:key==='magnet'?Number(e.target.elements.opponent.value):target,lot:key==='magnet'?target:undefined})
  }
  dialog.showModal()
+}
+// Keep flight choices next to the map. A new snapshot replaces the room,
+// dropping any preview and preventing delayed callbacks on stale turns.
+function cityFlightSetup(delay){
+ if(!g.board.airport||g.turn!==g.me||g.winner)return
+ const room=document.querySelector('.cityRoom')
+ setTimeout(()=>{if(room.isConnected)cityPicker('airport')},delay)
+}
+function openCityFlight(airport,options){
+ if($('cityFlight'))return
+ const room=document.querySelector('.cityRoom'),board=room.querySelector('.cityBoard'),side=room.querySelector('.citySide')
+ const tiles=[...board.querySelectorAll('.cityLot')],scroll=side.scrollTop,opener=document.activeElement
+ const a=g.board,p=g.players[g.me]
+ const panel=document.createElement('section')
+ const route=document.createElement('div')
+ route.className='flightRoute'
+ route.innerHTML=`<div>${cityIcon('pin')} ${party.tiles[p.pos]} <span>→</span> <strong>Chọn điểm đến</strong></div><small>Bay thẳng · Không nhận thưởng qua Bến</small>`
+ board.after(route)
+ panel.id='cityFlight'
+ panel.setAttribute('aria-labelledby','flightTitle')
+ const kind=k=>!a.lots[k]?'open':a.lots[k].owner===g.me?'mine':'other'
+ function stop(k){
+   const lot=a.lots[k],mine=kind(k)==='mine'
+   const owner=!lot?'Đất trống':mine?'Của bạn':escapeName(g.players[lot.owner].name)
+   const ally=lot&&a.style==='teams'&&lot.owner%2===g.me%2
+   const free=ally||p.shield
+   const action=!lot?'Mua '+cityMoney(cityEstate.price(k)):lot.mortgage?'Thế chấp':
+     mine?(lot.level===4?'Tối đa':'Nâng '+cityMoney(cityEstate.cost(g,k,lot))):
+     free?'Miễn thuê':'Thuê '+cityMoney(cityEstate.nextRent(g,k,lot.level))
+   return `<button type="button" data-stop="${k}" aria-pressed="false" style="--district:${cityEstate.color(k)}">
+    ${cityBuilding(lot?.level??-1,k)}
+    <span><b>${party.tiles[k]}</b><small>${owner}</small></span>
+    <strong class="${lot&&!mine&&!lot.mortgage&&!free?'fareDue':''}">${action}</strong>
+   </button>`
+ }
+ const filters=[['','Tất cả'],['open','Đất trống'],['mine','Của bạn']]
+ panel.innerHTML=`<div class="flightHead">
+ <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.5 2.5c1.1 1 0 3-1.2 4.2l-3.7 3.7 2.5 9.1-1.9 1.9-4.6-7-4.4 4.3.4 3-1.2 1.1-2.2-3.9-3.9-2.2 1.1-1.2 3 .4 4.3-4.4-7-4.6 1.9-1.9 9.1 2.5 3.7-3.7c1.2-1.2 3.1-2.3 4.1-1.3Z"/></svg>
+ <div><small>${airport?'Sân bay':'Vé máy bay'} · ${options.length} điểm</small><h3 id="flightTitle">Chọn điểm đến</h3></div>
+ <button type="button" class="flightClose" aria-label="Đóng danh sách">×</button></div>
+ <div class="flightFilters" role="group" aria-label="Lọc điểm đến">${filters.map(([key,label])=>
+   `<button type="button" data-filter="${key}" aria-pressed="${!key}" ${key&&!options.some(k=>kind(k)===key)?'disabled':''}>${label}</button>`).join('')}</div>
+ <div class="flightList">${options.map(stop).join('')}</div>
+ <button type="button" class="flightGo" disabled>${cityIcon('pin')}<span>Chọn ô trên bàn hoặc trong danh sách</span></button>`
+ side.prepend(panel)
+ const list=panel.querySelector('.flightList'),go=panel.querySelector('.flightGo')
+ const stops=new Map([...list.children].map(el=>[Number(el.dataset.stop),el]))
+ const filtersBar=panel.querySelector('.flightFilters')
+ let chosen,marked
+ function preview(k){
+   if(marked===k)return
+   tiles[marked]?.classList.remove('flightMark')
+   stops.get(marked)?.classList.remove('preview')
+   marked=k
+   route.querySelector('strong').textContent=party.tiles[k]||'Chọn điểm đến'
+   tiles[k]?.classList.add('flightMark')
+   stops.get(k)?.classList.add('preview')
+   // attach() also reads this value when WebGL loads after the chooser.
+   if(k==null)delete board.dataset.destination
+   else board.dataset.destination=k
+   cityWorld?.flight(k)
+ }
+ function choose(k){
+   stops.get(chosen)?.setAttribute('aria-pressed','false')
+   chosen=k
+   stops.get(k)?.setAttribute('aria-pressed','true')
+   go.disabled=k==null
+   go.querySelector('span').textContent=k==null?'Chọn ô trên bàn hoặc trong danh sách':'Bay đến '+party.tiles[k]
+   preview(k)
+ }
+ function filter(value){
+   for(const btn of filtersBar.children)btn.setAttribute('aria-pressed',btn.dataset.filter===value)
+   for(const [k,row] of stops)row.hidden=!!value&&kind(k)!==value
+   list.scrollTop=0
+   if(stops.get(chosen)?.hidden)choose()
+ }
+ for(const btn of filtersBar.children)btn.onclick=()=>filter(btn.dataset.filter)
+ for(const [k,row] of stops){
+   row.onpointerenter=e=>{if(e.pointerType!=='touch')preview(k)}
+   row.onpointerleave=()=>preview(chosen)
+   row.onfocus=()=>preview(k)
+   row.onblur=()=>preview(chosen)
+   row.onclick=()=>choose(k)
+ }
+ const controller=new AbortController()
+ function close(){
+   controller.abort()
+   preview()
+   route.remove()
+   panel.remove()
+   side.scrollTop=scroll
+   opener?.focus({preventScroll:true})
+ }
+ panel.querySelector('.flightClose').onclick=close
+ room.addEventListener('keydown',e=>{
+   if(e.key==='Escape'&&!room.querySelector('dialog[open]'))close()
+ },{signal:controller.signal})
+ board.addEventListener('click',e=>{
+   const tile=e.target.closest('.cityLot')
+   if(!tile)return
+   e.stopPropagation()
+   const k=tiles.indexOf(tile),row=stops.get(k)
+   if(!row)return
+   if(row.hidden)filter('')
+   choose(k)
+   row.scrollIntoView({block:'nearest'})
+ },{capture:true,signal:controller.signal})
+ go.onclick=async()=>{
+   if(!stops.has(chosen)||!panel.isConnected)return
+   go.disabled=true
+   await send(airport?'fly':'skill',{round:g.round,skill:'fly',target:chosen})
+   if(panel.isConnected)go.disabled=false
+ }
+ side.scrollTop=0
+ filtersBar.firstElementChild.focus({preventScroll:true})
+ room.querySelector('.cityLayout').scrollIntoView({block:'nearest'})
 }
 function cityEventBanner(){
  const a=g.board

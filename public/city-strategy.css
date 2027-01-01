@@ -110,3 +110,102 @@ body:has(.cityRoom) #error:not(:empty){position:fixed;inset:auto 8px 5% 8px;max-
  .podium,.honors{font-size:12px}
  .cityResults{padding:10px}
 }
+
+/* The flight list replaces the inspector and keeps the route visible. */
+.cityRoom:has(#cityFlight) .citySide{display:block;overflow:visible;max-height:none}
+.citySide:has(#cityFlight)>:not(#cityFlight){display:none}
+.flightRoute~:is(.cityDeal,.tacticRow){display:none}
+.flightRoute{
+ margin-top:10px;padding:15px 18px;background:linear-gradient(105deg,#135071,#102749);
+ border:1px solid #63e6ff50;border-radius:15px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px
+}
+.flightRoute div{display:flex;align-items:center;gap:10px;font-size:clamp(16px,2cqw,22px)}
+.flightRoute strong,.flightRoute .cityGlyph{color:var(--mint)}
+.flightRoute span{color:var(--amber)}
+#cityFlight{
+ display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:11px;padding:13px;
+ height:clamp(390px,calc(100svh - 100px),890px);
+ background:radial-gradient(ellipse at 0 0,#145778,transparent 53%),linear-gradient(135deg,#113963,#081d3d);
+ border-color:#54c7da8a;box-shadow:inset 0 1px #affff921,0 12px 32px #020b21a6
+}
+#cityFlight button{transform:none;filter:none;line-height:1.2}
+#cityFlight button:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
+.flightHead,.flightFilters{display:flex;align-items:center;gap:11px}
+.flightHead>svg{width:41px;padding:8px;color:#05334b;background:linear-gradient(135deg,#ceffff,#53e7ed);border-radius:13px}
+.flightHead small{font-weight:700;font-size:12px;color:#9ef2f5}
+.flightHead h3{font-size:19px;margin:0}
+.flightHead .flightClose{padding:0;background:#03193275;border:1px solid var(--rim);color:white;border-radius:50%;margin-left:auto;width:34px;height:34px;font-size:21px}
+.flightFilters{background:#071932ad;gap:4px;border-radius:12px;padding:4px}
+.flightFilters button{flex:1;padding:7px 2px;background:transparent;border-radius:9px;font-size:12px;color:#c8dff6}
+.flightFilters button[aria-pressed=true]{background:#22557f;box-shadow:0 1px 5px #001124;color:white}
+.flightFilters button:hover:enabled,.flightHead .flightClose:hover{background:#23678e}
+.flightList{
+ display:grid;align-content:start;gap:6px;overflow:auto;overscroll-behavior:contain;
+ scrollbar-width:thin;scrollbar-color:#448ab3 #102644;scroll-padding:3px;padding-right:4px
+}
+.flightList button{
+ display:grid;grid-template-columns:35px minmax(0,1fr) auto;text-align:left;gap:9px;padding:7px 9px;
+ background:#0c2342;border:1px solid #a0e5ff25;border-left:3px solid var(--district);border-radius:11px
+}
+.flightList svg{width:100%;color:var(--district)}
+.flightList b{font-size:14px;color:white}
+.flightList small{font-size:12px;color:#bbcee5;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;margin-top:2px}
+.flightList strong{font-size:12px;color:#88f2df}
+.flightList .fareDue{color:#ffb39c}
+.flightList button.preview{background:#10516b;border-color:var(--mint)}
+.flightList button[aria-pressed=true]{background:#473523;border-color:var(--amber)}
+.flightList button[aria-pressed=true] b{color:var(--amber)}
+.cityRoom .flightGo{
+ padding:9px 6px;min-height:45px;background:linear-gradient(#fff29d,#ffbd39);font-size:16px;font-weight:900;
+ color:#251d2b;box-shadow:0 3px #c45f16
+}
+.flightGo:disabled{opacity:1;color:#c4e5fa;background:#133358;box-shadow:none;font-size:13px;font-weight:650}
+.flightGo:enabled:hover{background:#ffe985}
+.cityBoard[data-destination] .cityLot:not(.flightMark) .tileName{opacity:.63}
+.cityBoard .cityLot.flightMark,.cityBoard .cityLot.flightMark .tileName{z-index:8}
+.cityBoard .cityLot.flightMark .tileName{
+ background:#95fff4;border-color:white;color:#022e47;
+ box-shadow:0 2px #068695,0 0 12px #3affff,0 0 0 1px #05244d;scale:1.16
+}
+.cityBoard .cityLot.flightMark small{color:#06535f}
+.cityBoard .flightMark::after{
+ content:'';position:absolute;pointer-events:none;inset:10% 6%;border:2px solid #edfffe;
+ border-radius:50%;box-shadow:0 0 15px 4px #56ffff,inset 0 0 14px #1bedff
+}
+@media(prefers-reduced-motion:no-preference){
+ #cityFlight{animation:flightOpen .22s ease-out}
+ .cityBoard .flightMark::after{animation:flightPulse .95s ease-in-out infinite alternate}
+ @keyframes flightOpen{from{opacity:0;translate:0 9px}}
+ @keyframes flightPulse{to{scale:1.19;opacity:.65}}
+}
+@media(min-width:901px){
+ .cityRoom.expanded:has(#cityFlight) .cityLayout{grid-template-columns:minmax(0,1fr) clamp(318px,26vw,430px)}
+}
+/* On touch screens the list docks below the board instead of covering the map. */
+@media(max-width:900px){
+ .cityRoom:has(#cityFlight) .cityMain>:not(.cityBoard,.cityEventBar){display:none}
+ .cityRoom:has(#cityFlight) .cityBoard{height:clamp(285px,48svh,535px)}
+ #cityFlight{height:clamp(245px,calc(52svh - 90px),410px);gap:7px;padding:10px}
+ .flightHead>svg{width:32px;border-radius:10px;padding:5px}
+ .flightHead h3{font-size:16px}
+ .flightHead small{font-size:11px}
+ .flightFilters{padding:2px}
+ .flightFilters button{padding:7px 3px}
+ .flightList{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .flightList button{grid-template-columns:minmax(0,1fr) auto;padding:7px 6px;gap:5px}
+ .flightList svg{display:none}
+ .flightList b{font-size:12px}
+ .flightList small,.flightList strong{font-size:11px}
+ .cityRoom .flightGo{min-height:39px}
+ .cityBoard .cityLot.flightMark .tileName{scale:1.1}
+}
+@media(max-width:360px){
+ .flightList{grid-template-columns:1fr}
+ .flightGo:disabled{font-size:12px}
+}
+@media(min-width:640px) and (max-width:900px) and (max-height:500px){
+ .cityRoom:has(#cityFlight) .cityLayout{grid-template-columns:minmax(0,1fr) 250px}
+ .cityRoom:has(#cityFlight) .cityBoard,#cityFlight{height:max(290px,calc(100svh - 77px))}
+ .flightList{grid-template-columns:1fr}
+ .flightGo:disabled{font-size:12px}
+}

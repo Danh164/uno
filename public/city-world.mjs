@@ -300,6 +300,16 @@ export function createWorld(){
  ring(indicator,white,0,0,0,.394,.012)
  // The trail lights each footprint in the order visited, including the turn at Bến.
  const trail=Array.from({length:7},()=>ring(scene,sunburst,0,.07,0,.35,.033))
+ // Flight preview geometry is reused as the pointer moves down the list.
+ const runway=new T.MeshBasicMaterial({color:0x66fff5})
+ const approach=group(scene)
+ const beacon=ring(approach,runway,0,0,0,.55,.042)
+ ring(approach,sunburst,0,0,0,.45,.025)
+ let destination
+ function flight(k){
+   destination=k
+   paint=true
+ }
  // Reuse the same rings and shields through reconnects and turn changes.
  const buffSets=[]
  function buffs(i){
@@ -430,7 +440,7 @@ export function createWorld(){
      const tint=lot?.mortgage?'#6f8399':lot?colors[lot.owner]:special?
        [13,20,24].includes(j)?'#e3bcff':[5,16,28].includes(j)?'#8ce6ff':j===10?'#ffa592':'#ffda70':
        s.district?new T.Color(s.district).lerp(new T.Color(0xffffff),.47).getHex():'#e1f6fc'
-     s.tile.material=mat(tint)
+     s.surface=mat(tint)
      const key=j+'-'+(lot?tint+'-'+lot.level:'open')
      if(s.key!==key){
        s.prop?.removeFromParent()
@@ -516,17 +526,33 @@ export function createWorld(){
      whirlwind.rotation.y=twist*4*tau
      whirlwind.scale.setScalar(Math.sin(pi*twist))
    }
+   const landing=points[destination]
+   approach.visible=!!landing
+   if(landing){
+     approach.position.copy(landing)
+     approach.position.y=.14
+     beacon.scale.setScalar(1+.09*Math.sin(t*5))
+   }
    for(const s of squares){
-     const focus=hover===s.j||selected===s.j
-     s.tile.position.y=-.085+(focus ? .034 : 0)
+     const focus=landing?(destination===s.j ? .096 : 0):(hover===s.j||selected===s.j ? .034 : 0)
+     s.tile.material=destination===s.j?runway:s.surface
+     s.tile.position.y=-.085+focus
      const h=s.j===build&&motion?clamp((elapsed-arrival)/550):1
      s.prop.scale.y=s.size*(h+.27*Math.sin(pi*h))
-     s.prop.position.y=focus ? .038 : 0
+     s.prop.position.y=focus
      s.prop.rotation.z=s===stormAt ? .21*Math.sin(twist*25)*Math.sin(twist*pi):0
      s.prop.position.x=s.point.x+(s.size<1?-.32*dx:0)
      s.prop.position.z=s.point.z+(s.size<1?-.32*dz:0)
    }
    for(const [index,mark] of trail.entries()){
+     if(landing&&!running){
+       const u=(index+.5+(t*2)%1)/(trail.length+1)
+       mark.visible=true
+       mark.position.lerpVectors(points[state.players[state.me].pos],landing,u)
+       mark.position.y=.24+Math.sin(pi*u)*1.35
+       mark.scale.setScalar(.12)
+       continue
+     }
      const life=progress-index
      mark.visible=running&&index<route.length-1&&life>0
      if(!mark.visible)continue
@@ -643,6 +669,7 @@ export function createWorld(){
    coins=motion&&(build!=null||game.board.changes?.some(n=>n>0)||game.winner)?points[build??selected]:null
    flying.forEach(m=>m.visible=false)
    hover=-1
+   flight(Number(board.dataset.destination||-1))
    buttons=[...board.querySelectorAll('.cityLot')]
    buttons.forEach((btn,j)=>{
      btn.onpointerenter=()=>{hover=j;paint=true}
@@ -668,5 +695,5 @@ export function createWorld(){
    paint=true
    draw(start)
  }
- return {attach,fallback,lighting,cinema}
+ return {attach,fallback,lighting,cinema,flight}
 }

@@ -52,10 +52,15 @@ test('Di chuyển · qua Bến nhận tiền một lần, lên tàu không nhậ
    const g=game()
    g.players[0].pos=start
    play(g,'gold',die)
+   const stop=(start+die)%32
+   assert.equal(g.board.path.length,die)
+   assert.equal(g.players[0].pos,stop)
+   assert.equal(g.board.arrival.k,stop)
+   assert.equal(g.turn,0)
+   step(g,'resolveStop')
    assert.equal(g.players[0].pos,pos)
    assert.equal(g.players[0].cash,cash)
-   assert.equal(g.board.path.at(-1),pos)
-   assert.equal(g.board.path.length,die+(pos===0?0:1))
+   assert.deepEqual(g.board.path,pos===0?[]:[pos])
    assert.equal(g.turn,1)
  }
 })
@@ -75,6 +80,8 @@ test('Sân bay và vé bay · chỉ đến ô đất, không tính qua Bến và
  g.players[1].skills=['fly']
  reject(g,'skill',{skill:'fly',target:5})
  play(g,'fly',1)
+ assert.equal(g.players[1].cash,1000)
+ step(g,'resolveStop')
  assert.equal(g.players[1].cash,958)
  assert.equal(g.players[0].stats.rent,42)
  assert.equal(g.turn,0)
@@ -107,6 +114,7 @@ test('Bảo hiểm miễn đúng một lần và không xóa thưởng nhân đ�
  play(g,'shield')
  q.double=true
  step(g,'roll')
+ step(g,'resolveStop')
  assert.deepEqual([p.shield,q.double,p.cash,q.cash],[false,true,1000,1000])
  reject(g,'skill',{skill:'double'})
  q.double=false
@@ -115,6 +123,7 @@ test('Bảo hiểm miễn đúng một lần và không xóa thưởng nhân đ�
  step(g,'pass')
  p.pos=0
  step(g,'roll')
+ step(g,'resolveStop')
  assert.deepEqual([q.double,p.cash,q.cash,q.stats.rent],[false,916,1084,84])
 })
 
@@ -147,11 +156,13 @@ test('Đấu đội · chẵn ghế, miễn tiền thuê nội bộ và xếp h�
  const g=game('teams',4)
  g.board.lots[1]={owner:2,level:1}
  play(g,'gold',1)
+ step(g,'resolveStop')
  assert.equal(g.players[0].cash,1000)
  g.players[1].cash=1300
  g.players[3].cash=400
  g.board.cycle=20;g.turn=3;g.players[3].pos=7
  play(g,'gold',1)
+ step(g,'resolveStop')
  assert.equal(g.winner,'Đội Lam')
  assert.deepEqual(g.board.winningSeats,[0,2])
  assert.deepEqual(g.players.map(p=>p.wins||0),[1,0,1,0])
@@ -166,12 +177,14 @@ test('Vòng 4 có sự kiện và phát thẻ, giới hạn 4 thẻ và sự ki�
  g.players[0].skills=['gold','key','fly','shield']
  g.players[1].pos=7
  step(g,'roll')
+ step(g,'resolveStop')
  assert.equal(a.event.id,'boom')
  assert.equal(g.players[0].wealth,1156)
  assert.deepEqual(g.players.map(p=>p.skills.length),[4,3])
  assert.equal(a.history.length,2)
  g.turn=1;g.players[1].pos=7
  step(g,'roll')
+ step(g,'resolveStop')
  assert.equal(a.event,null)
  assert.equal(g.players[0].wealth,1120)
 })
@@ -182,6 +195,7 @@ test('Siêu bão hạ đúng một cấp và không chọn tài sản đang th�
  g.board.cycle=3;g.turn=1;g.players[1].pos=7
  g.board.lots={1:{owner:0,level:2,mortgage:120},2:{owner:1,level:3}}
  step(g,'roll')
+ step(g,'resolveStop')
  assert.equal(g.board.event.id,'storm')
  assert.equal(g.board.lots[1].level,2)
  assert.equal(g.board.lots[2].level,2)
@@ -193,6 +207,7 @@ test('Ô mới · lễ hội, công trình miễn phí, casino và lãi ngân h�
    const g=game()
    Object.assign(g.players[0],{pos:target-1,cash})
    step(g,'roll')
+   step(g,'resolveStop')
    assert.equal(g.players[0].cash,expected)
    if(target===20)assert.equal(g.players[0].double,true)
  }
@@ -200,6 +215,7 @@ test('Ô mới · lễ hội, công trình miễn phí, casino và lãi ngân h�
  g.board.lots={1:{owner:0,level:0},2:{owner:0,level:2},4:{owner:0,level:4}}
  g.players[0].pos=22
  step(g,'roll')
+ step(g,'resolveStop')
  assert.equal(g.board.build,2)
  assert.equal(g.board.lots[2].level,3)
  assert.equal(g.board.lots[2].spending[3],0)
@@ -210,10 +226,15 @@ test('Sinh tồn · thanh lý sau chuyến bay hủy đề nghị nâng cấp c�
  Object.assign(g.board,{cycle:13,airport:true,lots:{1:{owner:0,level:0},11:{owner:0,level:0}}})
  Object.assign(g.players[0],{cash:118,pos:16})
  step(g,'fly',{target:1})
+ step(g,'resolveStop')
+ assert.equal(g.board.debt.fee,180)
+ step(g,'debtSell',{target:1})
+ assert.equal(g.board.debt.fee,180)
+ step(g,'debtSell',{target:11})
  assert.equal(g.players[0].cash,158)
  assert.equal(g.players[0].stats.tax,180)
  assert.deepEqual(g.board.lots,{})
- assert.equal(g.board.offer,0)
+ assert(!g.board.offer)
  assert.equal(g.turn,1)
  play(g,'gold',1)
  assert.equal(g.board.offer,120)
@@ -223,6 +244,7 @@ test('Chơi lại · không phát lại lệnh cũ, giữ điểm thắng và đ
  const g=game('quick')
  g.board.cycle=10;g.turn=1;g.players[1].pos=7
  play(g,'gold',1)
+ step(g,'resolveStop')
  assert.equal(g.winner,'P0')
  assert.equal(g.deadline,null)
  assert.deepEqual(g.board.history.at(-1),[1000,920])
@@ -259,6 +281,7 @@ test('Tiền thuê dự kiến khi mua đủ nhóm và đang có nhân đôi kh�
  assert.equal(preview,126)
  step(g,'buy')
  play(g,'gold',1)
+ step(g,'resolveStop')
  assert.equal(g.players[0].stats.rent,preview)
  assert.equal(g.players[1].cash,1000-preview)
  assert.equal(land.nextRent(g,1,0),63)
@@ -277,4 +300,124 @@ test('Phòng cũ · giữ giá đang chào ở Hội An và không cho tung hai 
  assert.equal(g.board.lots[21].paid,200)
  assert.equal(g.board.legacyPrice,undefined)
  assert.equal(g.turn,1)
+})
+
+test('Dừng ô · giữ lượt, chặn thao tác khác và tính hạn sau khi quân đến',()=>{
+ const g=game()
+ assert.equal(g.deadline,30010)
+ g.players[0].pos=7
+ play(g,'gold',1)
+ const deadline=g.deadline
+ assert.equal(deadline,10+city.cityArrival(g.board)+25000)
+ assert.equal(g.turn,0)
+ assert.deepEqual(g.board.arrival,{k:8})
+ assert(!city.canSkill(g,0,'shield'))
+ for(const op of ['roll','buy','skill','trade','drawEvent','acceptEvent','debtSell'])reject(g,op,{skill:'shield'})
+ reject(g,'resolveStop',{id:'1'})
+ step(g,'poll',{},deadline-1)
+ assert.equal(g.players[0].cash,1000)
+ step(g,'poll',{},deadline)
+ assert.equal(g.players[0].cash,920)
+ assert.equal(g.turn,1)
+ assert.equal(g.board.arrival,undefined)
+ reject(g,'resolveStop')
+})
+
+test('Rút thẻ · mỗi lần hết giờ chỉ thực hiện một bước, kể cả máy',t=>{
+ for(const bot of [false,true]){
+   const g=game()
+   const p=g.players[0]
+   p.bot=bot
+   p.pos=12
+   play(g,'gold',1)
+   const before=g.deadline
+   step(g,'poll',{},before)
+   const {title,delta}=g.board.draw.card
+   assert(title&&delta)
+   assert.equal(p.cash,1000)
+   assert(g.deadline-before>=3500)
+   assert.deepEqual(modes.view(g,1).board.draw.card,{title,delta})
+   reject(g,'drawEvent')
+   reject(g,'roll')
+   step(g,'poll',{},g.deadline)
+   assert.equal(p.cash,1000+delta)
+   assert.equal(g.turn,1)
+   assert(!g.board.draw)
+ }
+})
+
+test('Thanh toán · chọn nhà, không được bán nhà người khác, không tự trừ hoặc thu thuê hai lần',()=>{
+ const g=game('classic',3)
+ g.board.lots={1:{owner:1,level:2},2:{owner:0,level:1},4:{owner:0,level:0},11:{owner:0,level:0,mortgage:160},14:{owner:0,level:0}}
+ const [p,q]=g.players
+ p.cash=15
+ play(g,'gold',1)
+ step(g,'resolveStop')
+ assert.equal(g.board.debt.fee,144)
+ const due=g.deadline
+ assert.equal(due,35010)
+ assert.equal(q.cash,1000)
+ assert.equal(p.cash,15)
+ assert.equal(g.turn,0)
+ assert(!city.canSkill(g,0,'key'))
+ for(const target of [1,3,11,22,'14',undefined])reject(g,'debtSell',{target})
+ for(const action of ['roll','sell','skill','buy','pass','resolveStop'])reject(g,action,{target:2})
+ reject(g,'debtSell',{id:'1',target:4})
+ step(g,'debtSell',{target:4},1000)
+ assert.equal(g.board.lots[4],undefined)
+ assert.equal(p.cash,105)
+ assert.equal(g.deadline,due)
+ assert.equal(q.cash,1000)
+ step(g,'debtSell',{target:14},3000)
+ assert(!g.board.debt)
+ assert.equal(g.board.lots[2].level,1)
+ assert.equal(p.cash,151)
+ assert.equal(q.stats.rent,144)
+ assert.equal(q.cash,1144)
+ assert.equal(g.turn,1)
+ reject(g,'debtSell',{target:2})
+})
+
+test('Nam châm · tạm dừng lượt người kéo, bán nhà xong trả lại đúng lượt và thời gian',()=>{
+ const g=game('classic',3)
+ g.players[0].skills=['magnet']
+ g.board.lots={1:{owner:0,level:0},2:{owner:1,level:0}}
+ g.players[1].cash=3
+ step(g,'skill',{skill:'magnet',target:1,lot:1},8000)
+ assert.equal(g.turn,1)
+ assert.equal(g.board.debt.remaining,22010)
+ assert.equal(g.board.debt.creditor,0)
+ reject(g,'debtSell',{target:2,id:'0'})
+ step(g,'debtSell',{target:2},20000)
+ assert.equal(g.players[0].cash,1042)
+ assert.equal(g.players[1].cash,31)
+ assert.equal(g.turn,0)
+ assert.equal(g.deadline,42010)
+ assert(g.board.usedSkill)
+ step(g,'roll',{},23000)
+})
+
+test('Sinh tồn · nợ thẻ và phí liên tiếp, chỉ trừ một lần sau khi đọc thẻ',t=>{
+ const g=game('survival')
+ t.mock.method(crypto,'randomInt',()=>4)
+ const p=g.players[0]
+ p.cash=15
+ g.board.cycle=11
+ g.board.lots={1:{owner:0,level:0},2:{owner:0,level:0},4:{owner:0,level:0}}
+ play(g,'gold',3)
+ step(g,'drawEvent')
+ assert.equal(p.cash,15)
+ assert.equal(g.board.draw.card.delta,-120)
+ step(g,'acceptEvent')
+ assert.equal(g.board.debt.fee,120)
+ assert.equal(p.cash,15)
+ step(g,'debtSell',{target:1})
+ step(g,'debtSell',{target:2})
+ assert.equal(p.cash,25)
+ assert.equal(g.board.debt.fee,60)
+ step(g,'debtSell',{target:4})
+ assert.equal(p.cash,55)
+ assert.equal(p.stats.tax,60)
+ assert.equal(g.turn,1)
+ assert(!g.board.debt)
 })

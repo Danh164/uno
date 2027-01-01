@@ -1,0 +1,88 @@
+/* Settlement dialogs are attached to this turn's cityRoom, outside the board's clipped camera. */
+dialog.citySettlement{
+ position:fixed;inset:0;margin:auto;width:min(470px,94vw);max-width:none;max-height:94dvh;
+ padding:clamp(15px,3.5vw,24px);border-radius:24px;border:1px solid #8cdcff66;
+ background:radial-gradient(ellipse at top left,#1b496f,transparent 57%),linear-gradient(140deg,#102c50,#091a35);
+ box-shadow:0 28px 100px #020b2288,inset 0 1px #acdeff36;
+ color:#f7fbff;text-align:left;line-height:1.35;overflow:auto;overscroll-behavior:contain;
+}
+.citySettlement::backdrop{background:#02091fba;backdrop-filter:blur(4px)}
+body:has(.citySettlement[open]){overflow:hidden}
+.citySettlement .debtHeader{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.debtHeader>.cityGlyph{width:27px;height:27px;color:var(--amber)}
+.citySettlement h2{margin:0;letter-spacing:-.6px;font:900 clamp(18px,4.5vw,23px)/1.2 system-ui}
+.debtHeader time{margin-left:auto;border-radius:16px;padding:4px 9px;color:#381d26;font-weight:900;background:var(--amber)}
+.debtHeader time.urgent{color:white;background:#ce2547}
+.debtHeader .debtClose{width:34px;height:34px;border:1px solid #ffffff26;border-radius:50%;font:600 23px/1 system-ui;padding:0}
+#debtReason,#defeatReason{font-size:14px;overflow-wrap:anywhere;margin-top:9px;color:#cce9ff}
+.debtAmounts{
+ display:grid;grid-template-columns:repeat(3,1fr);padding:12px 0;background:#06162fb3;
+ border-radius:15px;margin:16px 0;border:1px solid #9fdaff1a;
+ text-align:center;font-weight:900;font-size:clamp(18px,4.9vw,23px)
+}
+.debtAmounts small{font-size:12px;font-weight:650;color:#c2d7ef}
+.debtAmounts div+div{border-left:1px solid #bbe8ff29}
+#cityDebt .debtAmounts div:last-child{color:#ff9b93}
+.debtLots{display:grid;gap:8px;max-height:clamp(120px,36dvh,294px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.debtLot{
+ display:grid;align-items:center;gap:9px;grid-template-columns:auto 45px minmax(0,1fr) auto;
+ color:#f4fbff;border-radius:13px;padding:9px 13px;background:#091b35a1;
+ border:1px solid #accff12e;cursor:pointer;font-size:15px
+}
+.debtLot input{margin:0;width:17px;height:17px;accent-color:var(--mint);color-scheme:dark;cursor:pointer}
+.debtLot svg{width:100%;color:var(--district);filter:drop-shadow(0 3px 3px #020d2288)}
+.debtLot small{font-size:12px}
+.debtLot strong{font-size:17px;color:#8dfde0}
+.debtLot:hover{background:#173559;border-color:#84ceff77}
+.debtLot:has(:checked){background:#10495a;border-color:var(--mint)}
+.debtLot:focus-within{outline:2px solid #a0eeff;outline-offset:-3px}
+#debtPreview{margin:14px auto 10px;color:#a2fbe6;font-size:14px;text-align:center}
+#debtPreview.short{color:#ffcf96}
+#cityDebt .debtHint{text-align:center;margin-top:13px;font-size:12px}
+.defeatChoices{display:flex;justify-content:center;flex-wrap:wrap;gap:9px;margin-top:20px}
+.defeatChoices button,#debtSell{
+ min-height:45px;padding:11px 16px;font-weight:850;
+ box-shadow:inset 0 1px #ffffff2c,0 3px #050d23;background:#ffffff17
+}
+#debtSell,.defeatChoices .debtPrimary,.defeatChoices button:only-of-type,.defeatChoices [data-act=stats]:first-child{
+ background:linear-gradient(#fff09d,#ffc139);color:#351d27;
+ box-shadow:inset 0 2px #fffab5,0 3px #bb571f,0 8px 22px #09153577
+}
+#debtSell{width:100%;font-size:16px}
+#debtSell:disabled{background:#385273;color:#cadbf1;box-shadow:none;opacity:.85}
+dialog#cityDefeat{
+ width:min(426px,94vw);text-align:center;border-color:#ff987e80;
+ background:radial-gradient(ellipse at 50% 5%,#932e44,transparent 62%),linear-gradient(180deg,#321d3d,#101d3e 85%)
+}
+.defeatSky{
+ display:grid;place-items:center;border-radius:22px;min-height:100px;
+ background:radial-gradient(ellipse,#ff924745,transparent 64%),repeating-conic-gradient(#ffdb6912 0 8deg,transparent 8deg 19deg);
+ mask-image:radial-gradient(ellipse,black 46%,transparent 73%)
+}
+.defeatSky svg{height:clamp(86px,16dvh,125px);filter:drop-shadow(0 5px 5px #5f0f31b0)}
+#defeatTitle{
+ margin:8px 0 10px;text-transform:uppercase;letter-spacing:-1.6px;
+ color:#ffe094;text-shadow:0 3px #c44c36,0 6px #570d27;
+ font:1000 italic clamp(34px,10vw,49px)/1.16 system-ui
+}
+#defeatReason{color:#ffe8e9}
+#cityDefeat .debtAmounts div:first-child{color:var(--amber)}
+@media(max-width:420px){
+ .debtLot{padding:9px 8px;gap:7px;grid-template-columns:auto 32px minmax(0,1fr) auto;font-size:14px}
+ .debtLot small{font-size:11px}
+ .debtLot strong{font-size:15px}
+ .debtHeader>.cityGlyph{display:none}
+ .defeatChoices button{font-size:13px;padding:9px 11px;flex:auto}
+}
+@media(max-height:540px){
+ .debtAmounts{margin:9px 0;padding:6px 0}
+ .defeatSky{display:none}
+ .citySettlement .debtHint{margin-top:8px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .citySettlement[open]:not(.continuing){animation:citySettlementEnter .22s ease-out}
+ .citySettlement[open]:not(.continuing) .defeatSky svg{animation:cityCoinFall .54s ease-out both}
+ .debtLot{transition:border-color .15s,background .15s}
+ @keyframes citySettlementEnter{from{opacity:0;transform:translateY(12px) scale(.96)}}
+ @keyframes cityCoinFall{from{transform:translateY(-28%) rotate(-22deg)}60%{transform:translateY(7%) rotate(8deg)}}
+}

@@ -1,7 +1,7 @@
 const initialRules=$('rules').innerHTML
 const games={
- uno:{tag:'Ghép màu, nối số, hết bài là thắng!',rules:initialRules},
- cats:{tag:'Soi ba lá, tránh bom, sống sót đến cuối!',rules:`
+ uno:{category:'Thẻ bài',tag:'Ghép màu, nối số và đánh hết bài trước mọi người!',rules:initialRules},
+ cats:{category:'Thẻ bài',tag:'Rút bài, né bom, sống sót đến cuối cùng!',rules:`
  <h2>🐱 Mèo Nổ</h2><p>2–10 người · 20 giây mỗi lượt</p>
  <h3>Một chồng bài chung</h3>
  <p>Mỗi người nhận 1 lá Gỡ bom và 7 lá hành động ngẫu nhiên. Số bom bằng số người trừ một. Chơi cá nhân, người sống sót cuối cùng thắng.</p>
@@ -12,16 +12,16 @@ const games={
  <p>Bỏ lượt kết thúc lượt mà không rút. Đảo chiều cũng bỏ lượt và đổi hướng chơi. Rút đáy lấy lá cuối thay cho lá đầu rồi kết thúc lượt.</p>
  <h3>Khi trúng bom</h3>
  <p>Bạn tự dùng 1 lá Gỡ bom nếu có và được 20 giây để bí mật đặt lại bom. Vị trí 1 là lá rút tiếp theo. Hết giờ, máy chọn ngẫu nhiên. Nếu không có Gỡ bom, bạn bị loại cùng quả bom đó.</p>`},
- wolves:{tag:'Giữ kín vai trò, tìm sói trước bình minh.',rules:`
+ wolves:{category:'Suy luận',tag:'Tìm ra sói ẩn trong làng trước khi màn đêm buông xuống.',rules:`
  <h2>🌙 Ma Sói</h2><p>5–10 người · Từ 7 người có 2 sói.</p>
  <h3>Ban đêm · 25 giây</h3><p>🐺 Sói chọn nạn nhân. 🔮 Tiên tri soi một người. 🛡️ Bảo vệ cứu một người, không bảo vệ cùng người hai đêm liền. 🌾 Dân làng ngủ. Sói còn sống có kênh chat riêng trong đêm khi chơi online.</p>
  <h3>Ban ngày · 60 giây</h3><p>Thảo luận và bỏ phiếu loại một người. Chọn một ghế, kiểm tra tên rồi xác nhận. Bạn có thể đổi mục tiêu trước khi chốt phiếu một lần. Hòa phiếu thì không ai bị loại. Hết giờ người chưa chọn sẽ bỏ phiếu trắng. Khi tất cả đã chọn, trò chơi chuyển giai đoạn.</p>
  <p>Phe dân thắng khi hết sói. Phe sói thắng khi số sói bằng hoặc nhiều hơn số người còn lại. Số ván thắng được cộng dồn khi chơi lại trong cùng phòng. Số vai đã chia tính cả người bị loại.</p>`},
- spy:{tag:'Mô tả từ bí mật, tìm người có từ khác.',rules:`<h2>Ai là nội gián</h2><p>3–10 người. Chỉ một người có từ khác. Bạn chỉ biết từ của mình. Mỗi người có 30 giây để gợi ý mà không nói từ khóa.</p><p>Gợi ý khác những câu đã gửi trong vòng. Hết giờ sẽ bỏ qua.</p><h3>Thảo luận và bỏ phiếu kín</h3><p>Có 45 giây để trao đổi, chọn người rồi xác nhận. Khi mọi người đã chốt, người nhiều phiếu nhất bị loại. Nếu hòa, bỏ phiếu lại trong 20 giây giữa những người bằng phiếu. Vẫn hòa thì bốc thăm. Nếu không ai bỏ phiếu, mọi ứng viên cùng được tính 0 phiếu.</p><p>Dân thắng khi tìm ra nội gián. Nội gián thắng khi chỉ còn hai người. Người đã bị loại vẫn có thể theo dõi.</p>`},
- paint:{tag:'Chọn từ, trổ tài vẽ và đua đoán trong 60 giây!',rules:`<h2>Vẽ hình đoán chữ</h2><p>Chủ phòng chọn 1–10 vòng, 30–120 giây mỗi tranh, chủ đề, độ khó và số máy. Mỗi người vẽ một lần mỗi vòng. Chọn một từ dễ, vừa hoặc khó trong 12 giây. Có 500 từ online và 200 tranh mẫu chơi với máy, chia theo 10 chủ đề. Mọi độ khó đều tính điểm như nhau. Hết giờ tự chọn từ đầu tiên.</p><h3>Cách tính điểm</h3><p>Vẽ hình, không viết đáp án. Tranh được chia sẻ theo nét. Gợi ý mở thêm một chữ sau một phần ba và hai phần ba lượt. Có thể đoán không dấu.</p><p>Mỗi người đoán đúng được 40 điểm cộng số giây còn lại làm tròn lên. Người đầu tiên được thêm 15 điểm. Mỗi lượt đoán đúng liên tiếp sau lần đầu cộng thêm 10 điểm vào tiền thưởng, tối đa 40 điểm. Lượt vẽ giữ nguyên chuỗi. Họa sĩ nhận 25 điểm mỗi người đoán đúng. Tranh kết thúc khi tất cả đoán đúng hoặc hết giờ. Tổng điểm cao nhất thắng.</p><p>Chơi với 1–9 máy trong 2 vòng. Mỗi người vẽ một lần mỗi vòng. Máy dựa vào nét vẽ và chữ gợi ý để đoán. Kho từ nhỏ có thể lặp khi hết từ.</p>`},
- horse:{tag:'Tung xúc xắc, đá ngựa và đua về đích.',rules:`<h2>Cờ cá ngựa</h2><p>2–4 người. Tung 1 hoặc 6 để ra sân. Đi ngược chiều kim đồng hồ, không được vượt qua bất kỳ ngựa nào, kể cả ngựa của mình. Ngựa cùng màu chặn cả đường về chuồng và không thể đứng chung ô. Ngựa đã về đích không chặn đường. Đáp xuống quân đối thủ sẽ đưa quân đó về chuồng.</p><p>Tung 6 được thêm lượt. Sau 56 ô chung, ngựa vào 6 ô chuồng cùng màu, đánh số từ 1 đến 6. Phải đến đúng ô 6 để về đích. Không thể đá ngựa trong đường riêng. Bấm vào ngựa sáng, ô đích hoặc nút tương ứng để đi. Bấm cửa xuất phát sẽ đưa ngựa đầu tiên còn trong chuồng ra sân. Ai đưa đủ 4 ngựa về trước sẽ thắng. Sau 20 giây máy tự tung hoặc chọn quân.</p>`},
- city:{tag:'Chinh phục 32 ô đất và địa điểm bằng đầu tư, đấu giá và thẻ kỹ năng.',rules:`<h2>Cờ tỉ phú · 2–8 người</h2>
- <p>Khởi đầu với 1.000 tiền. Mỗi lượt có 20 giây để tung xúc xắc. Đi qua hoặc dừng ở Bến nhận 350. Bấm vào ô để xem giá, tiền thuê và tác dụng.</p>
+ spy:{category:'Suy luận',tag:'Đưa gợi ý thật khéo và tìm ra người có từ khóa khác.',rules:`<h2>Ai là nội gián</h2><p>3–10 người. Chỉ một người có từ khác. Bạn chỉ biết từ của mình. Mỗi người có 30 giây để gợi ý mà không nói từ khóa.</p><p>Gợi ý khác những câu đã gửi trong vòng. Hết giờ sẽ bỏ qua.</p><h3>Thảo luận và bỏ phiếu kín</h3><p>Có 45 giây để trao đổi, chọn người rồi xác nhận. Khi mọi người đã chốt, người nhiều phiếu nhất bị loại. Nếu hòa, bỏ phiếu lại trong 20 giây giữa những người bằng phiếu. Vẫn hòa thì bốc thăm. Nếu không ai bỏ phiếu, mọi ứng viên cùng được tính 0 phiếu.</p><p>Dân thắng khi tìm ra nội gián. Nội gián thắng khi chỉ còn hai người. Người đã bị loại vẫn có thể theo dõi.</p>`},
+ paint:{category:'Sáng tạo',alias:'Vẽ hình đoán từ',tag:'Vẽ thật nhanh, đoán thật chuẩn để giành ngôi đầu!',rules:`<h2>Vẽ hình đoán chữ</h2><p>Chủ phòng chọn 1–10 vòng, 30–120 giây mỗi tranh, chủ đề, độ khó và số máy. Mỗi người vẽ một lần mỗi vòng. Chọn một từ dễ, vừa hoặc khó trong 12 giây. Có 500 từ online và 200 tranh mẫu chơi với máy, chia theo 10 chủ đề. Mọi độ khó đều tính điểm như nhau. Hết giờ tự chọn từ đầu tiên.</p><h3>Cách tính điểm</h3><p>Vẽ hình, không viết đáp án. Tranh được chia sẻ theo nét. Gợi ý mở thêm một chữ sau một phần ba và hai phần ba lượt. Có thể đoán không dấu.</p><p>Mỗi người đoán đúng được 40 điểm cộng số giây còn lại làm tròn lên. Người đầu tiên được thêm 15 điểm. Mỗi lượt đoán đúng liên tiếp sau lần đầu cộng thêm 10 điểm vào tiền thưởng, tối đa 40 điểm. Lượt vẽ giữ nguyên chuỗi. Họa sĩ nhận 25 điểm mỗi người đoán đúng. Tranh kết thúc khi tất cả đoán đúng hoặc hết giờ. Tổng điểm cao nhất thắng.</p><p>Chơi với 1–9 máy trong 2 vòng. Mỗi người vẽ một lần mỗi vòng. Máy dựa vào nét vẽ và chữ gợi ý để đoán. Kho từ nhỏ có thể lặp khi hết từ.</p>`},
+ horse:{category:'Cờ bàn',tag:'Tung xúc xắc và đưa cả bốn chú ngựa về đích.',rules:`<h2>Cờ cá ngựa</h2><p>2–4 người. Tung 1 hoặc 6 để ra sân. Đi ngược chiều kim đồng hồ, không được vượt qua bất kỳ ngựa nào, kể cả ngựa của mình. Ngựa cùng màu chặn cả đường về chuồng và không thể đứng chung ô. Ngựa đã về đích không chặn đường. Đáp xuống quân đối thủ sẽ đưa quân đó về chuồng.</p><p>Tung 6 được thêm lượt. Sau 56 ô chung, ngựa vào 6 ô chuồng cùng màu, đánh số từ 1 đến 6. Phải đến đúng ô 6 để về đích. Không thể đá ngựa trong đường riêng. Bấm vào ngựa sáng, ô đích hoặc nút tương ứng để đi. Bấm cửa xuất phát sẽ đưa ngựa đầu tiên còn trong chuồng ra sân. Ai đưa đủ 4 ngựa về trước sẽ thắng. Sau 20 giây máy tự tung hoặc chọn quân.</p>`},
+ city:{category:'Cờ bàn',alias:'Cờ tỷ phú',tag:'Đầu tư nhà đất và xây dựng thành phố của riêng bạn.',rules:`<h2>Cờ tỉ phú · 2–8 người</h2>
+ <p>Khởi đầu với 1.000 tiền. Bạn có 30 giây để tung xúc xắc. Khi tới nơi, xem thông tin giữa màn hình rồi chọn hành động. Có thể đóng bảng để xem bàn cờ và bấm vào thẻ giữa bàn để mở lại. Đi qua hoặc dừng ở Bến nhận 350. Bấm vào ô để xem giá, tiền thuê và tác dụng.</p>
  <h3>Chọn cách chơi</h3>
  <p>Tiêu chuẩn kéo dài 20 vòng. Đấu nhanh có 10 vòng. Đại gia cấp 3.000 vốn. Đấu đội chia 4, 6 hoặc 8 người vào hai đội xen kẽ, miễn tiền thuê giữa đồng đội và tính tổng tài sản mỗi đội.</p>
  <p>Sinh tồn kéo dài đến khi còn một người. Từ vòng 11, mỗi lượt phải trả 60 phí sinh tồn. Mỗi vòng sau tăng thêm 60.</p>
@@ -30,12 +30,26 @@ const games={
  <p><b>Giao dịch.</b> Mỗi lượt được bán, thế chấp, chuộc hoặc đề nghị mua hay đổi đất một lần. Chủ đất có 15 giây trả lời, đồng hồ của bạn tạm dừng. Đất thế chấp không thu tiền thuê. Chuộc đất tốn số tiền đã vay cộng 10%.</p>
  <h3>Mua, xây và đấu giá</h3>
  <p>Đến đất trống để mua Nhà phố. Ghé lại để nâng từng cấp lên Biệt thự, Cao ốc, Khách sạn và Kỳ quan. Mỗi lần nâng thường tốn nửa giá gốc. Tiền thuê lần lượt bằng 35%, 70%, 120%, 175% và 280% giá gốc. Sở hữu đủ ba ô cùng màu và không thế chấp giúp tăng 50% tiền thuê cả nhóm.</p>
- <p>Từ chối mua đất trống sẽ mở đấu giá từ 50% giá gốc. Mỗi lượt có 10 giây để trả giá hoặc rút lui. Mỗi lần tăng 10% giá gốc. Hết giờ tự rút lui. Chỉ người thắng phải trả tiền.</p>
+ <p>Từ chối mua đất trống sẽ mở đấu giá từ 50% giá gốc. Mỗi lượt có 12 giây để trả giá hoặc rút lui. Mỗi lần tăng 10% giá gốc. Hết giờ tự rút lui. Chỉ người thắng phải trả tiền.</p>
  <h3>Điểm dừng và thị trường</h3>
- <p>Tàu đưa bạn sang ga kia, sân bay cho chọn đất. Cả hai không thưởng tiền qua Bến. Vào tù thì lượt sau nghỉ, dùng Chìa khóa hoặc trả 100 để tung ngay.</p>
- <p>Cơ hội, Khí vận và Casino có thưởng hoặc phạt. Ngân hàng trả lãi. Lễ hội nhân đôi lần thu tiền thuê kế tiếp. Xây dựng nâng miễn phí một cấp nhà nếu có thể. Cứ bốn vòng sẽ có một sự kiện thị trường trong vòng đó.</p>
+ <p>Tàu đưa bạn sang ga kia. Khi ở sân bay hoặc dùng Vé máy bay, rê chuột hoặc chạm vào tên điểm đến để xem vị trí trên bàn cờ rồi xác nhận chuyến bay. Cả hai không thưởng tiền qua Bến. Vào tù thì lượt sau nghỉ, dùng Chìa khóa hoặc trả 100 để tung ngay.</p>
+ <p>Ở ô Cơ hội hoặc Khí vận, bấm Rút thẻ rồi đọc nội dung. Bấm OK để nhận thưởng hoặc trả phạt. Bạn có 25 giây cho từng bước. Hết giờ, trò chơi tự thực hiện bước đang chờ.</p>
+ <p>Casino có thể thưởng hoặc phạt 150. Ngân hàng trả lãi. Lễ hội nhân đôi lần thu tiền thuê kế tiếp. Xây dựng nâng miễn phí một cấp nhà nếu có thể. Cứ bốn vòng sẽ có một sự kiện thị trường trong vòng đó.</p>
  <h3>Phân thắng bại</h3>
- <p>Thiếu tiền trả phí, game tự bán bớt công trình rồi đến đất chưa thế chấp. Vẫn thiếu thì phá sản. Người hoặc đội trụ lại cuối cùng hoặc có tổng tài sản cao nhất khi hết vòng sẽ thắng. Tổng tài sản gồm tiền mặt và giá trị nhà đất sau khi trừ tiền chuộc.</p>`}
+ <p>Bạn có 35 giây để chọn nhà bán khi thiếu tiền. Mỗi lần bán sẽ hạ một cấp hoặc bán đất nếu là Nhà phố. Giá bán bằng nửa giá cơ bản của cấp đó. Không bán được nhà đang thế chấp. Hết giờ, máy tự bán phần còn thiếu. Nếu vẫn không đủ, bạn phá sản và có thể xem tiếp ván.</p>
+ <p> Người hoặc đội trụ lại cuối cùng hoặc có tổng tài sản cao nhất khi hết vòng sẽ thắng. Tổng tài sản gồm tiền mặt và giá trị nhà đất sau khi trừ tiền chuộc.</p>`}
+}
+// Match unaccented Vietnamese input and enforce the same limits as the room server.
+function findGames(query,players,category,favorites){
+ const normalize=value=>value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('đ','d').replace(/[^a-z0-9]/g,'')
+ const term=normalize(query)
+ return Object.keys(games).filter(key=>{
+   const game=games[key]
+   return (!favorites||favorites.has(key))
+     && (!players||players>=modes.min(key)&&players<=modes.max(key))
+     && (!category||category===game.category)
+     && (normalize(modes.names[key]).includes(term)||game.alias&&normalize(game.alias).includes(term))
+ })
 }
 function selectMode(key){
  if(!Object.hasOwn(games,key))key='uno'
@@ -47,12 +61,9 @@ function selectMode(key){
  document.querySelector('.choice h2').textContent=modes.names[key]
  document.querySelector('.choice p').textContent=data.tag
  $('rules').innerHTML=data.rules
- document.querySelectorAll('.gameTabs button').forEach((btn,i)=>btn.setAttribute('aria-pressed',Object.keys(games)[i]===key))
+ document.querySelectorAll('#gameGrid [data-game-key]').forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.gameKey===key))
  selectBots(Number($('bots').value))
 }
-const motes=$('motes')
-if(motes)motes.innerHTML=Array.from({length:32},(_,i)=>
- `<i style="left:${(i*37)%100}%;top:${(i*73)%100}%;--speed:${8+i%9}s;--lag:-${i%13}s;--size:${2+i%5}px"></i>`).join('')
 const requestedGame=new URLSearchParams(location.search).get('game')
 selectMode(requestedGame||'uno')
 if(!requestedGame||!Object.hasOwn(games,requestedGame))document.title='Board Game'

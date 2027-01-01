@@ -40,8 +40,11 @@ function returnToLobby(){
 }
 function enterRoom(){
  const code=$('room').value.trim().toUpperCase()
- if(code)join(code,false)
- else $('error').textContent='Nhập mã phòng để tham gia'
+ if(/^[A-F0-9]{6}$/.test(code))join(code,false)
+ else{
+   $('error').textContent=code?'Mã phòng gồm 6 ký tự từ 0–9 và A–F.':'Nhập mã phòng để tham gia.'
+   $('room').focus()
+ }
 }
 function join(code,solo){
  const name=playerName()
@@ -134,7 +137,10 @@ function unoButton(){
 }
 function render(){
  document.title=(mode==='uno'?'Uno FO':modes.names[mode])+' · Board Game'
- if(!$('home').hidden)globalThis.leaveLobby?.()
+ if(!$('home').hidden){
+   globalThis.shelf?.leave()
+   globalThis.leaveLobby?.()
+ }
  $('home').hidden=true
  if($('home').contains?.($('error')))document.body.append($('error'))
  $('table').hidden=false
@@ -262,6 +268,11 @@ function animateMove(){
 function updateClock(){
  if(!g?.deadline||g.winner)return
  const left=Math.max(0,g.deadline-Date.now()-clockOffset)
+ if(mode==='city'){
+   const seconds=Math.ceil(left/1000)
+   cityStopClock(seconds)
+   cityDebtClock(seconds)
+ }
  if(g.uno?.botAt&&g.uno.seat===g.me){
    $('unoTime').textContent=Math.max(0,Math.ceil((g.uno.botAt-Date.now()-clockOffset)/1000))+'s'
  }
@@ -282,9 +293,6 @@ function updateClock(){
 setInterval(updateClock,200)
 setInterval(()=>{if(g&&!soloGame&&!document.hidden)send('poll')},1200)
 
-function openBox(key){
- $(key).showModal()
-}
 function chooseTeams(enabled){
  teamPlayEnabled=enabled
  $('individual').setAttribute('aria-pressed',String(!enabled))
@@ -307,8 +315,7 @@ function readInvite(){
  const code=location.hash.slice(1).toUpperCase()
  if(!/^[A-F0-9]{6}$/.test(code))return
  $('room').value=code
- $('nick').focus?.()
- $('error').textContent='Bạn được mời vào phòng '+$('room').value+'. Chọn Vào phòng để tham gia.'
+ globalThis.shelf?.invite(code)
 }
 readInvite()
 globalThis.addEventListener?.('hashchange',readInvite)
@@ -317,10 +324,6 @@ async function roomRequest(action,code,extra={}){
  const data=await r.json()
  if(data.error)throw Error(data.error)
  return data
-}
-function browseRooms(){
- openBox('directory')
- listRooms()
 }
 let listing=false
 function roomTitle(room){
@@ -335,7 +338,7 @@ async function listRooms(){
  if(!list.children.length)list.textContent='Đang tìm phòng…'
  try{
    const {rooms}=await roomRequest('list')
-   list.innerHTML=rooms.length?rooms.map(r=>`<div class="roomRow"><div><b>${escapeName(r.host)}</b><small>${roomTitle(r)} · ${r.code} · ${r.count}/${modes.max(r.mode)} người</small></div><button class="create" onclick="$('directory').close();join('${r.code}',false)">Vào →</button></div>`).join(''):'<p>Chưa có phòng công khai đang chờ.</p><button onclick="$(\'directory\').close();openBox(\'createBox\')">＋ Tạo phòng mới</button>'
+   list.innerHTML=rooms.length?rooms.map(r=>`<div class="roomRow"><div><b>${escapeName(r.host)}</b><small>${roomTitle(r)} · ${r.code} · ${r.count}/${modes.max(r.mode)} người</small></div><button class="create" onclick="join('${r.code}',false)">Vào →</button></div>`).join(''):'<p>Chưa có phòng công khai đang chờ. Bạn có thể tạo phòng mới hoặc nhập mã để vào phòng riêng.</p>'
  }catch(e){list.textContent=e.message}
  finally{listing=false}
 }

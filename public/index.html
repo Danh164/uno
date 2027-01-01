@@ -1,8 +1,11 @@
 <!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Board Game</title>
-<meta name="theme-color" content="#150e37">
+<meta name="theme-color" content="#10101f">
+<link rel="preload" href="/shelf/hero.webp" as="image" fetchpriority="high">
 <meta name="description" content="Chơi 7 trò board game cùng bạn bè hoặc thử sức với máy ngay trên trình duyệt.">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/cats.css"><link rel="stylesheet" href="/play.css"><link rel="stylesheet" href="/city.css"><link rel="stylesheet" href="/city-finance.css"><link rel="stylesheet" href="/city-strategy.css">
+<link rel="stylesheet" href="/city-stop.css"><link rel="stylesheet" href="/city-debt.css">
+<link rel="stylesheet" href="/shelf.css">
 <div id="splash" role="status">
  <div class="roll" aria-hidden="true"><i>✦</i><img src="/icon.svg" width="116" height="116" alt=""><i>✦</i></div>
  <strong>Board <em>Game</em></strong>
@@ -20,7 +23,14 @@ window.addEventListener('load',()=>{
  setTimeout(()=>splash.remove(),450)
 })
 </script>
-<header><span><img src="/icon.svg" alt="" width="36"> Board Game</span><nav aria-label="Tùy chọn bàn chơi">
+<header id="bar">
+<button id="brand" class="shelfOnly" aria-label="Board Game · Trang chủ"><img src="/icon.svg" alt="" width="41" height="41"><b>Board<span>Game</span></b></button>
+<div id="shelfNav" class="shelfOnly" role="navigation" aria-label="Sảnh trò chơi">
+ <button id="discover" aria-current="page"><i data-icon="compass"></i>Khám phá</button>
+ <button id="savedGames"><i data-icon="heart"></i>Yêu thích</button>
+ <button id="openRooms"><i data-icon="users"></i>Phòng chơi</button>
+</div>
+<span><img src="/icon.svg" alt="" width="36"> Board Game</span><nav aria-label="Tùy chọn bàn chơi">
 <button id="music" aria-label="Nhạc nền">♫</button>
 <button id="sound" aria-label="Âm thanh hiệu ứng">🔊</button>
 <details name="quick">
@@ -51,7 +61,9 @@ window.addEventListener('load',()=>{
 <p>Không chồng lá phạt. Máy tự kiểm tra +4. Lá cuối vẫn gây phạt trước khi tính thắng.</p>
 <p>Bộ 108 lá gồm 4 màu, mỗi màu có hai bản của từng số 0–9 và ba ký hiệu đặc biệt. Có thêm 4 lá +4 đổi màu. Khi hết bài rút, giữ lá trên cùng và xáo lại phần còn lại.</p>
 </div></details>
-</nav></header>
+</nav>
+<button id="account" class="shelfOnly" aria-label="Hồ sơ của bạn"><i class="userPic"></i><b class="yourName"></b><i data-icon="down"></i></button>
+</header>
 <template id="wolfMask"><svg aria-hidden="true" viewBox="0 0 180 140">
 <circle cx="91" cy="80" r="68" fill="#adf5ff"/>
 <circle cx="125" cy="47" r="13" fill="#88ddeb"/>
@@ -65,54 +77,108 @@ window.addEventListener('load',()=>{
 <path fill="#171438" d="M79 105Q92 99 105 105L92 118Z"/>
 </svg></template>
 <main id="home">
-<div class="lobbyWorld" aria-hidden="true"><div></div><div></div><div></div><section id="motes"></section></div>
-<section class="library">
-<h1>Chọn trò chơi</h1>
-<div class="gameTabs" role="group" aria-label="Chọn trò chơi">
-<button onclick="selectMode('uno')"><img src="/uno-fo.webp" alt="Uno FO"><span>2–10 người</span></button>
-<button onclick="selectMode('cats')"><img src="/meo-no.webp" alt="Mèo Nổ"><span>2–10 người</span></button>
-<button onclick="selectMode('wolves')"><img src="/ma-soi.webp" alt="Ma Sói"><span>5–10 người</span></button>
-<button class="cover spy" onclick="selectMode('spy')"><i>🕵️</i><b>Ai là<br>nội gián?</b><span>3–10 người</span></button>
-<button class="cover paint" onclick="selectMode('paint')"><i>🎨</i><b>Vẽ hình<br>đoán chữ</b><span>2–10 người</span></button>
-<button class="cover horse" onclick="selectMode('horse')"><i>♞</i><b>Cờ<br>cá ngựa</b><span>2–4 người</span></button>
-<button class="cover city" onclick="selectMode('city')"><i>🏙️</i><b>Cờ <br>tỉ phú</b><span>2–8 người</span></button>
-</div></section>
-<section class="panel">
-<div class="choice" aria-live="polite"><h2></h2><p></p></div>
-<div class="nickname"><label for="nick">Tên người chơi</label>
-<div class="row"><input id="nick" placeholder="Nhập tên của bạn" maxlength="18"><button type="button" onclick="rollName()" title="Đổi tên ngẫu nhiên" aria-label="Đổi tên ngẫu nhiên">🎲</button></div>
-<label class="lobbyOpt"><input type="checkbox" id="available" checked> Hiện tên ở sảnh để nhận lời mời</label>
-</div><div id="incoming" hidden role="status"></div>
-<div class="teamChoice">
- <div role="group" aria-label="Chế độ Mèo Nổ"><button id="individual" aria-pressed="true" onclick="chooseTeams(false)">Cá nhân</button><button id="teamPlay" aria-pressed="false" onclick="chooseTeams(true)">Đồng đội</button></div>
- <small id="teamHint" hidden>Hai đội Xanh và Cam · 2v2 đến 5v5</small>
-</div>
-<div class="citySetup">
-<label>Chế độ<select id="cityStyle" onchange="selectBots(Number($('bots').value))">
-<option value="classic">Tiêu chuẩn · 20 vòng</option><option value="quick">Đấu nhanh · 10 vòng</option>
-<option value="teams">Đấu đội · 2 đội</option><option value="survival">Sinh tồn</option>
-<option value="rich">Đại gia · 3.000 vốn</option></select></label>
-<label>Độ khó của máy<select id="cityDifficulty"><option value="easy">Dễ</option><option value="normal" selected>Vừa</option><option value="hard">Khó</option></select></label>
-</div><div class="practice"><div class="row"><b id="botLabel">Số đối thủ</b><output id="botText">3 máy</output></div>
-<input id="bots" type="hidden" value="3"><div id="botChoices" role="group" aria-label="Số máy"></div>
-<button class="gold" onclick="join('',true)">▶　Chơi với máy</button>
-</div><div class="friends"><div class="divider">CHƠI CÙNG BẠN BÈ</div>
-<div class="onlineActions"><button class="create" onclick="openBox('createBox')">＋ Tạo phòng</button><button onclick="browseRooms()">☷ Tìm phòng</button></div>
-<div class="row"><input id="room" placeholder="Mã phòng" maxlength="6" style="text-transform:uppercase"><button style="flex:none" onclick="enterRoom()">Vào phòng →</button></div>
-</div><div id="error" role="alert"></div></section></main>
-<dialog class="box" id="createBox">
-<button class="close" onclick="this.parentElement.close()" aria-label="Đóng">×</button>
-<h2>Tạo phòng</h2><p>Chọn ai có thể tìm thấy phòng của bạn.</p>
-<label class="access"><input type="radio" name="access" checked><span>Riêng tư<small>Chỉ vào bằng mã hoặc liên kết mời</small></span></label>
-<label class="access"><input id="listed" type="radio" name="access"><span>Công khai<small>Hiện tên chủ phòng và mã trong danh sách</small></span></label>
-<button class="gold" onclick="$('createBox').close();join('',false)">Tạo phòng ngay →</button></dialog>
-<dialog class="box" id="directory">
-<button class="close" onclick="this.parentElement.close()" aria-label="Đóng">×</button>
-<h2>Phòng đang chờ</h2>
-<div class="row"><span>Phòng công khai</span><button onclick="listRooms()">↻ Làm mới</button></div>
-<div id="roomList" aria-live="polite"></div></dialog>
+ <div id="lobbyNotices"><div id="incoming" hidden role="status"></div><div id="error" role="alert"></div></div>
+ <section class="spotlight" aria-label="Trò chơi nổi bật" aria-roledescription="Băng chuyền">
+  <div id="spotArt" aria-hidden="true"><img fetchpriority="high" src="/shelf/hero.webp" alt=""></div>
+  <div class="spotCopy" aria-live="polite" aria-atomic="true">
+   <div class="spotDetails"><span class="spotBadge"><i data-icon="flame"></i>Nổi bật</span><span id="spotPlayers"></span></div>
+   <h1 id="spotTitle">Mèo Nổ</h1>
+   <p id="spotTag"></p>
+   <div class="spotButtons">
+    <button id="spotPlay" class="sunBtn"><i data-icon="play"></i>Chơi ngay</button>
+    <button id="spotHelp" class="ghostBtn"><i data-icon="book"></i>Luật chơi</button>
+   </div>
+  </div>
+  <div id="spotDots" role="group" aria-label="Chuyển trò nổi bật"></div>
+  <div class="spotArrows">
+   <button id="spotPrev" aria-label="Trò nổi bật trước"><i data-icon="left"></i></button>
+   <button id="spotNext" aria-label="Trò nổi bật sau"><i data-icon="right"></i></button>
+  </div>
+ </section>
+ <section class="shelfLibrary" aria-labelledby="shelfTitle">
+  <div class="shelfHeading">
+   <h2><i id="shelfMark" data-icon="pad"></i><span id="shelfTitle">Tất cả trò chơi</span></h2>
+   <div class="shelfTools">
+    <label class="shelfSearch"><i data-icon="search"></i><input type="search" id="findGame" placeholder="Tìm trò chơi..." aria-label="Tìm trò chơi" autocomplete="off"><kbd>/</kbd></label>
+    <label class="shelfFilter"><i data-icon="users"></i><select id="findSize" aria-label="Lọc theo số người"><option value="0">Số người</option></select><i data-icon="down"></i></label>
+    <label class="shelfFilter"><i data-icon="layers"></i><select id="findGenre" aria-label="Lọc theo thể loại"><option value="">Thể loại</option></select><i data-icon="down"></i></label>
+   </div>
+  </div>
+  <div class="shelfCount" aria-live="polite" hidden><span></span><button id="clearSearch">Xóa bộ lọc</button></div>
+  <div id="gameGrid"></div>
+  <div id="emptyShelf" hidden><i data-icon="search"></i><h3></h3><p></p><button class="lilacBtn"></button></div>
+ </section>
+
+ <dialog class="shelfDialog" id="setupGame" aria-labelledby="setupTitle">
+  <div class="setupBanner"><img alt="" id="setupArt"><div class="choice"><h2 id="setupTitle"></h2><p></p></div></div>
+  <button class="close" aria-label="Đóng" data-icon="close"></button>
+  <div class="setupBody">
+   <div class="setupLine"><button class="profileShortcut" type="button"><i class="userPic"></i><b class="yourName"></b><i data-icon="edit"></i></button>
+    <button id="setupHelp"><i data-icon="book"></i>Luật chơi</button></div>
+   <div id="setupConfig">
+    <div class="teamChoice">
+     <div role="group" aria-label="Chế độ Mèo Nổ"><button id="individual" aria-pressed="true" onclick="chooseTeams(false)">Cá nhân</button><button id="teamPlay" aria-pressed="false" onclick="chooseTeams(true)">Đồng đội</button></div>
+     <small id="teamHint" hidden>Hai đội Xanh và Cam · 2v2 đến 5v5</small>
+    </div>
+    <div class="citySetup">
+     <label>Chế độ<select id="cityStyle" onchange="selectBots(Number($('bots').value))">
+     <option value="classic">Tiêu chuẩn · 20 vòng</option><option value="quick">Đấu nhanh · 10 vòng</option>
+     <option value="teams">Đấu đội · 2 đội</option><option value="survival">Sinh tồn</option>
+     <option value="rich">Đại gia · 3.000 vốn</option></select></label>
+     <label>Độ khó của máy<select id="cityDifficulty"><option value="easy">Dễ</option><option value="normal" selected>Vừa</option><option value="hard">Khó</option></select></label>
+    </div>
+   </div>
+   <div class="practice">
+    <div class="row"><b id="botLabel">Số đối thủ</b><output id="botText">3 máy</output></div>
+    <input id="bots" type="hidden" value="3"><div id="botChoices" role="group" aria-label="Số máy"></div>
+    <button class="gold sunBtn" onclick="join('',true)"><i data-icon="play"></i>Chơi với máy</button>
+   </div>
+   <div class="friends">
+    <div class="shelfDivider">Chơi cùng bạn bè</div>
+    <div class="onlineActions"><button class="lilacBtn" id="setupCreate"><i data-icon="plus"></i>Tạo phòng</button><button id="setupJoin"><i data-icon="door"></i>Vào phòng</button></div>
+   </div>
+  </div>
+ </dialog>
+ <dialog class="shelfDialog" id="yourProfile" aria-labelledby="profileTitle">
+  <button class="close" aria-label="Đóng" data-icon="close"></button>
+  <h2 id="profileTitle">Hồ sơ của bạn</h2>
+  <form id="profileForm">
+   <label for="nick">Tên người chơi</label>
+   <div class="row"><i class="userPic"></i><input id="nick" placeholder="Nhập tên của bạn" autocomplete="nickname" maxlength="18"><button type="button" onclick="rollName()" title="Đổi tên ngẫu nhiên" aria-label="Đổi tên ngẫu nhiên" data-icon="dice"></button></div>
+   <label class="lobbyOpt"><input type="checkbox" id="available" checked> Hiện tên ở sảnh để nhận lời mời</label>
+   <button class="lilacBtn" type="submit">Xong</button>
+  </form>
+ </dialog>
+ <dialog class="shelfDialog" id="shelfRules" aria-label="Luật chơi">
+  <button class="close" aria-label="Đóng" data-icon="close"></button>
+  <div id="shelfGuide"></div>
+ </dialog>
+ <dialog class="shelfDialog" id="createBox" aria-labelledby="createTitle">
+  <button class="close" aria-label="Đóng" data-icon="close"></button>
+  <h2 id="createTitle">Tạo phòng</h2>
+  <label class="hostLabel">Trò chơi<select id="hostGame"></select></label>
+  <div id="hostConfig"></div>
+  <label class="access"><input type="radio" name="access" checked><span>Riêng tư<small>Chỉ vào bằng mã hoặc liên kết mời</small></span></label>
+  <label class="access"><input id="listed" type="radio" name="access"><span>Công khai<small>Hiện tên chủ phòng và mã trong danh sách</small></span></label>
+  <button id="makeRoom" class="gold sunBtn" onclick="join('',false)">Tạo phòng ngay<i data-icon="right"></i></button>
+ </dialog>
+ <dialog class="shelfDialog" id="directory" aria-labelledby="directoryTitle">
+  <button class="close" aria-label="Đóng" data-icon="close"></button>
+  <h2 id="directoryTitle">Phòng chơi</h2>
+  <div class="setupLine"><button class="profileShortcut"><i class="userPic"></i><b class="yourName"></b><i data-icon="edit"></i></button>
+  <button class="lilacBtn" id="roomsCreate"><i data-icon="plus"></i>Tạo phòng</button></div>
+  <p id="inviteHint" hidden></p>
+  <form class="row enterCode" onsubmit="event.preventDefault();enterRoom()">
+   <input id="room" placeholder="Nhập mã phòng" aria-label="Mã phòng" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false">
+   <button class="sunBtn" type="submit">Vào phòng<i data-icon="right"></i></button>
+  </form>
+  <div class="row"><b>Phòng công khai</b><button class="refreshRooms" onclick="listRooms()"><i data-icon="reload"></i>Làm mới</button></div>
+  <div id="roomList" aria-live="polite"></div>
+ </dialog>
+</main>
 <dialog id="palette"><h2>Chọn màu tiếp theo</h2><div class="choices"><button data-c="0" onclick="choose(0)">● Đỏ</button><button data-c="1" onclick="choose(1)">● Lam</button><button data-c="2" onclick="choose(2)">● Vàng</button><button data-c="3" onclick="choose(3)">● Lục</button></div><button onclick="palette.close()">Hủy</button></dialog>
 <dialog id="roleReveal" aria-labelledby="roleName"></dialog>
 <main id="table" hidden></main>
 <audio id="backgroundMusic" src="/sunlit.mp3" preload="none" loop></audio>
-<script src="/engine.js"></script><script src="/sound.js"></script><script src="/paint-library.js"></script><script src="/city-estate.js"></script><script src="/city-rules.js"></script><script src="/party.js"></script><script src="/modes.js"></script><script src="/app.js"></script><script src="/cats.js"></script><script src="/play.js"></script><script src="/city.js"></script><script src="/city-finance.js"></script><script src="/city-strategy.js"></script><script src="/hub.js"></script><script src="/lobby.js"></script></html>
+<script src="/engine.js"></script><script src="/sound.js"></script><script src="/paint-library.js"></script><script src="/city-estate.js"></script><script src="/city-rules.js"></script><script src="/party.js"></script><script src="/modes.js"></script><script src="/app.js"></script><script src="/cats.js"></script><script src="/play.js"></script><script src="/city.js"></script><script src="/city-finance.js"></script><script src="/city-strategy.js"></script>
+<script src="/city-stop.js"></script><script src="/city-debt.js"></script><script src="/hub.js"></script><script src="/shelf.js"></script><script src="/lobby.js"></script></html>

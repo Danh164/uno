@@ -477,7 +477,7 @@ const party=(()=>{
        g.pictureHistory??=[];g.offered=[]
        g.board={history:[],page:0,total:rounds*g.players.length,practice,seconds,rounds,reactions:[]};sketch(g,t)
      }
-     if(g.mode==='city')city.start(g)
+     if(g.mode==='city')city.start(g,t)
      return true
    }
    const poll=b.action==='poll'

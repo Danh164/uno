@@ -109,6 +109,7 @@ test('Địa ốc · tự bán công trình trước để trả thuê, giữ nh
  g.board.lots[2].level=0
  g.board.lots[4]={owner:0,level:1}
  step(g,'skill',{skill:'gold',target:2})
+ step(g,'resolveStop')
  assert.equal(g.players[0].cash,1)
  assert.equal(g.board.lots[4].level,1)
  assert.equal(g.players[1].cash,1049)
@@ -127,12 +128,17 @@ test('Địa ốc · tự bán công trình trước để trả thuê, giữ nh
  assert.match(g.note,/Bán tài sản/)
 })
 
-test('Địa ốc · khi thiếu tiền trả thuê tự bán một cấp và chỉ chuyển đúng khoản thuê',()=>{
+test('Địa ốc · hết giờ trả thuê tự bán một cấp và chỉ chuyển đúng khoản thuê',()=>{
  const g=game()
  g.players[0].cash=25
  land.upgrade(g.board.lots[1],1)
  g.board.lots[2].level=0
  step(g,'skill',{skill:'gold',target:2})
+ step(g,'resolveStop')
+ assert.equal(g.board.debt.fee,49)
+ assert.equal(g.players[0].cash,25)
+ assert.equal(g.players[1].cash,1000)
+ step(g,'poll',{},g.deadline)
  assert.equal(g.players[0].cash,6)
  assert(!g.players[0].out)
  assert.equal(g.players[1].cash,1049)
@@ -142,7 +148,7 @@ test('Địa ốc · khi thiếu tiền trả thuê tự bán một cấp và ch
 
 test('Địa ốc · chặn thao tác sai thời điểm và đề nghị giả mạo trước khi sửa trạng thái',()=>{
  const g=game()
- for(const key of ['offer','airport','auction','managed']){
+ for(const key of ['offer','airport','auction','managed','debt','draw','arrival']){
    g.board[key]=true
    reject(g,'sell',{target:1})
    delete g.board[key]
@@ -241,6 +247,9 @@ test('Địa ốc · chỉ bên nhận được phản hồi, đồng bộ phiê
  assert.equal(g.players[0].cash,1000)
  assert.equal(g.board.lots[2].owner,1)
  send(0,'skill',18000,{skill:'gold',target:3})
+ assert.equal(g.turn,0)
+ send(0,'drawEvent',20000)
+ send(0,'acceptEvent',21000)
  assert.equal(g.turn,1)
  assert.equal(g.board.managed,false)
  assert(land.canManage(g,1))

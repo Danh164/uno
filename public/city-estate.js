@@ -87,7 +87,7 @@ const cityEstate=(()=>{
  }
  function canManage(g,i=g.turn){
    const a=g.board,p=g.players[i]
-   return !!(p&&!p.out&&!p.jailed&&!g.winner&&i===g.turn&&a&&!a.managed&&!a.offer&&!a.trade&&!a.auction&&!a.airport)
+   return !!(p&&!p.out&&!p.jailed&&!g.winner&&i===g.turn&&a&&!a.managed&&!a.offer&&!a.trade&&!a.auction&&!a.airport&&!a.debt&&!a.draw&&!a.arrival)
  }
  function checkedLot(g,k){
    check(Number.isInteger(k)&&group(k).length>0,'Ô đất không hợp lệ')
@@ -180,6 +180,6 @@ const cityEstate=(()=>{
    a.log=[g.note,...(a.log||[])].slice(0,40)
    return true
  }
- return {levels,groups,colors,actions,price,cost,value,investment,upgrade,downgrade,rent,nextRent,mortgage,redeem,sale,group,color,complete,canManage,liquidate,action}
+ return {levels,groups,colors,actions,price,cost,value,investment,upgrade,downgrade,rent,nextRent,mortgage,redeem,sale,group,color,complete,canManage,sell,liquidate,action}
 })()
 if(typeof module==='object')module.exports=cityEstate

@@ -283,10 +283,16 @@ window.gameSound=(()=>{
        knock(315,.22,.13)
        ping(1870,1730,.28,.26,.09)
        ping(2700,2550,.21,.28,.035)
+     }else if(a.draw?.card){
+       slide()
+       ping(540,910,.12,.15,.065)
+     }else if(a.debt){
+       knock(235,.15)
+       ping(360,210,.22,.1,.07)
      }else if(a.card){
        slide()
        after(275,()=>cityCash(a.card.delta))
-     }else if(a.rolled&&state.players[a.last]?.jailed){
+     }else if(a.resolved===10){
        // Metallic bars and the latch sliding shut.
        for(const t of [0,.055,.11])ping(1280,1060,.13,t,.075)
        knock(170,.23,.15)
