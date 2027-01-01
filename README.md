@@ -1,6 +1,6 @@
 # Board Game
 
-Chạy npm start rồi mở http://localhost:3000 trong hai trình duyệt. Tạo phòng và nhập mã ở trình duyệt thứ hai. Phòng chạy cục bộ mất khi tắt máy chủ.
+Chạy `npm ci` và `npm start` rồi mở http://localhost:3000 trong hai trình duyệt. Tạo phòng và nhập mã ở trình duyệt thứ hai. Phòng chạy cục bộ mất khi tắt máy chủ.
 
 ## Trò chơi
 
@@ -13,7 +13,7 @@ Chọn trò ở sảnh rồi chơi với máy hoặc tạo phòng. Mã phòng v�
 - Ai là nội gián cho 3–10 người. Mô tả từ riêng rồi bỏ phiếu kín.
 - Vẽ hình đoán chữ cho 2–10 người. Mỗi người có 12 giây chọn từ và 60 giây vẽ. Mỗi người đoán đúng nhận 40 điểm cộng số giây còn lại, họa sĩ được 25 điểm. Tranh đồng bộ theo từng đợt, tối đa 120 nét. Chơi cùng 1–9 máy qua 2 vòng luân phiên vẽ. Máy so khớp nét vẽ với kho 200 mẫu và các chữ gợi ý.
 - Cờ cá ngựa cho 2–4 người. Mỗi người đưa 4 quân đi ngược chiều kim đồng hồ qua 56 ô chung và về đích đúng ô 6 trong chuồng cùng màu.
-- Cờ tỉ phú cho 2–8 người. Mua và nâng cấp đất trên bản đồ Việt Nam, tính tổng tài sản sau 20 vòng.
+- Cờ tỉ phú cho 2–8 người. Mua và nâng cấp đất, đấu giá khi bỏ qua đất trống, nộp phí bảo lãnh hoặc nghỉ lượt khi vào tù. Sau 20 vòng, người có tổng tài sản cao nhất thắng. Bàn cờ 3D cho phép xoay và đổi ngày đêm. Trình duyệt thiếu WebGL 2 sẽ dùng bàn cờ nhẹ.
 
 Kho vẽ gồm 500 từ thuộc 10 chủ đề, chia ba mức dễ, vừa và khó. Trong đó 200 từ có tranh mẫu. 156 mẫu được chuyển từ Lucide 0.552.0 sang nét vẽ, giấy phép ISC và MIT nằm ở đầu tập tin public/paint-library.js.
 
@@ -25,7 +25,7 @@ Người đầu tiên đoán đúng nhận thêm 15 điểm. Từ lần đoán �
 
 ## Vercel
 
-Import dự án với preset Other. vercel.json chọn thư mục public và lệnh npm run build. API chạy tại /api/game. Kết nối Neon với môi trường Production để Vercel cung cấp DATABASE_URL hoặc POSTGRES_URL. API tự tạo bảng sac_bai_rooms. Phòng hết hạn sau hai giờ không có thay đổi và được dọn khi tạo phòng mới.
+Import dự án với preset Other. vercel.json chọn thư mục public và lệnh npm run build. Bước build và máy chủ cục bộ sao chép các mô-đun Three.js cùng giấy phép vào `public/three/`. Trình duyệt chỉ tải Three.js khi vào trận Cờ tỉ phú. API chạy tại /api/game. Kết nối Neon với môi trường Production để Vercel cung cấp DATABASE_URL hoặc POSTGRES_URL. API tự tạo bảng sac_bai_rooms. Phòng hết hạn sau hai giờ không có thay đổi và được dọn khi tạo phòng mới.
 
 Chạy npm ci rồi npm test để kiểm thử cục bộ. Khi không cấu hình Neon, npm start lưu phòng trong bộ nhớ máy chủ.
 

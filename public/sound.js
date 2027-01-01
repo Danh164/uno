@@ -215,33 +215,79 @@ window.gameSound=(()=>{
      if(e.to===party.finish)ping(390,1350,.6,duration/1000,.18)
    }
  }
- let cityTimer,cityEvent
+ // Layer short impacts with their brighter overtones for dice, steps and the gavel.
+ function knock(pitch,level,at=0){
+   ping(pitch,pitch*.48,.09,at,level)
+   ping(pitch*3.2,pitch*2.7,.035,at,level*.43)
+ }
+ function cityCash(amount){
+   if(amount>0){
+     for(const t of [0,.08,.17]){
+       ping(1580,1450,.24,t,.075)
+       ping(2970,2830,.16,t+.008,.035)
+     }
+   }else if(amount<0){
+     slide(0,true)
+     ping(515,125,.28,.055,.14)
+     ping(135,55,.19,.21,.16)
+   }
+ }
+ let cityEvent,auctionPrice
  function city(state,change,purchase,delay){
    const key=[state.code,state.round,state.version,state.note].join('|')
    if(key===cityEvent)return
    cityEvent=key
-   clearTimeout(cityTimer)
-   if(!ready()||!change)return
+   const a=state.board,previousPrice=auctionPrice
+   auctionPrice=a.auction?.price
+   if(!ready())return
    const room=document.querySelector('.cityRoom')
-   cityTimer=setTimeout(()=>{
-     if(!ready()||!room?.isConnected)return
-     if(purchase){
-       // Wooden hammer strikes and the bright click of a key.
-       ping(260,68,.13,0,.23)
-       ping(315,83,.13,.13,.22)
+   const source=ctx
+   // Drop pending cues if the player leaves, mutes effects or advances the turn.
+   const after=(ms,play)=>setTimeout(()=>{
+     if(cityEvent===key&&ready()&&ctx===source&&room?.isConnected)play()
+   },ms)
+   if(a.bailed||a.released){
+     knock(560,.14)
+     ping(810,1760,.18,.045,.085)
+   }
+   if(a.rolled&&delay>0){
+     for(const [i,fraction] of [0,.21,.46,.75,.92].entries()){
+       after(fraction*party.cityRollTime,()=>knock(i%2?510:640,.11-i*.01))
+     }
+     for(let i=1;i<a.die;i++){
+       after(party.cityRollTime+i*party.cityStepTime,()=>knock(i%2?335:385,.11))
+     }
+   }
+   after(delay,()=>{
+     if(a.rolled)knock(245,.18)
+     if(a.auction){
+       if(previousPrice===undefined){
+         knock(280,.19)
+         knock(260,.19,.12)
+       }else if(a.auction.price>previousPrice){
+         ping(960,1580,.13,0,.095)
+         ping(2220,2100,.19,.07,.05)
+       }else knock(210,.12)
+     }else if(a.auctionResult){
+       knock(230,.25)
+       if(a.auctionResult.winner!=null){
+         knock(230,.23,.14)
+         after(240,()=>cityCash(a.auctionResult.price))
+       }
+     }else if(purchase){
+       knock(260,.23)
+       knock(315,.22,.13)
        ping(1870,1730,.28,.26,.09)
        ping(2700,2550,.21,.28,.035)
-     }else if(change>0){
-       for(const t of [0,.09,.18]){
-         ping(1580,1450,.24,t,.075)
-         ping(2970,2830,.16,t+.008,.035)
-       }
-     }else{
-       slide(0,true)
-       ping(515,125,.28,.055,.14)
-       ping(135,55,.19,.21,.16)
-     }
-   },delay)
+     }else if(a.card){
+       slide()
+       after(275,()=>cityCash(a.card.delta))
+     }else if(a.rolled&&state.players[a.last]?.jailed){
+       // Metallic bars and the latch sliding shut.
+       for(const t of [0,.055,.11])ping(1280,1060,.13,t,.075)
+       knock(170,.23,.15)
+     }else cityCash(change)
+   })
  }
  return {turn,tick,extra,paintPoints,race,city}
 })()

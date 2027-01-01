@@ -52,7 +52,7 @@ function join(code,solo){
 async function send(action,data={}){
  if(busy){
    if(action==='react'&&queuedInput)return
-   if(['color','uno','catch','vote','draw','tool','place','switchTeam','chat','roll','move','buy','pass','hint','guess','chooseWord','ink','react','paintSettings','accuse','discuss'].includes(action))queuedInput={version:g.version,action,data}
+   if(['color','uno','catch','vote','draw','tool','place','switchTeam','chat','roll','move','buy','pass','release','bail','bid','withdraw','hint','guess','chooseWord','ink','react','paintSettings','accuse','discuss'].includes(action))queuedInput={version:g.version,action,data}
    return
  }
  busy=true

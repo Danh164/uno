@@ -1063,10 +1063,144 @@ test('Tỉ phú · dừng tại Nhà tù nghỉ đúng một lượt, đi qua kh
  assert.equal(modes.view(g,1).players[0].jailed,true)
  partyStep(g,1,'roll')
  assert.equal(g.players[1].jailed,false)
- partyStep(g,1,'pass')
+ partyStep(g,1,'buy')
  assert.throws(()=>partyStep(g,0,'roll'))
  partyStep(g,0,'release')
  assert.equal(g.players[0].pos,10)
  assert.equal(g.players[0].jailed,false)
  assert.equal(g.turn,1)
+})
+
+test('Tỉ phú · trả phí ra tù, tung ngay và mua bằng số tiền còn lại',t=>{
+ t.mock.method(require('node:crypto'),'randomInt',()=>0)
+ const g=setupMode('city',2)
+ const p=g.players[0]
+ assert.throws(()=>partyStep(g,0,'bail'))
+ Object.assign(p,{jailed:true,pos:10,cash:99})
+ assert.throws(()=>partyStep(g,0,'bail'))
+ assert.equal(p.jailed,true)
+ p.cash=420
+ partyStep(g,0,'bail')
+ assert.equal(p.jailed,false)
+ assert.equal(p.pos,11)
+ assert.equal(g.board.bailed,true)
+ assert.equal(g.board.rolled,true)
+ assert.deepEqual(g.board.changes,[-100,0])
+ assert.equal(g.board.offer,320)
+ assert.throws(()=>partyStep(g,0,'bail'))
+ partyStep(g,0,'buy')
+ assert.equal(p.cash,0)
+ assert.equal(p.wealth,320)
+ assert.equal(g.board.bailed,false)
+ assert.equal(g.turn,1)
+})
+
+test('Tỉ phú · đấu giá đúng thứ tự, loại người rút, tính tiền một lần và trả lượt sau khi chốt',t=>{
+ t.mock.method(require('node:crypto'),'randomInt',()=>0)
+ const g=setupMode('city',4)
+ g.players[1].out=true
+ g.players[2].jailed=true
+ partyStep(g,0,'roll')
+ partyStep(g,0,'pass')
+ assert.equal(g.turn,2)
+ assert.equal(g.deadline,10010)
+ assert.deepEqual(modes.view(g,0).board.auction,{k:1,leader:null,price:0,next:60,eligible:[0,2,3]})
+ assert.throws(()=>partyStep(g,0,'bid'))
+ assert.throws(()=>partyStep(g,2,'release'))
+ assert.throws(()=>partyStep(g,2,'roll'))
+ partyStep(g,2,'bid',{price:1})
+ assert.equal(g.board.auction.price,60)
+ assert.equal(g.players[2].cash,1000)
+ assert.equal(g.board.auction.next,72)
+ assert.equal(g.turn,3)
+ partyStep(g,3,'withdraw')
+ assert.equal(g.turn,0)
+ partyStep(g,0,'bid')
+ assert.equal(g.turn,2)
+ partyStep(g,2,'bid')
+ assert.equal(g.turn,0)
+ partyStep(g,0,'withdraw')
+ assert.equal(g.board.auction,undefined)
+ assert.deepEqual(g.board.auctionResult,{k:1,winner:2,price:84})
+ assert.deepEqual(g.board.lots[1],{owner:2,level:0,paid:84})
+ assert.deepEqual(g.board.changes,[0,0,-84,0])
+ assert.equal(g.players[2].wealth,1036)
+ assert.equal(g.board.last,0)
+ assert.equal(g.turn,2)
+ assert.equal(g.players[2].jailed,true)
+ partyStep(g,2,'release')
+ assert.equal(g.board.auctionResult,null)
+ assert.equal(g.turn,3)
+ assert.equal(g.players[2].cash,916)
+})
+
+test('Tỉ phú · không ai trả giá, hết giờ và từ chối nâng cấp',t=>{
+ t.mock.method(require('node:crypto'),'randomInt',()=>0)
+ const g=setupMode('city',3)
+ g.players[1].cash=59
+ partyStep(g,0,'roll')
+ const timeout=()=>modes.action(g,{action:'poll',id:'0'},g.deadline)
+ timeout()
+ assert.equal(g.turn,2)
+ assert.equal(modes.action(g,{action:'poll',id:'0'},g.deadline-1),false)
+ timeout()
+ assert.equal(g.turn,0)
+ timeout()
+ assert.deepEqual(g.board.auctionResult,{k:1,winner:null,price:0})
+ assert.equal(g.turn,1)
+ assert.deepEqual(g.board.lots,{})
+ g.board.lots[1]={owner:1,level:0}
+ g.players[1].cash=60
+ partyStep(g,1,'roll')
+ partyStep(g,1,'pass')
+ assert.equal(g.board.auction,undefined)
+ assert.equal(g.board.lots[1].level,0)
+ assert.equal(g.turn,2)
+})
+
+test('Tỉ phú · máy đấu giá, tự chốt khi đối thủ hết vốn, tính giải sau phiên cuối',t=>{
+ t.mock.method(require('node:crypto'),'randomInt',()=>0)
+ const g=setupMode('city',3)
+ g.turn=2
+ g.board.cycle=20
+ g.players[0].bot=true
+ g.players[1].cash=72
+ partyStep(g,2,'roll')
+ partyStep(g,2,'pass')
+ assert.equal(g.winner,null)
+ assert.equal(g.turn,0)
+ assert.equal(g.deadline,1010)
+ modes.action(g,{action:'poll',id:'2'},g.deadline)
+ assert.equal(g.board.auction.leader,0)
+ assert.equal(g.turn,1)
+ partyStep(g,1,'bid')
+ partyStep(g,2,'withdraw')
+ modes.action(g,{action:'poll',id:'2'},g.deadline)
+ assert.equal(g.board.auctionResult.winner,0)
+ assert.equal(g.players[0].cash,916)
+ assert.equal(g.players[1].cash,72)
+ assert.equal(g.winner,'P0')
+ assert.equal(g.deadline,null)
+})
+
+test('Tỉ phú · 8 linh vật và các cấp nhà nằm gọn trong ô 3D',async()=>{
+ const T=await import('three')
+ const {cityModels}=await import('./public/city-models.mjs')
+ const models=cityModels(T)
+ function fits(model){
+   const bounds=new T.Box3().setFromObject(model)
+   assert(!bounds.isEmpty())
+   for(const axis of ['x','z']){
+     assert(bounds.min[axis]>=-.5&&bounds.max[axis]<=.5)
+   }
+   assert(bounds.min.y>=-.03&&bounds.max.y<=1)
+   return bounds.max.y
+ }
+ for(let i=0;i<8;i++)fits(models.pawn(i,'#54aadd'))
+ for(let k=0;k<20;k++){
+   if([0,3,8,10,13,18].includes(k)){fits(models.special(k));continue}
+   fits(models.empty(k))
+   const h=[0,1,2].map(level=>fits(models.building(level,'#54aadd',k)))
+   assert(h[0]<h[1]&&h[1]<h[2])
+ }
 })

@@ -449,42 +449,95 @@ const party=(()=>{
    a.die=0;a.moves=[]
    clock(g,t)
  }
+ function nextBidder(g,i){
+   const a=g.board,sale=a.auction
+   // A standing bid is binding. A bidder unable to raise can still win.
+   sale.eligible=sale.eligible.filter(j=>j===sale.leader||g.players[j].cash>=sale.next)
+   const waiting=sale.eligible.filter(j=>j!==sale.leader)
+   if(waiting.length){
+     g.turn=waiting.find(j=>j>i)??waiting[0]
+     return
+   }
+   const {k,leader,price:paid}=sale
+   if(leader!=null){
+     const winner=g.players[leader]
+     winner.cash-=paid
+     a.lots[k]={owner:leader,level:0,paid}
+     g.note+=' · '+winner.name+' thắng đấu giá '+tiles[k]+' với '+paid
+   }else g.note+=' · '+tiles[k]+' chưa có chủ'
+   a.auctionResult={k,winner:leader,price:paid}
+   delete a.auction
+ }
+ function cityBid(g,action){
+   const i=g.turn,p=g.players[i],sale=g.board.auction
+   const value=price(sale.k)
+   // Bots protect a cash reserve, then bid more aggressively when rent is likely.
+   const reserve=g.board.cycle<19?100:0
+   const limit=value+(g.board.cycle<16?value*(1+i%3)/10:0)
+   const auto=action==='poll'&&p.bot&&sale.next<=Math.min(limit,p.cash-reserve)
+   if(action==='bid'||auto){
+     sale.leader=i
+     sale.price=sale.next
+     sale.next+=value/10
+     g.note=p.name+' trả '+sale.price+' cho '+tiles[sale.k]
+   }else{
+     sale.eligible=sale.eligible.filter(j=>j!==i)
+     g.note=p.name+' rút khỏi đấu giá '+tiles[sale.k]
+   }
+   nextBidder(g,i)
+ }
  function business(g,b,t){
    const a=g.board,i=g.turn,p=g.players[i]
    const before=g.players.map(q=>q.cash)
-   let pending=false
-   a.last=i
-   a.rolled=!a.offer&&!p.jailed
+   const auto=b.action==='poll'&&!!p.bot
+   const lot=a.lots[p.pos]
+   if(a.auction){
+     check(['bid','withdraw','poll'].includes(b.action)&&a.auction.eligible.includes(i)&&a.auction.leader!==i)
+     check(b.action!=='bid'||p.cash>=a.auction.next,'Không đủ tiền trả giá')
+   }else if(p.jailed){
+     check(['bail','release','poll'].includes(b.action))
+     check(b.action!=='bail'||p.cash>=100,'Cần 100 để ra tù ngay')
+   }else if(a.offer){
+     check(['buy','pass','poll'].includes(b.action))
+     check(a.offer===cityCost(p.pos,lot)&&p.cash>=a.offer&&(!lot||lot.owner===i&&lot.level<2))
+   }else check(['roll','poll'].includes(b.action))
+   // Keep the roller's seat throughout bidding, even if someone else buys the lot.
+   if(!a.auction)a.last=i
+   a.auctionResult=null
+   a.bailed=!a.auction&&p.jailed&&(b.action==='bail'||auto&&p.cash>=450&&a.cycle<20)
+   a.released=!a.auction&&p.jailed&&!a.bailed
+   a.rolled=!a.auction&&!a.offer&&!a.released
    a.card=null
-   a.released=!!p.jailed
-   if(p.jailed){
-     check(['release','poll'].includes(b.action))
+   if(a.auction){
+     cityBid(g,b.action)
+   }else if(a.released){
      p.jailed=false
      g.note=p.name+' nghỉ một lượt và ra tù'
    }else if(a.offer){
-     check(['buy','pass','poll'].includes(b.action))
-     const lot=a.lots[p.pos]
-     if(b.action==='buy'||(b.action==='poll'&&p.bot)){
-       check(a.offer===cityCost(p.pos,lot)&&p.cash>=a.offer&&(!lot||lot.owner===i&&lot.level<2))
+     if(b.action==='buy'||(auto&&(lot||p.cash-a.offer>=100||a.cycle>=19))){
        p.cash-=a.offer
        if(lot)lot.level++
        else a.lots[p.pos]={owner:i,level:0}
        g.note=p.name+(lot?' nâng cấp ':' mua ')+tiles[p.pos]+' · −'+a.offer
-     }else g.note=p.name+' bỏ qua '+tiles[p.pos]
+     }else if(!lot){
+       a.auction={k:p.pos,price:0,leader:null,next:a.offer/2,eligible:seats(g)}
+       g.note=p.name+' mở đấu giá '+tiles[p.pos]+' từ '+a.auction.next
+       nextBidder(g,i)
+     }else g.note=p.name+' bỏ qua nâng cấp '+tiles[p.pos]
      a.offer=0
    }else{
-     check(['roll','poll'].includes(b.action))
+     if(a.bailed){p.cash-=100;p.jailed=false}
      a.die=1+rand(6)
      const passed=p.pos+a.die>=tiles.length
      if(passed)p.cash+=350
      const k=p.pos=(p.pos+a.die)%tiles.length,lot=a.lots[k]
-     g.note=p.name+' tung '+a.die+' → '+tiles[k]+(passed?' · Qua Bến +350':'')
+     g.note=p.name+(a.bailed?' trả 100 để ra tù · ':' ')+'tung '+a.die+' → '+tiles[k]+(passed?' · Qua Bến +350':'')
      if(tax(k)){
        p.cash-=tax(k)
        g.note+=' −'+tax(k)
      }else if(k===10){
        p.jailed=true
-       g.note+=' · Nghỉ lượt kế tiếp'
+       g.note+=' · Lượt tới nghỉ hoặc nộp 100 để ra tù'
      }else if(cityCards[k]){
        const [title,delta]=pick(cityCards[k])
        a.card={title,delta}
@@ -498,7 +551,7 @@ const party=(()=>{
        g.note+=' · Trả '+paid+' tiền thuê cho '+owner.name
      }else if(k&&(!lot||lot.level<2)){
        const cost=cityCost(k,lot)
-       if(p.cash>=cost){a.offer=cost;pending=true}
+       if(p.cash>=cost)a.offer=cost
        else g.note+=' · Thiếu '+(cost-p.cash)+' để '+(lot?'nâng cấp':'mua')
      }
      if(p.cash<0){
@@ -509,8 +562,12 @@ const party=(()=>{
    a.changes=g.players.map((q,j)=>q.cash-before[j])
    a.log=[g.note,...(a.log||[])].slice(0,20)
    g.players.forEach((q,j)=>q.wealth=q.cash+Object.entries(a.lots).reduce((v,[k,l])=>v+(l.owner===j?price(k)*(1+l.level/2):0),0))
-   if(pending)return clock(g,t)
-   const next=seats(g).find(j=>j>i)
+   if(a.auction){
+     g.deadline=t+(g.players[g.turn].bot?1000:10000)
+     return
+   }
+   if(a.offer)return clock(g,t)
+   const next=seats(g).find(j=>j>a.last)
    if(seats(g).length===1||(next==null&&a.cycle===20))return champ(g,'wealth')
    if(next==null)a.cycle++
    g.turn=next??seats(g)[0]
