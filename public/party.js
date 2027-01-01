@@ -64,7 +64,7 @@ const party=(()=>{
  })
  const library=node?require('./paint-library'):paintLibrary
  Object.assign(sketches,library.drawings)
- const fold=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/^(con|cai|chiec|ngoi|cay) +/,'').replace(/[^a-z0-9]/g,'')
+ const fold=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim().replace(/^(con|cai|chiec|ngoi|cay) /,'').replaceAll(' ','')
  const city=node?require('./city-rules'):cityRules
  const {price,rent,cityCost,tax,tiles,cityArrival,cityRollTime,cityStepTime}=city
  const seats=g=>g.players.map((_,i)=>i).filter(i=>!g.players[i].out)
@@ -288,13 +288,17 @@ const party=(()=>{
    const overlap=2*common/(drawing.cells.size+sample.cells.size)
    return overlap*Math.min(1,Math.sqrt(2*Math.min(sample.ratio/drawing.ratio,drawing.ratio/sample.ratio)))
  }
- function botTick(g,t){
+ // A replacement ink packet always installs a new strokes array. Share the
+ // raster across all guessers looking at the same drawing, outside room data.
+ const rasters=new WeakMap()
+ function botTick(g,t,nextStart=t){
    const a=g.board
    if(!a.practice||a.choosing)return false
    const job=g.guessers.find(b=>b.at<=t)
    if(!job)return false
    job.at=t+3500+rand(2500)
-   const drawing=silhouette(a.strokes)
+   if(!rasters.has(a.strokes))rasters.set(a.strokes,silhouette(a.strokes))
+   const drawing=rasters.get(a.strokes)
    if(!drawing)return false
    const options=Object.keys(sketches).filter(word=>word.length===a.hint.length&&
      [...word].every((c,i)=>a.hint[i]==='_'?c!==' ':a.hint[i]===c)&&!job.tried.includes(word))
@@ -304,7 +308,7 @@ const party=(()=>{
    job.tried.push(best.word)
    g.guessers=g.guessers.filter(b=>b!==job)
    if(job.tried.length<3)g.guessers.push(job)
-   paint(g,job.i,{action:'guess',text:best.word},t)
+   paint(g,job.i,{action:'guess',text:best.word},t,nextStart)
    return true
  }
  const reactions=['😂','❤️','🔥','👍','😭']
@@ -372,6 +376,8 @@ const party=(()=>{
    g.turn=a.practice&&seat<2?1-seat:seat
    a.autoDraw=!!g.players[g.turn].bot
    g.word=null
+   g.paintFeedback={}
+   delete g.hintSlot
    g.options=pictureOptions(g)
    Object.assign(a,{lines:[],strokes:[],solved:[],choosing:true,hint:'',revealed:0})
    if(a.autoDraw)choosePicture(g,0,t)
@@ -395,16 +401,63 @@ const party=(()=>{
  function hintTick(g,t){
    const a=g.board
    if(a.choosing||a.revealed>=Math.min(2,g.word.replace(/ /g,'').length-1)||g.deadline-t>a.seconds*1000*(2-a.revealed)/3)return false
-   const k=pick([...a.hint].flatMap((c,i)=>c==='_'?[i]:[]))
+   const k=pick([...a.hint].flatMap((c,i)=>c==='_'&&i!==g.hintSlot?[i]:[]))
    a.hint=a.hint.slice(0,k)+g.word[k]+a.hint.slice(k+1)
    a.revealed++
    return true
  }
- function paint(g,i,b,t){
+ // Edit distance with adjacent transpositions. A single edit in a short
+ // word would flag too many unrelated guesses (e.g. "chó" and "cho").
+ function nearGuess(guess,answer){
+   const limit=answer.length>=8?2:1
+   if(answer.length<4||Math.abs(guess.length-answer.length)>limit)return false
+   let older,last=Array.from({length:answer.length+1},(_,i)=>i)
+   for(let i=1;i<=guess.length;i++){
+     const row=[i]
+     for(let j=1;j<=answer.length;j++){
+       row[j]=Math.min(last[j]+1,row[j-1]+1,last[j-1]+Number(guess[i-1]!==answer[j-1]))
+       if(i>1&&j>1&&guess[i-2]===answer[j-1]&&guess[i-1]===answer[j-2])
+         row[j]=Math.min(row[j],older[j-2]+1)
+     }
+     older=last;last=row
+   }
+   return last[answer.length]<=limit
+ }
+ function canHint(g,i){
+   const a=g.board
+   return !!(a&&!g.winner&&!a.choosing&&i!==g.turn&&!g.players[i].bot&&
+     !g.paintFeedback?.[i]?.used&&!a.solved.some(r=>r.i===i)&&a.hint.replaceAll(' ','').length>=4)
+ }
+ function fastForward(g,i,t){
+   const a=g.board,page=a.page
+   check(a.autoDraw&&!g.config.bots&&!g.players[i].bot&&g.players.every((p,j)=>i===j||p.bot)&&
+     a.solved.some(r=>r.i===i),'Chỉ tua khi đã đoán đúng trong ván đấu máy')
+   // Run the existing bot guesses at their scheduled times for scoring.
+   // The next picture still starts at the actual click time.
+   const budget=3*g.guessers.length
+   for(let k=0;k<budget&&a.page===page;k++){
+     const at=Math.min(...g.guessers.map(job=>job.at))
+     if(!(at<g.deadline))break
+     hintTick(g,at)
+     botTick(g,at,t)
+   }
+   if(a.page===page)endPicture(g,t)
+ }
+ function paint(g,i,b,t,nextStart=t){
    const a=g.board
    if(a.choosing){
      check(b.action==='poll'||(b.action==='chooseWord'&&i===g.turn),'Chờ họa sĩ chọn từ')
      return choosePicture(g,b.action==='poll'?0:b.target,t)
+   }
+   if(b.action==='paintNext')return fastForward(g,i,t)
+   if(b.action==='paintHint'){
+     check(canHint(g,i),'Không thể mở thêm chữ trong tranh này')
+     // Every private hint opens the same slot. Public hints still reveal
+     // two different letters and at least one character stays hidden.
+     g.hintSlot??=pick([...a.hint].flatMap((c,j)=>c==='_'?[j]:[]))
+     g.paintFeedback??={}
+     g.paintFeedback[i]={...g.paintFeedback[i],used:true}
+     return
    }
    if(b.action==='react'){
      check(reactions.includes(b.emoji))
@@ -421,13 +474,22 @@ const party=(()=>{
    }
    if(b.action!=='poll'){
      check(i!==g.turn&&b.action==='guess'&&b.text&&!a.solved.some(r=>r.i===i))
-     if(fold(b.text)!==fold(g.word)){
-       a.lines=[...a.lines,{i,text:b.text}].slice(-20)
+     const guess=fold(b.text),answer=fold(g.word)
+     check(guess,'Hãy nhập một từ để đoán')
+     g.paintFeedback??={}
+     const feedback=g.paintFeedback[i]??={}
+     if(guess!==answer){
+       check(!feedback.last||fold(feedback.last)!==guess,'Bạn vừa thử từ này.')
+       feedback.last=b.text
+       feedback.close=nearGuess(guess,answer)
+       if(!feedback.close)a.lines=[...a.lines,{i,text:b.text}].slice(-20)
        return
      }
+     delete feedback.last
+     delete feedback.close
      const streak=++g.players[i].combo
      const first=a.solved.length===0
-     const points=40+Math.ceil((g.deadline-t)/1000)+(first?15:0)+Math.min(4,streak-1)*10
+     const points=40+Math.ceil((g.deadline-t)/1000)+(first?15:0)+Math.min(4,streak-1)*10-(feedback.used?10:0)
      a.solved.push({i,points,first,streak})
      g.players[i].score+=points
      g.players[g.turn].score+=25
@@ -435,6 +497,10 @@ const party=(()=>{
      a.lines=[...a.lines,{i,text:(first?'⚡ Nhanh nhất! ':'Đoán đúng! ')+(streak>1?'🔥 ×'+streak+' ':'')+'+'+points}].slice(-20)
      if(a.solved.length<g.players.length-1)return
    }
+   endPicture(g,nextStart)
+ }
+ function endPicture(g,t){
+   const a=g.board
    g.players.forEach((p,j)=>{if(j!==g.turn&&!a.solved.some(s=>s.i===j))p.combo=0})
    g.gallery.push(archive(a.strokes))
    a.history.push({artist:g.turn,word:g.word,solved:a.solved})
@@ -599,6 +665,14 @@ const party=(()=>{
      if(winner)v.reveal=players[g.spy].name+' là nội gián · '+g.words.map(w=>w[0]).join(' / ')
    }
    if(mode==='paint'){
+     v.canHint=canHint(g,me)
+     const feedback=g.paintFeedback?.[me]
+     v.closeGuess=!winner&&!!feedback?.close
+     if(!winner&&feedback?.last)v.lastGuess=feedback.last
+     if(!winner&&feedback?.used){
+       const k=g.hintSlot
+       v.personalHint=board.hint.slice(0,k)+g.word[k]+board.hint.slice(k+1)
+     }
      if(turn==null){
        v.config={...defaults,...g.config}
        v.wordCount=g.wordsCustom?.length||0
