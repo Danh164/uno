@@ -6,7 +6,7 @@ let clockOffset=0
 const suggestedName=sessionStorage.suggestedName ||= gameEngine.randomName()
 $('nick').value=localStorage.nick?.trim()||suggestedName
 function playerName(){
- return $('nick').value.trim()||sessionStorage.suggestedName
+ return window.gameShelfProfile?.name?.slice(0,16)||$('nick').value.trim()||sessionStorage.suggestedName
 }
 function rollName(){
  $('nick').value=sessionStorage.suggestedName=gameEngine.randomName([{name:playerName()}])
@@ -29,7 +29,7 @@ function enterRoom(){
 function join(code,solo){
  const name=playerName()
  $('nick').value=name
- localStorage.nick=name===sessionStorage.suggestedName?'':name
+ if(!window.gameShelfProfile)localStorage.nick=name===sessionStorage.suggestedName?'':name
  send('join',{code,solo,mode,...(mode==='city'?{style:$('cityStyle').value,difficulty:$('cityDifficulty').value}:{}),teams:mode==='cats'&&teamPlayEnabled,publicRoom:!!$('listed').checked,bots:Number($('bots').value),name})
 }
 async function send(action,data={}){
@@ -319,3 +319,5 @@ document.addEventListener?.('focusin',closeQuickMenu)
 document.addEventListener?.('keydown',event=>{
  if(event.key==='Escape')closeQuickMenu(event)
 })
+
+(function(){if(parent===window)return;const origin='https://game-shelf-brown.vercel.app';window.addEventListener('message',e=>{if(e.origin!==origin||e.source!==parent||e.data?.type!=='GAME_SHELF_PROFILE'||e.data.version!==1)return;const p=e.data.profile;if(p!==null&&typeof p?.name!=='string')return;window.gameShelfProfile=p;const field=document.getElementById('nick');if(field){field.value=p?p.name.slice(0,16):(localStorage.nick||suggestedName);field.readOnly=!!p;field.dispatchEvent(new Event('input'))} });parent.postMessage({type:'GAME_SHELF_PROFILE_REQUEST',version:1},origin)})();
