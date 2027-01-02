@@ -9,12 +9,12 @@ function leaveLobby(){
  roomRequest('offline').catch(()=>{})
 }
 async function publishLobby(){
- if(g||!available.checked||document.hidden||publishing)return
+ if(document.body.inert||g||!available.checked||document.hidden||publishing)return
  publishing=true
  const dismiss=dismissed
  try{
    const {invite}=await roomRequest('presence',null,{name:playerName(),dismiss})
-   if(g||!available.checked){leaveLobby();return}
+   if(document.body.inert||g||!available.checked){leaveLobby();return}
    if(dismiss===dismissed)dismissed=null
    if(!invite||invite.token===dismissed){
      incoming.hidden=true

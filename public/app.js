@@ -1,14 +1,32 @@
 const $=id=>document.getElementById(id)
 let teamPlayEnabled=false
 let mode='uno',g,soloGame,busy=false,queuedInput
-const id=sessionStorage.player ||= Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')
+const playerId=key=>sessionStorage[key] ||= Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')
+let id=playerId('player')
+if(globalThis.shelfReady && window.parent!==window){
+ document.body.inert=true
+ window.shelfReady.then(p=>{
+   if(p){
+     id=playerId('player:'+p.id)
+     window.addEventListener('gameshelf:profile',({detail})=>{
+       $('nick').value=detail.name.slice(0,16)
+       $('nick').dispatchEvent(new Event('input'))
+     })
+     $('nick').value=p.name.slice(0,16)
+     $('nick').readOnly=true
+     $('nick').dispatchEvent(new Event('input'))
+   }
+   document.body.inert=false
+ })
+}
 let clockOffset=0
 const suggestedName=sessionStorage.suggestedName ||= gameEngine.randomName()
 $('nick').value=localStorage.nick?.trim()||suggestedName
 function playerName(){
- return window.gameShelfProfile?.name?.slice(0,16)||$('nick').value.trim()||sessionStorage.suggestedName
+ return globalThis.gameShelfProfile?.name?.slice(0,16)||$('nick').value.trim()||sessionStorage.suggestedName
 }
 function rollName(){
+ if(globalThis.gameShelfProfile)return
  $('nick').value=sessionStorage.suggestedName=gameEngine.randomName([{name:playerName()}])
  $('nick').dispatchEvent(new Event('input'))
 }
@@ -29,7 +47,7 @@ function enterRoom(){
 function join(code,solo){
  const name=playerName()
  $('nick').value=name
- if(!window.gameShelfProfile)localStorage.nick=name===sessionStorage.suggestedName?'':name
+ if(!globalThis.gameShelfProfile)localStorage.nick=name===sessionStorage.suggestedName?'':name
  send('join',{code,solo,mode,...(mode==='city'?{style:$('cityStyle').value,difficulty:$('cityDifficulty').value}:{}),teams:mode==='cats'&&teamPlayEnabled,publicRoom:!!$('listed').checked,bots:Number($('bots').value),name})
 }
 async function send(action,data={}){
@@ -319,5 +337,3 @@ document.addEventListener?.('focusin',closeQuickMenu)
 document.addEventListener?.('keydown',event=>{
  if(event.key==='Escape')closeQuickMenu(event)
 })
-
-(function(){if(parent===window)return;const origin='https://game-shelf-brown.vercel.app';window.addEventListener('message',e=>{if(e.origin!==origin||e.source!==parent||e.data?.type!=='GAME_SHELF_PROFILE'||e.data.version!==1)return;const p=e.data.profile;if(p!==null&&typeof p?.name!=='string')return;window.gameShelfProfile=p;const field=document.getElementById('nick');if(field){field.value=p?p.name.slice(0,16):(localStorage.nick||suggestedName);field.readOnly=!!p;field.dispatchEvent(new Event('input'))} });parent.postMessage({type:'GAME_SHELF_PROFILE_REQUEST',version:1},origin)})();

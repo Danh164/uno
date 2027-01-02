@@ -40,11 +40,22 @@ window.shelf=(()=>{
  for(let n=2;n<=10;n++)size.add(new Option(n+' người',String(n)))
  for(const label of new Set(keys.map(k=>games[k].category)))genre.add(new Option(label,label))
  for(const k of keys)$('hostGame').add(new Option(modes.names[k]+' · '+seats(k),k))
+ let favoritesKey='board.favorites'
  let saved=new Set()
  try{
-   const stored=JSON.parse(localStorage.getItem('board.favorites')||'[]')
+   const stored=JSON.parse(localStorage.getItem(favoritesKey)||'[]')
    if(Array.isArray(stored))saved=new Set(stored.filter(k=>keys.includes(k)))
  }catch{}
+ window.shelfReady?.then(profile=>{
+   if(!profile)return
+   favoritesKey+=':'+profile.id
+   saved=new Set()
+   try{
+     const ids=JSON.parse(localStorage.getItem(favoritesKey)||'[]')
+     if(Array.isArray(ids))saved=new Set(ids.filter(k=>keys.includes(k)))
+   }catch{}
+   filter()
+ })
  let favoritesOnly=false,filtered=[],lastRandom
  const featureKeys=['cats','wolves','city','uno']
  let slide=0
@@ -152,7 +163,7 @@ window.shelf=(()=>{
      if(saved.has(key))saved.delete(key)
      else saved.add(key)
      heart.setAttribute('aria-pressed',saved.has(key))
-     try{localStorage.setItem('board.favorites',JSON.stringify([...saved]))}catch{}
+     try{localStorage.setItem(favoritesKey,JSON.stringify([...saved]))}catch{}
      filter()
      if(tile.hidden)(grid.querySelector('article:not([hidden]) .saveGame')||empty.querySelector('button')).focus()
    }
@@ -234,7 +245,7 @@ window.shelf=(()=>{
  $('profileForm').onsubmit=e=>{
    e.preventDefault()
    $('nick').value=playerName()
-   localStorage.nick=playerName()===sessionStorage.suggestedName?'':playerName()
+   if(!window.gameShelfProfile)localStorage.nick=playerName()===sessionStorage.suggestedName?'':playerName()
    $('yourProfile').close()
  }
  $('nick').addEventListener('input',refreshProfile)
